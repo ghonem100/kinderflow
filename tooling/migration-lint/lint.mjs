@@ -662,6 +662,27 @@ function checkTable(t, findings, manifest) {
 function checkManifest(t, spec, manifest, err) {
   if (!manifest.populated) return;
 
+  // SCOPE: the migration root only.
+  //
+  // The manifest describes the schema the MIGRATION ROOT builds — it is
+  // generated from `schema.prisma`, which the migrations under that root
+  // implement. A table created by SQL somewhere else is not part of that
+  // schema: it is a fixture, an example, or another project's file. Comparing
+  // it against the manifest is a category error, not a finding.
+  //
+  // This only became visible once a real manifest existed (KF-S0-API-003).
+  // While the manifest was empty the rule was inert, so this package's own 21
+  // fixtures — which deliberately describe tables that do not exist — passed
+  // it by accident. The day the manifest was populated, 13 of the linter's own
+  // tests went red.
+  //
+  // Narrowing the rule is not weakening it. Every other rule still applies to
+  // a fixture, which is the whole reason fixtures exist, and a table inside
+  // the root is checked exactly as before — including the reverse direction
+  // below. The test 'the manifest rule applies inside the migration root and
+  // nowhere else' pins both halves.
+  if (!t.inMigrationRoot) return;
+
   const inScoped = manifest.scopedTables.includes(t.name);
   const inGlobal = manifest.globalTables.includes(t.name);
 
@@ -875,9 +896,18 @@ function main() {
   const allRevocations = [];
   const reported = [];
 
+  // Absolute migration root, so "is this file part of the schema the manifest
+  // describes?" is a containment question rather than a string guess.
+  const rootAbs = path.isAbsolute(rootDir) ? rootDir : path.join(ROOT, rootDir);
+  const underMigrationRoot = (file) => {
+    const rel = path.relative(rootAbs, file);
+    return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+  };
+
   for (const f of corpusFiles) {
     const rel = path.relative(ROOT, f).replace(/\\/g, '/');
     const { tables, danglers, revocations } = parseFile(fs.readFileSync(f, 'utf8'), rel);
+    for (const t of tables) t.inMigrationRoot = underMigrationRoot(f);
     allTables.push(...tables);
     for (const r of revocations) allRevocations.push({ ...r, inReportScope: reportSet.has(f) });
 
@@ -901,6 +931,17 @@ function main() {
   resolveAgainstCorpus(allTables, corpusText);
 
   for (const t of reported) checkTable(t, findings, manifest);
+
+  // Say when the manifest rule was narrowed, rather than narrowing it quietly.
+  // A reader who sees "cross-check ACTIVE" should not have to wonder why a
+  // table in the report went unchecked against it.
+  const exemptFromManifest = reported.filter((t) => !t.inMigrationRoot);
+  if (manifest.populated && exemptFromManifest.length > 0) {
+    notes.push(
+      `${exemptFromManifest.length} table(s) sit outside the migration root (${rootDir}), so the ` +
+        'manifest cross-check did not apply to them. Every OTHER rule did.',
+    );
+  }
 
   // ---- isolation revocation ----
   //

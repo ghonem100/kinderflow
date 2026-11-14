@@ -84,6 +84,43 @@ function workspace(fixturePrefixes, { scoped = [], global = [] } = {}) {
 const cleanup = (dir) => fs.rmSync(dir, { recursive: true, force: true });
 
 /**
+ * A repository root with a model manifest and NO migration directory at all.
+ *
+ * Three tests used to assert this by running against the real repo, back when
+ * `apps/api/prisma/migrations` did not exist. KF-S0-API-003 created it, and
+ * those tests went red — not because the linter changed, but because they had
+ * been reading a transient property of the checkout as if it were a fixture.
+ * A test that asserts "this repository has no migrations yet" expires the day
+ * someone writes one.
+ *
+ * `manifest` picks what the manifest declares, because the empty-manifest NOTE
+ * is only reachable now by building a root that still has one.
+ */
+function rootWithoutMigrations({ scoped = [], global = [] } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kf-migration-lint-'));
+  const tenancy = path.join(dir, 'apps', 'api', 'src', 'shared-kernel', 'tenancy');
+  fs.mkdirSync(tenancy, { recursive: true });
+
+  const set = (names) =>
+    names.length === 0
+      ? 'new Set([])'
+      : `new Set([\n${names.map((n) => `  '${n}',`).join('\n')}\n])`;
+  fs.writeFileSync(
+    path.join(tenancy, 'model-manifest.generated.ts'),
+    [
+      '// GENERATED — test double for the migration linter.',
+      "export const TENANT_FIELD = 'tenantId' as const;",
+      'export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set([]);',
+      'export const GLOBAL_MODELS: ReadonlySet<string> = new Set([]);',
+      `export const TENANT_SCOPED_TABLES: ReadonlySet<string> = ${set(scoped)};`,
+      `export const GLOBAL_TABLES: ReadonlySet<string> = ${set(global)};`,
+      '',
+    ].join('\n'),
+  );
+  return dir;
+}
+
+/**
  * Prose to be asserted against, flattened to one line. Both the lint.mjs header
  * and the README wrap, so a phrase that reads as one sentence can sit across
  * two lines with a comment marker between — matching the raw text would assert
@@ -265,15 +302,54 @@ test('F-3 — the split pair passes as a whole migration directory too', () => {
 // ===========================================================================
 
 test('F-4 — with an empty manifest the rule is inert AND says so (rework AC5)', () => {
-  const { code, out } = lintFixture('07');
+  // Built rather than borrowed, and built carefully: this repository's manifest
+  // has been populated since KF-S0-API-003, so the inert path needs a root with
+  // an EMPTY manifest. It also needs a non-empty scope — the empty-scope branch
+  // exits before the manifest is ever read, so a root with no migrations never
+  // reaches this NOTE at all.
+  const dir = workspace(['07']);
+  try {
+    const { code, out } = run([], dir);
 
-  assert.equal(code, 0);
-  assert.match(out, /manifest declares NO tables/);
-  assert.match(
-    out,
-    /verified nothing — it is not evidence of compliance/,
-    'an empty manifest must never read as all-clear',
-  );
+    assert.equal(code, 0);
+    assert.match(out, /manifest declares NO tables/);
+    assert.match(
+      out,
+      /verified nothing — it is not evidence of compliance/,
+      'an empty manifest must never read as all-clear',
+    );
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('F-4 — the manifest rule applies inside the migration root and nowhere else', () => {
+  // Both halves, because narrowing a rule is only safe if the narrowing itself
+  // is pinned. KF-S0-API-003 populated the manifest and turned this rule from
+  // inert to active, which failed 13 of these tests at once: the fixtures
+  // deliberately describe tables that do not exist, and the manifest describes
+  // the schema the migration root builds. Comparing the two is a category
+  // error. Every other rule still applies to a fixture.
+
+  // OUTSIDE the root — this repo's own fixture, against its real, populated
+  // manifest. Exempt from the manifest rule, and the output says so.
+  const outside = lintFixture('07');
+  assert.equal(outside.code, 0, outside.out);
+  assert.match(outside.out, /cross-check ACTIVE/, 'the rule must be active, not inert');
+  assert.doesNotMatch(outside.out, /manifest-table-missing/);
+  assert.match(outside.out, /outside the migration root/, 'the narrowing must be stated');
+
+  // INSIDE the root — the same class of table, copied into a migration root
+  // whose manifest does not name it. The rule fires exactly as before.
+  const dir = workspace(['07'], { scoped: ['something_else'] });
+  try {
+    const { code, out } = run([], dir);
+    assert.equal(code, 1, 'a real migration missing from the manifest is still an ERROR');
+    assert.match(out, /fixture_compliant/);
+    assert.match(out, /\[manifest-table-missing\]/);
+  } finally {
+    cleanup(dir);
+  }
 });
 
 test('F-4 — a tenant table absent from a populated manifest is an ERROR', () => {
@@ -331,20 +407,35 @@ test('F-4 — the reverse mismatch is an ERROR too', () => {
 // ===========================================================================
 
 test('F-5 — an absent default migration directory fails (rework AC6)', () => {
-  const { code, out } = run([]);
+  const dir = rootWithoutMigrations();
+  try {
+    const { code, out } = run([], dir);
 
-  assert.equal(code, 1, 'a green required check over zero files is indistinguishable from a pass');
-  assert.match(out, /Nothing was checked\. This is not a pass\./);
-  assert.doesNotMatch(out, /PASS —/);
+    assert.equal(
+      code,
+      1,
+      'a green required check over zero files is indistinguishable from a pass',
+    );
+    assert.match(out, /migration directory not found/);
+    assert.match(out, /Nothing was checked\. This is not a pass\./);
+    assert.doesNotMatch(out, /PASS —/);
+  } finally {
+    cleanup(dir);
+  }
 });
 
 test('F-5 — --allow-empty is the only way an empty scope exits 0', () => {
-  const { code, out } = run(['--allow-empty']);
+  const dir = rootWithoutMigrations();
+  try {
+    const { code, out } = run(['--allow-empty'], dir);
 
-  assert.equal(code, 0);
-  assert.match(out, /--allow-empty was passed/, 'the opt-in must be visible in the output');
-  assert.match(out, /Nothing was checked\. This is not a pass\./, 'and it must still say so');
-  assert.doesNotMatch(out, /PASS —/, 'an empty scope never prints PASS');
+    assert.equal(code, 0);
+    assert.match(out, /--allow-empty was passed/, 'the opt-in must be visible in the output');
+    assert.match(out, /Nothing was checked\. This is not a pass\./, 'and it must still say so');
+    assert.doesNotMatch(out, /PASS —/, 'an empty scope never prints PASS');
+  } finally {
+    cleanup(dir);
+  }
 });
 
 test('F-5 — a named file that does not exist is a bad invocation, exit 2', () => {

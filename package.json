@@ -12,6 +12,7 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "verify": "pnpm build && pnpm typecheck && pnpm test && pnpm lint:rules && pnpm test:migration-lint && pnpm lint:migrations",
     "test:isolation": "turbo run test:isolation",
     "dev": "turbo run dev",
     "lint:rules": "node --test \"configs/eslint/test/**/*.test.mjs\"",
