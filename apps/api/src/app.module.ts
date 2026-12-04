@@ -1,0 +1,44 @@
+import { Module, type DynamicModule, type Type } from '@nestjs/common';
+import { APP_FILTER, DiscoveryModule } from '@nestjs/core';
+
+import { AuthModule, type AuthModuleOptions } from './shared-kernel/auth/auth.module.ts';
+import type { AppConfig } from './shared-kernel/config/config.schema.ts';
+import { ConfigModule } from './shared-kernel/config/config.module.ts';
+import { DatabaseModule } from './shared-kernel/database/database.module.ts';
+import { ProblemDetailsFilter } from './shared-kernel/errors/problem-details.filter.ts';
+import { HealthModule } from './shared-kernel/health/health.module.ts';
+import { LoggingModule, type LoggingOptions } from './shared-kernel/logging/logging.module.ts';
+import { RedisModule } from './shared-kernel/redis/redis.module.ts';
+
+export interface AppModuleOptions {
+  readonly config: AppConfig;
+  readonly logging?: LoggingOptions;
+  readonly auth?: AuthModuleOptions;
+  /** Tests mount fixture controllers; production passes none. */
+  readonly extraModules?: readonly Type<unknown>[];
+}
+
+/**
+ * Root module. Cross-cutting concerns are wired here in the order Sprint 0
+ * Guide §4 lists them; bounded-context modules (`src/modules/*`) are added as
+ * each one gets its first endpoint — today they are empty folders.
+ */
+@Module({})
+export class AppModule {
+  static forRoot(options: AppModuleOptions): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [
+        ConfigModule.forRoot(options.config),
+        LoggingModule.forRoot(options.config, options.logging),
+        DiscoveryModule,
+        DatabaseModule,
+        RedisModule,
+        AuthModule.forRoot(options.auth),
+        HealthModule,
+        ...(options.extraModules ?? []),
+      ],
+      providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
+    };
+  }
+}
