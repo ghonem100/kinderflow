@@ -106,3 +106,77 @@ jobs:
           --from ${{ github.event.pull_request.base.sha }}
           --to ${{ github.event.pull_request.head.sha }}
           --verbose
+
+  # KF-S0-RLS-003 — tenant isolation harness. Two matrix legs, both required:
+  #   isolation                    the harness over the real schema; fails on any
+  #                                cross-tenant read/write and on any tenant table
+  #                                or OpenAPI operation without coverage.
+  #   isolation-leak-verification  adds a tenant table with no policy and REQUIRES
+  #                                the harness to go red naming it. A harness that
+  #                                cannot fail is not a gate.
+  # PostgreSQL comes from the dev compose file, not a `services:` container:
+  # bootstrap needs `shared_preload_libraries`, which a service cannot pass.
+  isolation:
+    name: ${{ matrix.job }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: isolation
+            verify_leak: '0'
+          - job: isolation-leak-verification
+            verify_leak: '1'
+    env:
+      KF_ISOLATION_VERIFY_LEAK: ${{ matrix.verify_leak }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Start PostgreSQL (dev compose stack)
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres
+
+      - name: Run the isolation harness
+        if: matrix.verify_leak == '0'
+        env:
+          KF_ISOLATION_REPORT: ${{ runner.temp }}/isolation-report.md
+        run: pnpm --filter @kf/api test:isolation
+
+      - name: Require the deliberate leak to be caught
+        if: matrix.verify_leak == '1'
+        run: |
+          log="$RUNNER_TEMP/isolation.log"
+          if pnpm --filter @kf/api test:isolation > "$log" 2>&1; then
+            cat "$log"
+            echo "::error::the harness PASSED with a policy-less tenant table present; it is not sensitive"
+            exit 1
+          fi
+          cat "$log"
+          if ! grep -q 'kf_isolation_deliberate_leak' "$log"; then
+            echo "::error::the harness failed, but not by naming the leaking table"
+            exit 1
+          fi
+          echo "Harness went red and named kf_isolation_deliberate_leak, as required."
+
+      - name: Publish report
+        if: always() && matrix.verify_leak == '0'
+        run: |
+          f="$RUNNER_TEMP/isolation-report.md"
+          if [ -f "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; fi
