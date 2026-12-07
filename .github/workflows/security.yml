@@ -1,0 +1,92 @@
+# Security scanning — KF-S0-CI-004 (Blueprint §10, Sprint 0 Guide §3.1).
+#
+#   gitleaks    full history on pushes to main; only the PR's own commits on PRs
+#   pnpm audit  a high or critical advisory anywhere in the lockfile fails
+#   self-test   proves both scanners still fail on a planted secret and a
+#               known-vulnerable dependency, so a green scan means something
+#
+# The trivy image scan from the spec is not here yet: no Docker images exist
+# until KF-S0-OPS-003. It lands with that task's build job.
+#
+# gitleaks runs from its Docker Hub image pinned by digest (ADR-006) rather
+# than gitleaks-action, which needs a licence key for organisation accounts.
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+  # gitleaks v8.30.1
+  GITLEAKS_IMAGE: zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+jobs:
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Scan for secrets
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            range=(--log-opts="${BASE_SHA}..${HEAD_SHA}")
+          else
+            range=()
+          fi
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" "$GITLEAKS_IMAGE" \
+            git --redact --no-banner --verbose "${range[@]}" /repo
+
+  audit:
+    name: pnpm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      # pnpm audit reads the lockfile; no install is needed.
+      - name: Audit dependencies (high = fail)
+        run: pnpm audit --audit-level high
+
+  self-test:
+    name: security self-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Planted secret and known advisory both fail
+        run: tooling/security/self-test.sh
