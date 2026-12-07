@@ -8,7 +8,7 @@ Per Blueprint §1 and Sprint 0 Guide §1.2, this directory holds:
 | ------------------- | ---------------------------------------------------------------------------------------------------- | ----- | ---------------------- |
 | `migration-lint/`   | RLS-class annotation checker — fails when a new tenant table lands without a policy class            | TR-01 | `KF-S0-CI-003` — live  |
 | `tenancy-manifest/` | Generates the model manifest that the Prisma tenancy extension and the migration linter both consume | TR-10 | `KF-S0-RLS-001` — live |
-| `depcruise/`        | Module-boundary rules — forbids cross-module deep imports and `domain → nest` imports (Blueprint §3) | TR-02 | not created yet        |
+| `depcruise/`        | Module-boundary rules — forbids cross-module deep imports and `domain → nest` imports (Blueprint §3) | TR-02 | `KF-S0-CI-002` — live  |
 | `security/`         | Self-test proving gitleaks and `pnpm audit` still fail on a planted secret and a known advisory      | —     | `KF-S0-CI-004` — live  |
 | `generators/`       | OpenAPI → TS types, Postman collection, design-token build pipeline                                  | —     | not created yet        |
 
@@ -20,6 +20,8 @@ Members are plain script directories, not workspace packages. `pnpm-workspace.ya
 | -------------------------- | ---------------------------------------------------------------- |
 | `pnpm lint:migrations`     | Runs the RLS annotation gate over `apps/api/prisma/migrations`   |
 | `pnpm test:migration-lint` | Runs the linter's own fixture suite (`node --test`, no database) |
+| `pnpm lint:boundaries`     | Runs the module-boundary gate over `apps/` and `packages/`       |
+| `pnpm test:boundaries`     | Runs the boundary gate's fixture suite (`node --test`)           |
 
 `pnpm lint:migrations` **fails** until `KF-S0-API-003` creates the first migrations: an empty scope is not a pass, because a green required check over zero files is indistinguishable from a real one. Until then, callers that need a green check pass the opt-in explicitly:
 
@@ -48,3 +50,16 @@ The rule is strict on purpose. Any tolerated gap is how an annotation left behin
 **2. The marker is meaningful anywhere in a comment.** Prose in a migration must not quote a specimen annotation — writing one inside a comment creates a real dangling annotation and fails the file. Name the class in words and point at the template instead.
 
 Isolation is also never withdrawn through a migration: `DROP POLICY`, `DISABLE ROW LEVEL SECURITY` and `NO FORCE ROW LEVEL SECURITY` against a policy-classed table are unconditional errors. A legitimate need for one is an escalation (workflow §3), not a lint fix.
+
+## Module boundaries (`depcruise/`)
+
+`depcruise/config.mjs` holds four rules, each from SAD §3.2 and Blueprint §1/§3. A violation prints `error <rule>: <from> → <to>` and fails the job.
+
+| Rule                          | Forbids                                                                                               |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `no-cross-module-deep-import` | `apps/api/src/modules/<a>/…` importing anything in `modules/<b>/` other than its public `index.ts`    |
+| `no-framework-in-domain`      | any `domain/` folder under `apps/api/src` importing `@nestjs/*` or Prisma                             |
+| `no-packages-to-apps`         | `packages/*` importing from `apps/*` (by path or as `@kf/api` / `@kf/web`)                            |
+| `no-dependencies-in-shared`   | `packages/shared` importing anything outside itself: npm packages, Node built-ins, other `@kf/*` code |
+
+Every rule has a directory of the same name under `depcruise/__fixtures__/` that must fail, and `__fixtures__/clean/` holds the allowed shapes (same-module deep imports, cross-module imports through `index.ts`, framework imports in `infrastructure/`) and must pass. The fixture suite also fails if a rule is added without a fixture. To add a rule: add it to `config.mjs`, add a fixture directory named after it, and add its expected violations to `test/boundaries.test.mjs`.
