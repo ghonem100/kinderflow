@@ -1,0 +1,182 @@
+# Core CI workflow — KF-S0-CI-001 (Sprint 0 Guide §3.1, Blueprint §9).
+#
+# Runs the gates that already exist in the repository. Local hooks are
+# bypassable with --no-verify, so CI re-runs them independently.
+#
+# Notes carried from the task spec (docs/09_Execution/04_Sprint_0.md):
+#   - pnpm is pinned to 9.15.9 through corepack and the root `packageManager`
+#     field; a different major would churn the lockfile (R-2).
+#   - Node is selected explicitly (>=22, O-6).
+#   - turbo is only ever invoked through pnpm scripts, never `npx turbo` (R-8).
+#   - `lint:rules` uses the glob form of `node --test` (R-4).
+#   - The OpenAPI drift gate is `generate:check`; there is no spectral job.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Pre-activate the pinned pnpm so no turbo task reaches the registry (R-8).
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+          pnpm --version
+
+      - name: Locate pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+
+      - name: Cache turbo
+        uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: ESLint
+        run: pnpm exec eslint .
+
+      # build, typecheck, test, lint:rules, test:migration-lint, lint:migrations
+      - name: pnpm verify
+        run: pnpm verify
+
+      - name: Contracts drift check (OpenAPI)
+        run: pnpm --filter @kf/contracts generate:check
+
+  commitlint:
+    name: commitlint
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint PR commit messages
+        run: >-
+          pnpm exec commitlint
+          --from ${{ github.event.pull_request.base.sha }}
+          --to ${{ github.event.pull_request.head.sha }}
+          --verbose
+
+  # KF-S0-RLS-003 — tenant isolation harness. Two matrix legs, both required:
+  #   isolation                    the harness over the real schema; fails on any
+  #                                cross-tenant read/write and on any tenant table
+  #                                or OpenAPI operation without coverage.
+  #   isolation-leak-verification  adds a tenant table with no policy and REQUIRES
+  #                                the harness to go red naming it. A harness that
+  #                                cannot fail is not a gate.
+  # PostgreSQL comes from the dev compose file, not a `services:` container:
+  # bootstrap needs `shared_preload_libraries`, which a service cannot pass.
+  isolation:
+    name: ${{ matrix.job }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: isolation
+            verify_leak: '0'
+          - job: isolation-leak-verification
+            verify_leak: '1'
+    env:
+      KF_ISOLATION_VERIFY_LEAK: ${{ matrix.verify_leak }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Start PostgreSQL (dev compose stack)
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres
+
+      - name: Run the isolation harness
+        if: matrix.verify_leak == '0'
+        env:
+          KF_ISOLATION_REPORT: ${{ runner.temp }}/isolation-report.md
+        run: pnpm --filter @kf/api test:isolation
+
+      - name: Require the deliberate leak to be caught
+        if: matrix.verify_leak == '1'
+        run: |
+          log="$RUNNER_TEMP/isolation.log"
+          if pnpm --filter @kf/api test:isolation > "$log" 2>&1; then
+            cat "$log"
+            echo "::error::the harness PASSED with a policy-less tenant table present; it is not sensitive"
+            exit 1
+          fi
+          cat "$log"
+          if ! grep -q 'kf_isolation_deliberate_leak' "$log"; then
+            echo "::error::the harness failed, but not by naming the leaking table"
+            exit 1
+          fi
+          echo "Harness went red and named kf_isolation_deliberate_leak, as required."
+
+      - name: Publish report
+        if: always() && matrix.verify_leak == '0'
+        run: |
+          f="$RUNNER_TEMP/isolation-report.md"
+          if [ -f "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; fi
