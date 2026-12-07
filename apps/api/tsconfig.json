@@ -16,7 +16,15 @@
     "rewriteRelativeImportExtensions": true,
 
     // The Prisma 7 client is generated TypeScript, not hand-written source.
-    "skipLibCheck": true
+    "skipLibCheck": true,
+
+    // NestJS DI is built on legacy (stage-2) decorators plus emitted parameter
+    // metadata; it does not support TC39 decorators (KF-S0-API-001). Scoped to
+    // this project only — no other workspace uses decorators, so the shared
+    // base config is left untouched.
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "useDefineForClassFields": false
   },
   "include": ["src/**/*"],
 

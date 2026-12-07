@@ -38,7 +38,16 @@ if (fs.existsSync(envFile)) {
 }
 
 const migrationUrl = process.env.KF_DATABASE_MIGRATION_URL;
-if (!migrationUrl) {
+
+/**
+ * `prisma generate` reads this file but never connects (KF-S0-API-001). The
+ * API's build runs it to produce the runtime client, and a build must not need
+ * a database credential — CI builds and the Docker image build have none. Every
+ * command that DOES connect (migrate, db, studio, seed) still fails closed here.
+ */
+const isGenerateOnly = process.argv.includes('generate');
+
+if (!migrationUrl && !isGenerateOnly) {
   throw new Error(
     'KF_DATABASE_MIGRATION_URL is not set. It must point at the kf_migrator role — ' +
       'see .env.example. Migrations run as kf_migrator because it is the only role ' +
@@ -54,7 +63,7 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
 
   datasource: {
-    url: migrationUrl,
+    ...(migrationUrl ? { url: migrationUrl } : {}),
     ...(shadowUrl ? { shadowDatabaseUrl: shadowUrl } : {}),
   },
 
