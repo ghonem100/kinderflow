@@ -9,6 +9,7 @@ Per Blueprint §1 and Sprint 0 Guide §1.2, this directory holds:
 | `migration-lint/`   | RLS-class annotation checker — fails when a new tenant table lands without a policy class            | TR-01 | `KF-S0-CI-003` — live  |
 | `tenancy-manifest/` | Generates the model manifest that the Prisma tenancy extension and the migration linter both consume | TR-10 | `KF-S0-RLS-001` — live |
 | `depcruise/`        | Module-boundary rules — forbids cross-module deep imports and `domain → nest` imports (Blueprint §3) | TR-02 | not created yet        |
+| `security/`         | Self-test proving gitleaks and `pnpm audit` still fail on a planted secret and a known advisory      | —     | `KF-S0-CI-004` — live  |
 | `generators/`       | OpenAPI → TS types, Postman collection, design-token build pipeline                                  | —     | not created yet        |
 
 Members are plain script directories, not workspace packages. `pnpm-workspace.yaml` globs `tooling/*`, but pnpm skips a directory with no `package.json`, and none of these need one — each is a self-contained `node` script invoked by a root script, which is the precedent set by `pnpm lint:rules` in `KF-S0-INFRA-003`.

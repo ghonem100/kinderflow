@@ -31,5 +31,10 @@
     "turbo": "2.10.10",
     "typescript": "5.9.3",
     "typescript-eslint": "8.67.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "@prisma/config>effect": "3.22.6"
+    }
   }
 }
