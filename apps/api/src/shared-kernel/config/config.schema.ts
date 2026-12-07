@@ -59,6 +59,39 @@ export const configSchema = z.object({
 
   /** Per-dependency ceiling for `/health/ready`, so a hung dependency cannot hang the probe. */
   KF_HEALTH_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(2_000),
+
+  // --- Queues (KF-S0-API-002; SAD §10.2) -----------------------------------
+  /**
+   * Namespace for every BullMQ key (ADR-005: namespaced keyspaces). Colons
+   * separate segments; a test run sets its own prefix so it never touches the
+   * dev stack's queues.
+   */
+  KF_QUEUE_PREFIX: z
+    .string()
+    .regex(/^[a-z0-9_-]+(:[a-z0-9_-]+)*$/, {
+      error: 'must be lowercase segments of [a-z0-9_-] separated by ":"',
+    })
+    .default('kf:q'),
+  /** Base delay of the exponential retry backoff (SAD §10.2), ms. */
+  KF_QUEUE_BACKOFF_MS: z.coerce.number().int().min(1).max(600_000).default(1_000),
+  /** Jobs one worker process runs at once, per queue. */
+  KF_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(5),
+  /**
+   * How long a job's lock lives without renewal. A worker that dies mid-job
+   * stops renewing; once the lock lapses the job is redelivered (stalled-job
+   * recovery), so this bounds how late a killed worker's job restarts.
+   */
+  KF_WORKER_LOCK_DURATION_MS: z.coerce.number().int().min(500).max(600_000).default(30_000),
+  /** How often a worker sweeps for stalled jobs, ms. */
+  KF_WORKER_STALLED_INTERVAL_MS: z.coerce.number().int().min(250).max(600_000).default(30_000),
+  /**
+   * SIGTERM drain ceiling. In-flight jobs get this long to finish; past it the
+   * worker exits without them and they are redelivered (not lost) once their
+   * lock lapses. Keep it below the orchestrator's stop grace period.
+   */
+  KF_WORKER_SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(0).max(600_000).default(25_000),
+  /** `system-heartbeat` repeat interval, ms. */
+  KF_HEARTBEAT_EVERY_MS: z.coerce.number().int().min(100).max(86_400_000).default(60_000),
 });
 
 type Env = z.infer<typeof configSchema>;
@@ -79,6 +112,17 @@ export interface AppConfig {
     readonly forcePathStyle: boolean;
   };
   readonly health: { readonly timeoutMs: number };
+  readonly queue: {
+    readonly prefix: string;
+    readonly backoffMs: number;
+    readonly heartbeatEveryMs: number;
+  };
+  readonly worker: {
+    readonly concurrency: number;
+    readonly lockDurationMs: number;
+    readonly stalledIntervalMs: number;
+    readonly shutdownTimeoutMs: number;
+  };
 }
 
 /** DI token for `AppConfig`. A symbol, so it cannot collide with a string token. */
@@ -128,5 +172,16 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
       forcePathStyle: e.KF_S3_FORCE_PATH_STYLE,
     }),
     health: Object.freeze({ timeoutMs: e.KF_HEALTH_TIMEOUT_MS }),
+    queue: Object.freeze({
+      prefix: e.KF_QUEUE_PREFIX,
+      backoffMs: e.KF_QUEUE_BACKOFF_MS,
+      heartbeatEveryMs: e.KF_HEARTBEAT_EVERY_MS,
+    }),
+    worker: Object.freeze({
+      concurrency: e.KF_WORKER_CONCURRENCY,
+      lockDurationMs: e.KF_WORKER_LOCK_DURATION_MS,
+      stalledIntervalMs: e.KF_WORKER_STALLED_INTERVAL_MS,
+      shutdownTimeoutMs: e.KF_WORKER_SHUTDOWN_TIMEOUT_MS,
+    }),
   });
 }

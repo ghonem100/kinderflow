@@ -1,9 +1,10 @@
 /**
  * Redis connection (KF-S0-API-001 readiness; ADR-005).
  *
- * One ioredis client for the API process. `KF-S0-API-002` builds BullMQ on top
- * of this (BullMQ 6 needs an explicitly constructed ioredis client under ESM —
- * ADR-010 finding 2), so the client is exported as a token, not hidden.
+ * One ioredis client for the API process, exported as a token. BullMQ does NOT
+ * share it: its connections need the opposite failure semantics (wait out a
+ * blip rather than fail fast), so `queue/queue.registry.ts` constructs its own
+ * (KF-S0-API-002; ADR-010 finding 2). Build keys with `redis-keys.ts`.
  *
  *   · `lazyConnect` — booting does not require Redis; readiness reports it.
  *   · `enableOfflineQueue: false` — while disconnected, a command fails at once

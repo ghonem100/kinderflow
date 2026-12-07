@@ -15,7 +15,8 @@ business logic.
 | `http/`     | global `ValidationPipe` → `422 VALIDATION_FAILED`                                           | KF-S0-API-001           |
 | `auth/`     | `@ApiContract` + guard pipeline (auth → tenant → permission → scope), placeholders until S1 | KF-S0-API-001           |
 | `database/` | runtime Prisma client on the `pg` driver adapter                                            | KF-S0-API-001           |
-| `redis/`    | ioredis client (BullMQ builds on it in KF-S0-API-002)                                       | KF-S0-API-001           |
+| `redis/`    | ioredis client for readiness; `redis-keys.ts` namespaced key builder                        | KF-S0-API-001/002       |
+| `queue/`    | BullMQ registry, retry policy, per-queue DLQ, `system-heartbeat` demo queue                 | KF-S0-API-002           |
 | `storage/`  | S3 reachability probe                                                                       | KF-S0-API-001           |
 | `health/`   | `/health/live`, `/health/ready`                                                             | KF-S0-API-001           |
 | `openapi/`  | Swagger emission, boot-time route assertion, diff against `@kf/contracts`                   | KF-S0-API-001           |
