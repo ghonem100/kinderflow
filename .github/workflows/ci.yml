@@ -180,3 +180,38 @@ jobs:
         run: |
           f="$RUNNER_TEMP/isolation-report.md"
           if [ -f "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  # KF-S0-API-002 — Redis + BullMQ with DLQ proof. Drives the real worker
+  # process (`node dist/worker.js`) against real Redis and PostgreSQL: retry →
+  # DLQ, repeatable heartbeat, SIGTERM drain, SIGKILL redelivery, and worker
+  # tenant context with a stub tenant. Both services come from the dev compose
+  # stack so CI runs what a developer runs (AOF-enabled Redis included).
+  queue:
+    name: queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Start PostgreSQL and Redis (dev compose stack)
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres redis
+
+      - name: Run the queue suite
+        run: pnpm --filter @kf/api test:queue
