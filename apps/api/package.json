@@ -15,6 +15,7 @@
     "test:integration": "node --test --test-concurrency=1 \"test/**/*.integration.mjs\"",
     "migrate": "prisma migrate deploy",
     "seed": "node prisma/seed.mjs",
+    "test:queue": "node --test --test-concurrency=1 test/queue.integration.mjs",
     "test:isolation": "node --test --test-concurrency=1 \"test/isolation/*.integration.mjs\""
   },
   "dependencies": {
@@ -26,6 +27,7 @@
     "@nestjs/terminus": "12.2.0",
     "@prisma/adapter-pg": "7.9.1",
     "@prisma/client": "7.9.1",
+    "bullmq": "6.7.13",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
     "ioredis": "6.1.1",
