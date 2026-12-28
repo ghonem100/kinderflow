@@ -32,6 +32,7 @@ export function Toaster({ label, closeLabel, dir }: ToasterProps) {
       style={{ zIndex: 'var(--kf-z-toast)', pointerEvents: 'none' }}
       toastOptions={{
         unstyled: true,
+        actionButtonStyle: { pointerEvents: 'auto' },
         closeButtonAriaLabel: closeLabel,
         classNames: {
           toast:
@@ -39,8 +40,7 @@ export function Toaster({ label, closeLabel, dir }: ToasterProps) {
           title: 'font-medium',
           description: 'text-body-sm text-secondary',
           content: 'flex-1',
-          actionButton:
-            'pointer-events-auto focus-ring min-h-touch rounded-md px-3 font-medium text-primary-600',
+          actionButton: 'focus-ring min-h-touch rounded-md px-3 font-medium text-primary-600',
         },
       }}
     />
