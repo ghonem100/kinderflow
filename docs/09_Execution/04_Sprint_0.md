@@ -996,7 +996,9 @@
 
 ---
 
-## KF-S0-DOC-002 — Repository templates and documentation pointers
+## KF-S0-DOC-002 — Repository templates and documentation pointers ✅ DONE
+
+> **Status:** DONE · 2026-12-28. Closes DISC-004. The bug form also tells reporters not to post personal data, because this repository is public.
 
 **Objective** — Encode the review checklist; resolve DISC-004.
 

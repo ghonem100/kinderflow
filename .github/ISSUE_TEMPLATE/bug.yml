@@ -1,0 +1,49 @@
+name: Bug
+description: Something behaves differently from its specification.
+title: 'Bug: '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This repository is public.** Do not include names, photos, phone numbers or any other data about a child, a family or a nursery. Do not report a security problem or a cross-tenant leak here; tell the owner privately.
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as …
+        2. Open …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: input
+    id: trace_id
+    attributes:
+      label: trace_id
+      description: Shown on the error screen and in the error response. Write "none" if there is none.
+    validations:
+      required: true
+  - type: input
+    id: tenant
+    attributes:
+      label: Tenant
+      description: The internal tenant id, or "local". Never the nursery's name.
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - 'Critical: child safety, money, or data exposure'
+        - 'High: a daily task is blocked'
+        - 'Medium: there is a workaround'
+        - 'Low: cosmetic'
+    validations:
+      required: true

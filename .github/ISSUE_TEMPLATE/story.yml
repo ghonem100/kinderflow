@@ -1,0 +1,58 @@
+name: Story
+description: A piece of product work with acceptance criteria.
+title: 'KF-S?-????-???: '
+labels: [story]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      placeholder: As a teacher, I want to check a child in with two taps, so that the morning queue keeps moving.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Each one must be testable.
+      placeholder: |
+        1. Given …, when …, then …
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options:
+        - iam
+        - tenancy
+        - children
+        - attendance
+        - activities
+        - billing
+        - communication
+        - staff
+        - ai
+        - media
+        - platform
+        - analytics
+        - audit
+        - shared-kernel
+        - web
+        - contracts
+        - tooling
+    validations:
+      required: true
+  - type: input
+    id: permissions
+    attributes:
+      label: Permission codes touched
+      description: Existing codes from packages/contracts/src/permissions.ts, or "none".
+      placeholder: attendance:create
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Source of truth
+      description: The documents and sections that specify this.
