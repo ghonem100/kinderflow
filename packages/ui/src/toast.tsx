@@ -27,9 +27,12 @@ export function Toaster({ label, closeLabel, dir }: ToasterProps) {
       visibleToasts={MAX_VISIBLE}
       duration={DURATION_MS}
       // Sonner defaults to the top of the stack. The safety takeover must win.
-      style={{ zIndex: 'var(--kf-z-toast)' }}
+      // Clicks go through to the page. Otherwise a toast that opens under a resting pointer
+      // never expires, and the button below it stays out of reach.
+      style={{ zIndex: 'var(--kf-z-toast)', pointerEvents: 'none' }}
       toastOptions={{
         unstyled: true,
+        actionButtonStyle: { pointerEvents: 'auto' },
         closeButtonAriaLabel: closeLabel,
         classNames: {
           toast:

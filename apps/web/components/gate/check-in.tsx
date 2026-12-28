@@ -15,6 +15,7 @@ export function CheckIn({
   const locale = useLocale();
   return (
     <section className="mx-auto flex w-full max-w-form flex-1 flex-col gap-6">
+      <h1 className="sr-only">{t('checkIn')}</h1>
       <BackButton onBack={onBack} />
       <CheckInCard
         child={child}

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearRosters, createRoster, isStale, type RosterOptions } from '@/lib/attendance/roster';
 import { childIdFrom, searchChildren } from '@/lib/attendance/search';
 import type { RosterChild, SyncState } from '@/lib/attendance/types';
-import { childNow, mayCollect } from '@/lib/attendance/view';
+import { childNow, fromLocalInput, mayCollect, toLocalInput } from '@/lib/attendance/view';
 import type { QueuedEvent } from '@/lib/offline/queue';
 
 const NOON = Date.parse('2026-12-28T10:00:00Z');
@@ -61,6 +61,30 @@ afterEach(async () => {
 });
 
 describe('roster', () => {
+  it('keeps an accepted event when an answer from before it arrives later', async () => {
+    let arrive: (state: SyncState) => void = () => {};
+    const today: RosterChild['today'] = {
+      state: 'present',
+      last_event: { event_id: 'e1', direction: 'CHECK_IN', occurred_at: new Date().toISOString() },
+    };
+    const load = vi
+      .fn<RosterOptions['load']>()
+      .mockResolvedValueOnce(state({ children: [child('1')] }))
+      .mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)))
+      .mockResolvedValue(state({ children: [{ ...child('1'), today }] }));
+    const roster = open(load);
+    await vi.waitFor(() => expect(roster.store.getState().status).toBe('ready'));
+    const seen: (string | undefined)[] = [];
+    const done = roster.refresh();
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    await roster.applyToday(new Map([['1', today]]));
+    roster.store.subscribe(({ children }) => seen.push(children.get('1')?.today.state));
+    arrive(state({ children: [child('1')] }));
+    await done;
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(new Set(seen)).toEqual(new Set(['present']));
+  });
+
   it('asks for changes since the last answer and merges them', async () => {
     const load = vi
       .fn<RosterOptions['load']>()
@@ -209,4 +233,14 @@ describe('search', () => {
     expect(childIdFrom(ID)).toBeNull();
     expect(childIdFrom('https://example.com')).toBeNull();
   });
+});
+
+it('a time on the nursery clock survives the way to a moment and back', () => {
+  expect(toLocalInput('2026-12-20T12:05:00Z', 'Africa/Cairo')).toBe('2026-12-20T14:05');
+  expect(fromLocalInput('2026-12-20T14:05', 'Africa/Cairo')).toBe('2026-12-20T12:05:00.000Z');
+  // Summer time in Egypt is an hour further ahead.
+  expect(fromLocalInput('2026-07-01T14:05', 'Africa/Cairo')).toBe('2026-07-01T11:05:00.000Z');
+  // The morning after the clocks changed: the first guess is still on the old offset.
+  expect(fromLocalInput('2026-04-24T01:30', 'Africa/Cairo')).toBe('2026-04-23T22:30:00.000Z');
+  expect(fromLocalInput('', 'Africa/Cairo')).toBe('');
 });

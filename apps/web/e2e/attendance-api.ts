@@ -12,6 +12,7 @@ const id = (n: number, kind = 'c') =>
 export const childId = (n: number) => id(n);
 export const pickupId = (n: number) => id(n, 'd');
 const ROOM = id(1, 'e');
+export const MOON_ROOM = id(2, 'e');
 
 export const pickup = (
   n: number,
@@ -70,6 +71,7 @@ export interface SentEvent {
 
 export interface FakeAttendance {
   children: RosterChild[];
+  classrooms: SyncState['classrooms'];
   /** Events the server counts, in the order it took them. */
   readonly applied: SentEvent[];
   /** Events that wait for the branch manager. */
@@ -99,6 +101,7 @@ export async function fakeAttendance(
 ): Promise<FakeAttendance> {
   const api: FakeAttendance = {
     children,
+    classrooms: [{ id: ROOM, name: { ar: 'فصل النجوم', en: 'Stars' } }],
     applied: [],
     review: [],
     alarms: [],
@@ -207,7 +210,7 @@ export async function fakeAttendance(
           late_pickup_grace_minutes: 15,
         },
         pickup_stale_after_minutes: 120,
-        classrooms: [{ id: ROOM, name: { ar: 'فصل النجوم', en: 'Stars' } }],
+        classrooms: api.classrooms,
         children: api.children,
         removed_child_ids: [],
       };

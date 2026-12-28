@@ -5,17 +5,18 @@ import {
   pickupUpdateRequestSchema,
   type RequestBodyOf,
 } from '@kf/contracts';
+import { formatDate } from '@kf/i18n';
 import { Badge, Button, Input, toast, type BadgeProps } from '@kf/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Ban, CircleCheck, Clock } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { Ban, CalendarX2, CircleCheck, Clock } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { Failure } from '@/components/forms/parts';
 import { useViewer } from '@/components/roles';
 import { Confirm, Sheet } from '@/components/sheet';
 import { useApi } from '@/lib/api/provider';
 import { useForm } from '@/lib/use-form';
-import { useChildKeys, versionTag, type AuthorizedPickup } from './data';
+import { today, useChildKeys, versionTag, type AuthorizedPickup } from './data';
 import { Action, Contact } from './guardians';
 import { Avatar, FileField, PhotoStatus } from './media';
 import { Card, Loaded } from './section';
@@ -107,6 +108,9 @@ interface PickupCardProps {
 
 export function PickupCard({ pickup, heading, children }: PickupCardProps) {
   const t = useTranslations('pickups');
+  const locale = useLocale();
+  const { valid_until: lastDay } = pickup;
+  const expired = pickup.status === 'active' && lastDay !== null && lastDay < today();
   const id = pickup.national_id ?? pickup.national_id_masked;
   return (
     <Card>
@@ -126,12 +130,24 @@ export function PickupCard({ pickup, heading, children }: PickupCardProps) {
             {pickup.relationship}
           </p>
         </div>
-        <Badge {...STATUS_BADGE[pickup.status]} className="ms-auto">
-          {t(`status.${pickup.status}`)}
-        </Badge>
+        {expired ? (
+          // The gate refuses this person, whatever the status says.
+          <Badge tone="danger" icon={CalendarX2} className="ms-auto">
+            {t('expired')}
+          </Badge>
+        ) : (
+          <Badge {...STATUS_BADGE[pickup.status]} className="ms-auto">
+            {t(`status.${pickup.status}`)}
+          </Badge>
+        )}
       </div>
       {pickup.status === 'pending_approval' ? (
         <p className="font-medium text-warning-600">{t('pendingWarning')}</p>
+      ) : null}
+      {lastDay ? (
+        <p className="text-body-sm text-secondary">
+          {t(lastDay < today() ? 'ended' : 'until', { date: formatDate(lastDay, locale) })}
+        </p>
       ) : null}
       <PhotoStatus mediaId={pickup.photo_thumb_url ? null : pickup.photo_media_id} />
       <Contact phone={pickup.phone} />
@@ -324,6 +340,16 @@ function PickupSheet({ childId, pickup, onClose }: PickupSheetProps) {
           maxLength={300}
           defaultValue={pickup?.identity_descriptor ?? ''}
           error={form.messageFor('/identity_descriptor')}
+          {...optional}
+        />
+        <Input
+          label={t('pickups.validUntil')}
+          helper={t('pickups.validUntilHelp')}
+          name="/valid_until"
+          type="date"
+          dir="ltr"
+          defaultValue={pickup?.valid_until ?? ''}
+          error={form.messageFor('/valid_until')}
           {...optional}
         />
         <Button type="submit" loading={form.pending} disabled={uploading} className="mt-2">
