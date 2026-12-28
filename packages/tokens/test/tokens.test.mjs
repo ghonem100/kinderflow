@@ -156,7 +156,7 @@ for (const [mode, theme] of [
       const strong = resolve(theme, `${role}-600`, surface);
       const tint = resolve(theme, `${role}-100`, surface);
       // The documented success pair is 4.31:1, so a tinted surface carries its
-      // label in text-primary and uses the -600 color for the icon (3:1). DISC-027.
+      // label in text-primary and uses the -600 color for the icon (3:1). DISC-028.
       check(`text-primary on ${role}-100`, resolve(theme, 'text-primary', surface), tint);
       check(`${role}-600 icon on ${role}-100`, strong, tint, 3);
       check(`text-inverse on ${role}-600`, resolve(theme, 'text-inverse', surface), strong);

@@ -4,7 +4,7 @@
  * A transcription of Design System §02 and §4.1. Every value that appears in
  * the document is copied from it; `test/tokens.test.mjs` re-reads the §02
  * tables and fails if a name or a value drifts. Values the document leaves
- * open are marked `AUTHORED` with the reason, and are registered as DISC-027.
+ * open are marked `AUTHORED` with the reason, and are registered as DISC-028.
  *
  * Nothing outside this package may write a hex or px value (Blueprint §12,
  * lint-enforced). Consumers read the generated `tokens.css` and `preset.css`.
@@ -68,7 +68,7 @@ export const LIGHT = {
   // §2.1 writes neutral-400 here and also calls the pair AA-verified. No single
   // neutral-400 can be both 4.5:1 on white (this row) and 4.5:1 on the dark
   // surface (§2.2 uses the same step for dark text). §13 is the binding rule,
-  // so light-mode muted text takes the next step down. DISC-027.
+  // so light-mode muted text takes the next step down. DISC-028.
   'text-muted': neutral('500'),
   'text-inverse': '#FFFFFF',
 } as const satisfies Record<string, ColorValue>;
@@ -81,7 +81,7 @@ export type ColorToken = keyof typeof LIGHT;
  * The document gives the surfaces, the text steps, the interactive primary and
  * the 15% overlay rule. It gives no dark value for the status `-600` colors,
  * which are unreadable on a dark surface at their light values (danger is
- * 2.7:1), so they are lifted the way §2.2 lifts primary. AUTHORED, DISC-027.
+ * 2.7:1), so they are lifted the way §2.2 lifts primary. AUTHORED, DISC-028.
  */
 export const DARK: Record<ColorToken, ColorValue> = {
   'primary-700': '#4DBDC1',
