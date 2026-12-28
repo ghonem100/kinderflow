@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@kf/ui';
 import { useEffect, useState } from 'react';
 import { traceIdOf } from '@/lib/trace';
 
@@ -33,13 +34,9 @@ export function SurfaceError({ error, reset }: ErrorBoundaryProps) {
           {traceId}
         </code>
       </p>
-      <button
-        type="button"
-        onClick={reset}
-        className="focus-ring mt-6 min-h-touch rounded-md bg-primary-600 px-5 font-medium text-inverse hover:bg-primary-700"
-      >
+      <Button onClick={reset} className="mt-6">
         إعادة المحاولة
-      </button>
+      </Button>
     </section>
   );
 }
