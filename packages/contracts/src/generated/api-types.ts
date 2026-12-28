@@ -945,6 +945,260 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/attendance-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a child in or out
+         * @description A check-out names a person of the child’s pickup list; the list is read fresh (BR-01). Anyone else is refused with PICKUP_NOT_AUTHORIZED, and the attempt is recorded and told to the guardians and the manager. The same `client_event_id` answers with the first event, also after an offline copy. ATTENDANCE_SEQUENCE_CONFLICT carries the event in the way in `conflict`.
+         */
+        post: operations["attendanceEventCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-events/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send events recorded offline
+         * @description One answer per event, in the order sent (§5). No event is dropped: what the server cannot apply waits for a manager. A batch may be sent again any number of times.
+         */
+        post: operations["attendanceEventSync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-events/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide on an event that waits
+         * @description The event itself never changes. An event is decided once. One that the gate blocked cannot be accepted, because the child stayed.
+         */
+        post: operations["attendanceEventReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events that wait for a decision
+         * @description Oldest first, each with the day as the server has it.
+         */
+        get: operations["attendanceReviewList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attendance of a day
+         * @description What counts: events with the approved corrections in their place. Without `filter[date]` it is today at the branch, and `filter[branch_id]` is then required for callers with more than one branch.
+         */
+        get: operations["attendanceDayList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-days/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One day, with every event and correction
+         * @description For staff. The raw events stay as they were recorded, beside what counts.
+         */
+        get: operations["attendanceDayGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-days/{id}/amendments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct a day, or ask for it
+         * @description BR-12. A correction by the owner or the branch manager counts at once; one by other staff waits for approval. Works on open and closed days.
+         */
+        post: operations["attendanceAmendmentCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-amendments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Corrections in the caller’s branches
+         * @description Oldest first. With `filter[status]` PENDING it is the approval queue.
+         */
+        get: operations["attendanceAmendmentList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-amendments/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a correction */
+        post: operations["attendanceAmendmentApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-amendments/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refuse a correction */
+        post: operations["attendanceAmendmentReject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/attendance-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attendance history of a child
+         * @description Newest first. A parent reads that of their own children.
+         */
+        get: operations["childAttendanceDayList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{id}/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who is in the branch now
+         * @description Never cached. A teacher sees their own classrooms.
+         */
+        get: operations["branchPresenceGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sync/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a device needs to work offline
+         * @description With the `sync_token` of the last answer, only the children that changed since; each comes whole. An unknown token, one of another person or branch, and one older than seven days give everything. A teacher gets their classrooms, without national IDs.
+         */
+        get: operations["syncStateGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/uploads": {
         parameters: {
             query?: never;
@@ -1121,6 +1375,7 @@ export interface components {
             /** @description Localized via `Accept-Language`. Never contains internals or a stack trace. */
             detail?: string;
             errors?: components["schemas"]["ProblemDetailItem"][];
+            conflict?: components["schemas"]["AttendanceConflict"];
             /** @description Echoes `X-Request-Id`; always present. */
             trace_id: string;
         };
@@ -1388,7 +1643,7 @@ export interface components {
             }[];
             ratio: {
                 children_present: number;
-                staff_present: number;
+                staff_assigned: number;
             } | null;
         };
         Subscription: {
@@ -1960,6 +2215,339 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        /** @enum {string} */
+        AttendanceDirection: "CHECK_IN" | "CHECK_OUT";
+        /** @enum {string} */
+        AttendanceDayStatus: "OPEN" | "CLOSED";
+        /** @enum {string} */
+        SyncStatus: "APPLIED" | "DUPLICATE" | "PENDING_REVIEW" | "REJECTED";
+        /** @enum {string} */
+        AttendanceAmendmentKind: "ADD" | "CORRECT" | "VOID" | "REVIEW";
+        /** @enum {string} */
+        AttendanceAmendmentStatus: "PENDING" | "APPROVED" | "REJECTED";
+        AttendanceEventCreateRequest: {
+            /** @description Made on the device. The same event sent twice is one event. */
+            client_event_id: components["schemas"]["Uuid"];
+            child_id: components["schemas"]["Uuid"];
+            direction: components["schemas"]["AttendanceDirection"];
+            /**
+             * Format: date-time
+             * @description The device’s clock, right or wrong.
+             */
+            device_recorded_at: string;
+            /** @description Who collects the child. Required for a check-out that nothing blocked. */
+            pickup_person_id?: components["schemas"]["Uuid"] | null;
+            /** @description The name of someone who is not on the child’s list. */
+            presented_person?: string | null;
+            /** @description The gate already said no and the child stayed. Records the attempt; never checks the child out. */
+            blocked_at_gate?: boolean;
+            /** @description The medical alerts that were read at the gate (BR-05). */
+            acknowledged_alert_ids?: components["schemas"]["Uuid"][];
+            note?: string | null;
+            device_id?: components["schemas"]["Uuid"] | null;
+        };
+        AttendanceSyncEvent: {
+            /** @description Made on the device. The same event sent twice is one event. */
+            client_event_id: components["schemas"]["Uuid"];
+            child_id: components["schemas"]["Uuid"];
+            direction: components["schemas"]["AttendanceDirection"];
+            /**
+             * Format: date-time
+             * @description The device’s clock, right or wrong.
+             */
+            device_recorded_at: string;
+            /** @description Who collects the child. Required for a check-out that nothing blocked. */
+            pickup_person_id?: components["schemas"]["Uuid"] | null;
+            /** @description The name of someone who is not on the child’s list. */
+            presented_person?: string | null;
+            /** @description The gate already said no and the child stayed. Records the attempt; never checks the child out. */
+            blocked_at_gate?: boolean;
+            /** @description The medical alerts that were read at the gate (BR-05). */
+            acknowledged_alert_ids?: components["schemas"]["Uuid"][];
+            note?: string | null;
+            /** @description Who recorded it, when a colleague sends it from a shared device. May name the sender. */
+            recorded_by?: components["schemas"]["Uuid"];
+        };
+        AttendanceSyncRequest: {
+            device_id: components["schemas"]["Uuid"];
+            /**
+             * Format: date-time
+             * @description The device’s clock when the batch was made. `X-Device-Time` counts first.
+             */
+            device_time: string;
+            /** @description Each is checked on its own: a malformed one is REJECTED and does not hold up the rest. */
+            events: components["schemas"]["AttendanceSyncEvent"][];
+        };
+        /** @description DUPLICATE with SYNC_DUPLICATE is an event that the server had already; without a code, two devices recorded the same thing within two minutes. */
+        AttendanceSyncResult: {
+            client_event_id: components["schemas"]["Uuid"];
+            result: components["schemas"]["SyncStatus"];
+            /** @description Not with REJECTED. */
+            server_event_id?: components["schemas"]["Uuid"];
+            /** @description An error code (§4): why it waits, repeats or is refused. */
+            code?: string;
+            /** @description With SYNC_DUPLICATE: what became of the event when it first arrived. */
+            first_result?: components["schemas"]["SyncStatus"];
+        };
+        /** @description BR-05. An alert that is not acknowledged must be shown before the next child. */
+        AttendanceAlert: {
+            id: components["schemas"]["Uuid"];
+            category: components["schemas"]["MedicalRecordCategory"];
+            summary: string;
+            acknowledged: boolean;
+        };
+        AttendanceReceipt: {
+            id: components["schemas"]["Uuid"];
+            client_event_id: components["schemas"]["Uuid"];
+            attendance_day_id: components["schemas"]["Uuid"];
+            child: components["schemas"]["ChildReference"];
+            direction: components["schemas"]["AttendanceDirection"];
+            /**
+             * Format: date-time
+             * @description By the server’s clock.
+             */
+            occurred_at: string;
+            pickup_person: components["schemas"]["AttendancePerson"] | null;
+            is_late_pickup: boolean;
+            /** @description After closing time. Null within the grace. */
+            late_by_minutes: number | null;
+            /** @description Empty for a check-out. */
+            alerts: components["schemas"]["AttendanceAlert"][];
+        };
+        AttendancePerson: {
+            /** @description Null when the person is not on the child’s list. */
+            id: components["schemas"]["Uuid"] | null;
+            full_name: string;
+        };
+        AttendanceStaff: {
+            id: components["schemas"]["Uuid"];
+            display_name: string;
+        };
+        /** @description Something that counts: an event, or the correction in its place. */
+        AttendanceEntry: {
+            /** @description What a correction names. */
+            id: components["schemas"]["Uuid"];
+            direction: components["schemas"]["AttendanceDirection"];
+            /** Format: date-time */
+            occurred_at: string;
+            pickup_person: components["schemas"]["AttendancePerson"] | null;
+            late_by_minutes: number | null;
+            /** @description A manager entered or corrected it. */
+            is_amended: boolean;
+        };
+        AttendanceDay: {
+            id: components["schemas"]["Uuid"];
+            child: components["schemas"]["ChildReference"];
+            branch_id: components["schemas"]["Uuid"];
+            /** @description The child’s classroom on that day. */
+            classroom_id: components["schemas"]["Uuid"] | null;
+            /** Format: date */
+            date: string;
+            status: components["schemas"]["AttendanceDayStatus"];
+            /** @description Closed without a check-out. The server never invents one. */
+            needs_review: boolean;
+            /**
+             * @description By the last entry. absent: nothing counts.
+             * @enum {string}
+             */
+            state: "absent" | "present" | "left";
+            /** @description In order. */
+            entries: components["schemas"]["AttendanceEntry"][];
+        };
+        /** @description An event as it arrived. Never changes. */
+        AttendanceEventRecord: {
+            id: components["schemas"]["Uuid"];
+            client_event_id: components["schemas"]["Uuid"];
+            direction: components["schemas"]["AttendanceDirection"];
+            /**
+             * Format: date-time
+             * @description The device’s time, corrected.
+             */
+            occurred_at: string;
+            /** Format: date-time */
+            device_recorded_at: string;
+            device_id: components["schemas"]["Uuid"] | null;
+            sync_status: components["schemas"]["SyncStatus"];
+            /** @description Why it waited. */
+            review_code: string | null;
+            duplicate_of: components["schemas"]["Uuid"] | null;
+            pickup_person: components["schemas"]["AttendancePerson"] | null;
+            blocked_at_gate: boolean;
+            late_by_minutes: number | null;
+            note: string | null;
+            recorded_by: components["schemas"]["AttendanceStaff"];
+            /** @description Who sent it, when that was someone else. */
+            submitted_by: components["schemas"]["AttendanceStaff"] | null;
+            /** @description False while it waits for a manager. */
+            is_decided: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AttendanceAmendment: {
+            id: components["schemas"]["Uuid"];
+            attendance_day_id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["AttendanceAmendmentKind"];
+            /** @description The entry or the waiting event it is about. Null for ADD. */
+            entry_id: components["schemas"]["Uuid"] | null;
+            /** @description Null when nothing is put in the day. */
+            direction: components["schemas"]["AttendanceDirection"] | null;
+            /** Format: date-time */
+            occurred_at: string | null;
+            pickup_person: components["schemas"]["AttendancePerson"] | null;
+            reason: string;
+            status: components["schemas"]["AttendanceAmendmentStatus"];
+            requested_by: components["schemas"]["AttendanceStaff"];
+            decided_by: components["schemas"]["AttendanceStaff"] | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            decision_note: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AttendanceAmendmentItem: {
+            amendment: components["schemas"]["AttendanceAmendment"];
+            day: components["schemas"]["AttendanceDay"];
+        };
+        AttendanceDayDetail: {
+            day: components["schemas"]["AttendanceDay"];
+            events: components["schemas"]["AttendanceEventRecord"][];
+            amendments: components["schemas"]["AttendanceAmendment"][];
+        };
+        AttendanceReviewItem: {
+            event: components["schemas"]["AttendanceEventRecord"];
+            /** @description What the server has, without this event. */
+            day: components["schemas"]["AttendanceDay"];
+        };
+        /** @description ADD and CORRECT need `direction` and `occurred_at`; CORRECT and VOID need `entry_id`. */
+        AttendanceAmendmentCreateRequest: {
+            /** @enum {string} */
+            kind: "ADD" | "CORRECT" | "VOID";
+            /** @description The entry to correct or void. */
+            entry_id?: components["schemas"]["Uuid"];
+            direction?: components["schemas"]["AttendanceDirection"];
+            /** Format: date-time */
+            occurred_at?: string;
+            /** @description Any person of the child’s list, also a former one. For a check-out this or `presented_person`. */
+            pickup_person_id?: components["schemas"]["Uuid"] | null;
+            presented_person?: string | null;
+            reason: string;
+        };
+        AttendanceReviewRequest: {
+            /**
+             * @description accept: as recorded. amend: with the values given here. reject: it counts for nothing.
+             * @enum {string}
+             */
+            decision: "accept" | "amend" | "reject";
+            direction?: components["schemas"]["AttendanceDirection"];
+            /** Format: date-time */
+            occurred_at?: string;
+            /** @description Any person of the child’s list, also a former one. For a check-out this or `presented_person`. */
+            pickup_person_id?: components["schemas"]["Uuid"] | null;
+            presented_person?: string | null;
+            reason: string;
+        };
+        AttendanceRejectRequest: {
+            reason: string;
+        };
+        PresentChild: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedText"];
+            photo_thumb_url: string | null;
+            /**
+             * Format: date-time
+             * @description The last check-in.
+             */
+            since: string;
+        };
+        ClassroomPresence: {
+            /** @description Null for children without a classroom. */
+            classroom_id: components["schemas"]["Uuid"] | null;
+            name: components["schemas"]["LocalizedText"] | null;
+            children_enrolled: number;
+            children_present: number;
+            staff_assigned: number;
+            /** @description Children present for each assigned member of staff. Null without staff. */
+            children_per_staff: number | null;
+            children: components["schemas"]["PresentChild"][];
+        };
+        BranchPresence: {
+            branch_id: components["schemas"]["Uuid"];
+            /** Format: date-time */
+            generated_at: string;
+            children_present: number;
+            late_pickups_today: number;
+            classrooms: components["schemas"]["ClassroomPresence"][];
+        };
+        /** @description With ATTENDANCE_SEQUENCE_CONFLICT: the entry in the way. */
+        AttendanceConflict: {
+            event_id: components["schemas"]["Uuid"];
+            direction: components["schemas"]["AttendanceDirection"];
+            /** Format: date-time */
+            occurred_at: string;
+        };
+        SyncBranch: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedText"];
+            timezone: string;
+            closing_time: components["schemas"]["TimeOfDay"];
+            late_pickup_grace_minutes: number;
+            /** @description For the call button of the gate. */
+            phone: string | null;
+        };
+        /** @description Only an active person, up to and including `valid_until`, may collect the child. */
+        SyncPickup: {
+            id: components["schemas"]["Uuid"];
+            full_name: string;
+            relationship: string;
+            /** @description Null for teachers. */
+            national_id_masked: string | null;
+            identity_descriptor: string | null;
+            photo_media_id: components["schemas"]["Uuid"] | null;
+            photo_thumb_url: string | null;
+            /** @enum {string} */
+            status: "pending_approval" | "active";
+            /** Format: date */
+            valid_until: string | null;
+        };
+        /** @description What waits for review is not counted. */
+        SyncToday: {
+            /** @enum {string} */
+            state: "absent" | "present" | "left";
+            last_event: components["schemas"]["AttendanceConflict"] | null;
+        };
+        SyncChild: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedText"];
+            classroom_id: components["schemas"]["Uuid"] | null;
+            alerts: components["schemas"]["ChildAlert"][];
+            photo_media_id: components["schemas"]["Uuid"] | null;
+            /** @description For five minutes. */
+            photo_thumb_url: string | null;
+            today: components["schemas"]["SyncToday"];
+            pickups: components["schemas"]["SyncPickup"][];
+        };
+        SyncState: {
+            /** @description Opaque. Send it back as `since`. */
+            sync_token: string;
+            /** @description True: replace what the device holds. */
+            full: boolean;
+            /**
+             * Format: date-time
+             * @description The age of the pickup lists counts from here.
+             */
+            generated_at: string;
+            /** @description Warn when the pickup lists are older. */
+            pickup_stale_after_minutes: number;
+            branch: components["schemas"]["SyncBranch"];
+            classrooms: {
+                id: components["schemas"]["Uuid"];
+                name: components["schemas"]["LocalizedText"];
+            }[];
+            /** @description All of them, or those that changed. */
+            children: components["schemas"]["SyncChild"][];
+            /** @description No longer in this scope. Forget them. */
+            removed_child_ids: components["schemas"]["Uuid"][];
+        };
         AuditFieldChange: {
             before: string | number | boolean | null;
             after: string | number | boolean | null;
@@ -2074,6 +2662,8 @@ export interface components {
         /** @description A UUID that the client makes once for each intended request. */
         IdempotencyKeyRequiredHeader: string;
         IdParam: string;
+        /** @description The device’s clock when it sends the request. */
+        DeviceTimeHeader: string;
         SessionIdParam: string;
         RoleAssignmentIdParam: string;
         GuardianIdParam: string;
@@ -4318,6 +4908,454 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendanceEventCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceEventCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceReceipt"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendanceEventSync: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+                /** @description The device’s clock when it sends the request. */
+                "X-Device-Time"?: components["parameters"]["DeviceTimeHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description What became of each event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceSyncResult"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendanceEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Decided. The day as it counts now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceDayDetail"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendanceReviewList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only events of this branch. */
+                "filter[branch_id]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the queue. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceReviewItem"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendanceDayList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description The calendar day at the branch. */
+                "filter[date]"?: string;
+                /** @description Only this branch. */
+                "filter[branch_id]"?: string;
+                /** @description Only children of this classroom on that day. */
+                "filter[classroom_id]"?: string;
+                /** @description Only closed days that miss a check-out. */
+                "filter[needs_review]"?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of days. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceDay"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendanceDayGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The day. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceDayDetail"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendanceAmendmentCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceAmendmentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded. `status` tells whether it counts yet. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceAmendment"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendanceAmendmentList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only corrections with this status. */
+                "filter[status]"?: components["schemas"]["AttendanceAmendmentStatus"];
+                /** @description Only this branch. */
+                "filter[branch_id]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of corrections. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceAmendmentItem"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendanceAmendmentApprove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approved. Approving twice changes nothing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceAmendment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    attendanceAmendmentReject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceRejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Refused. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceAmendment"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childAttendanceDayList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description From this day on. */
+                "filter[from]"?: string;
+                /** @description Up to and including this day. */
+                "filter[to]"?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of days. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceDay"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    branchPresenceGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The children present, by classroom. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BranchPresence"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    syncStateGet: {
+        parameters: {
+            query?: {
+                /** @description May be left out by a caller with one branch. */
+                branch_id?: string;
+                /** @description The `sync_token` of the last answer. */
+                since?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Everything, or what changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SyncState"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };
     };

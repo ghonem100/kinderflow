@@ -386,11 +386,11 @@ ClassroomRoster:
         additionalProperties: false
     ratio:
       type: [object, 'null']
-      required: [children_present, staff_present]
+      required: [children_present, staff_assigned]
       properties:
         children_present:
           type: integer
-        staff_present:
+        staff_assigned:
           type: integer
       additionalProperties: false
   additionalProperties: false
