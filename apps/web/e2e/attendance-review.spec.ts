@@ -146,7 +146,7 @@ test('an attempt that the gate refused can be closed, never accepted', async ({
   lists['/attendance-reviews'] = [{ event: event({ blocked_at_gate: true }), day: day() }];
   await page.goto(PAGE);
   await expect(cards(page)).toContainText('وبقي الطفل في الحضانة');
-  await expect(page.getByRole('button', { name: /^قبول/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(قبول|تسجيل بشكل مختلف)/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'إغلاق الحالة: ليلى أحمد' }).click();
   await reason(page).fill('شخص غير معروف');
   await page.getByRole('dialog').getByRole('button', { name: 'إغلاق الحالة' }).click();
@@ -179,6 +179,17 @@ test('recording it differently sends the time of the nursery, and who collected'
     pickup_person_id: api.data.pickups[0]?.id,
     reason: 'الخالة هي من استلمتها',
   });
+});
+
+test('a time that is left alone keeps its seconds', async ({ page, context }) => {
+  const { api, lists } = await fakeManager(context);
+  const at = '2026-12-20T12:05:41.250Z';
+  lists['/attendance-reviews'] = [{ event: event({ occurred_at: at }), day: day() }];
+  await page.goto(PAGE);
+  await page.getByRole('button', { name: 'تسجيل بشكل مختلف: ليلى أحمد' }).click();
+  await reason(page).fill('الاسم صحيح');
+  await page.getByRole('dialog').getByRole('button', { name: 'تسجيل بشكل مختلف' }).click();
+  await expect.poll(() => api.writes[0]?.body).toMatchObject({ occurred_at: at });
 });
 
 test('a decision that someone else took first is explained, and the list is renewed', async ({
@@ -234,6 +245,27 @@ test('BR-12: a forgotten check-out is added to a past day', async ({ page, conte
       reason: 'نسي الموظف التسجيل',
     },
   });
+});
+
+test('BR-12: a correction starts from the entry as it is', async ({ page, context }) => {
+  const { api } = await fakeManager(context);
+  await page.goto(`${PAGE}?tab=days`);
+  await cards(page).getByRole('button', { name: 'تصحيح', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByLabel('ما الذي حدث')).toHaveValue('CHECK_IN');
+  await expect(sheet.getByLabel(/التاريخ والوقت/)).toHaveValue('2026-12-20T07:42');
+  await sheet.getByLabel(/التاريخ والوقت/).fill('2026-12-20T07:30');
+  await reason(page).fill('الساعة خطأ');
+  await sheet.getByRole('button', { name: 'حفظ التصحيح' }).click();
+  await expect
+    .poll(() => api.writes[0]?.body)
+    .toEqual({
+      kind: 'CORRECT',
+      entry_id: id(2),
+      direction: 'CHECK_IN',
+      occurred_at: '2026-12-20T05:30:00.000Z',
+      reason: 'الساعة خطأ',
+    });
 });
 
 test('BR-12: an entry is cancelled with a reason only', async ({ page, context }) => {

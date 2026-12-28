@@ -209,6 +209,8 @@ export const en: Messages = {
     whySequence: 'It does not follow the last event on the server.',
     whyClock: "The device's clock was wrong, so the time is uncertain.",
     whyClosed: 'It arrived after the day was closed.',
+    whyNobody: 'The device did not say who collected the child. Check where the child is.',
+    whyRecorder: 'The person who recorded it may not do that for this child.',
     whyOther: 'The server could not place this event.',
     fromDevice: 'From the device',
     onServer: 'On the server',

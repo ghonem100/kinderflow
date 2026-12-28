@@ -54,6 +54,8 @@ const REASONS = {
   ATTENDANCE_SEQUENCE_CONFLICT: 'whySequence',
   SYNC_CLOCK_SKEW: 'whyClock',
   STATE_TRANSITION_INVALID: 'whyClosed',
+  VAL_PICKUP_PERSON_REQUIRED: 'whyNobody',
+  PERMISSION_DENIED: 'whyRecorder',
 } as const;
 
 function Waiting({ item: { event, day } }: { item: ReviewItem }) {
@@ -117,7 +119,7 @@ function Waiting({ item: { event, day } }: { item: ReviewItem }) {
       </div>
       <div className="flex flex-wrap gap-3 border-t border-default pt-4">
         {blocked ? null : choose('accept', t('accept'))}
-        {choose('amend', t('amend'))}
+        {blocked ? null : choose('amend', t('amend'))}
         {choose('reject', t(blocked ? 'close' : 'reject'))}
       </div>
       {decision ? (
@@ -160,7 +162,7 @@ function DecisionSheet({
   };
   const form = useForm({
     schema: withPerson(attendanceReviewRequestSchema),
-    shape: shapeEntry({ decision }, timeZone),
+    shape: shapeEntry({ decision }, timeZone, event.occurred_at),
     send: (body: RequestBodyOf<'/attendance-events/{id}/review', 'post'>) =>
       api.request('post', '/attendance-events/{id}/review', { params: { id: event.id }, body }),
     onDone: () => {
