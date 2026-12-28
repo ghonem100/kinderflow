@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { hrefFor, type SectionId, type SurfaceAccess } from '@/lib/surfaces';
+import { hrefFor, pageAt, type SectionId, type SurfaceAccess } from '@/lib/surfaces';
 import { SectionIcon } from './section-icon';
 
 interface BottomNavProps {
@@ -23,7 +23,7 @@ export const bottomNavItem =
 
 export function BottomNav({ access, sections, raised, className, children }: BottomNavProps) {
   const t = useTranslations();
-  const pathname = usePathname();
+  const current = pageAt(access, usePathname())?.section;
   return (
     <nav
       aria-label={t('shell.mainNavigation')}
@@ -35,7 +35,7 @@ export function BottomNav({ access, sections, raised, className, children }: Bot
       <ul className="flex items-end px-2 py-1">
         {sections.map((section) => {
           const href = hrefFor(access, section);
-          const active = pathname === href;
+          const active = section === current;
           return (
             <li key={section} className="flex flex-1 justify-center">
               <Link

@@ -3,10 +3,11 @@ import { notFound } from 'next/navigation';
 import { STUB_FAIL_COOKIE, isStubAuthEnabled, sessionFrom } from './session';
 import {
   accessFor,
-  resolveSection,
+  resolvePage,
   type SectionId,
   type Surface,
   type SurfaceAccess,
+  type SurfacePage,
 } from './surfaces';
 import { TracedError } from './trace';
 
@@ -21,15 +22,18 @@ export async function requireSurface(surface: Surface): Promise<SurfaceAccess> {
   return entry;
 }
 
-export async function requireSection(
-  surface: Surface,
-  params: Promise<{ section?: string[] }>,
-): Promise<SectionId> {
+type SectionParams = Promise<{ section?: string[] }>;
+
+export async function requirePage(surface: Surface, params: SectionParams): Promise<SurfacePage> {
   const [entry, { section }] = await Promise.all([requireSurface(surface), params]);
-  const id = resolveSection(entry, section ?? []);
-  if (!id) notFound();
+  const page = resolvePage(entry, section ?? []);
+  if (!page) notFound();
 
   const failure = isStubAuthEnabled() && (await cookies()).get(STUB_FAIL_COOKIE)?.value;
   if (failure) throw new TracedError('stub failure', failure);
-  return id;
+  return page;
 }
+
+/** For a surface whose sections have no records. */
+export const requireSection = async (surface: Surface, params: SectionParams): Promise<SectionId> =>
+  (await requirePage(surface, params)).section;
