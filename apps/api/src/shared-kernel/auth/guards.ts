@@ -23,14 +23,22 @@ import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 
+import { auditContextOf } from '../audit/audit-context.interceptor.ts';
+import { runWithAuditContext } from '../audit/audit-context.ts';
+import { AuditWriter } from '../audit/audit-writer.ts';
+import { PrismaService } from '../database/prisma.service.ts';
 import { AppError } from '../errors/app-error.ts';
 import { RATE_LIMIT_TIERS, RateLimiter } from '../http/rate-limiter.ts';
 import { API_CONTRACT_METADATA, type ApiContractSpec } from './api-contract.decorator.ts';
+import { Access, type RouteScope } from './access.ts';
 import { kfContext, PrincipalResolver, ScopeResolver } from './principal.ts';
 
 function contractOf(reflector: Reflector, ctx: ExecutionContext): ApiContractSpec | undefined {
   return reflector.get<ApiContractSpec | undefined>(API_CONTRACT_METADATA, ctx.getHandler());
 }
+
+const isPlatformPermission = (permission: string | undefined): boolean =>
+  permission !== undefined && /^(platform|breakglass):/.test(permission);
 
 const isPublic = (spec: ApiContractSpec | undefined): boolean => spec?.permission === 'public';
 
@@ -102,52 +110,114 @@ export class TenantContextGuard implements CanActivate {
   ) {}
 
   canActivate(ctx: ExecutionContext): boolean {
-    if (isPublic(contractOf(this.reflector, ctx))) return true;
+    const spec = contractOf(this.reflector, ctx);
+    if (isPublic(spec)) return true;
     const req = ctx.switchToHttp().getRequest<Request>();
     const context = kfContext(req);
     const tenantId = context.principal?.tenantId;
-    // Platform staff have no tenant. They may use the routes that act on the caller
-    // alone (sign out, who am I); any other route needs a tenant.
-    if (!tenantId && contractOf(this.reflector, ctx)?.permission === 'authenticated') return true;
-    if (!tenantId) throw new AppError('AUTH_TOKEN_INVALID');
+    if (!tenantId) {
+      // Platform staff. They may use the platform plane, and the routes that act on
+      // the caller alone. Reaching a tenant's data takes break-glass (Sprint 7).
+      if (spec?.permission === 'authenticated' || isPlatformPermission(spec?.permission))
+        return true;
+      throw new AppError('AUTH_TOKEN_INVALID');
+    }
     context.tenantId = tenantId;
     this.logger.assign({ tenant_id: tenantId });
     return true;
   }
 }
 
+/** Records a refusal (RBAC §7 SEC-PERM-002). The guards run before the interceptor that opens the audit context. */
+@Injectable()
+export class DenialRecorder {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditWriter,
+    private readonly logger: PinoLogger,
+  ) {}
+
+  async denied(
+    req: Request,
+    spec: ApiContractSpec | undefined,
+    code: 'PERMISSION_DENIED' | 'SCOPE_DENIED',
+  ): Promise<AppError> {
+    await runWithAuditContext(auditContextOf(req), () =>
+      this.prisma.unitOfWork(kfContext(req).tenantId ?? null, () =>
+        this.audit.write({
+          action: 'SEC-PERM-002',
+          after: { operation: spec?.operationId ?? null, reason: code },
+          recordValues: ['operation', 'reason'],
+        }),
+      ),
+    ).catch((err: unknown) =>
+      // The caller is refused either way; a failing log must not turn that into a 500.
+      this.logger.error({ err, code }, 'could not record a refusal'),
+    );
+    return new AppError(code);
+  }
+}
+
 /** 3 — may they do this? Exactly one code per route, from the contract. */
 @Injectable()
 export class PermissionGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly denials: DenialRecorder,
+  ) {}
 
-  canActivate(ctx: ExecutionContext): boolean {
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const spec = contractOf(this.reflector, ctx);
+    if (spec?.permission === 'public' || spec?.permission === 'authenticated') return true;
+    const req = ctx.switchToHttp().getRequest<Request>();
     // No declaration → deny. Boot already refuses such a route; this is the
     // second lock on the same door.
-    if (!spec) throw new AppError('PERMISSION_DENIED');
-    if (spec.permission === 'public' || spec.permission === 'authenticated') return true;
-    const principal = kfContext(ctx.switchToHttp().getRequest<Request>()).principal;
-    if (!principal?.permissions.has(spec.permission)) throw new AppError('PERMISSION_DENIED');
+    if (!spec || !kfContext(req).principal?.permissions.has(spec.permission))
+      throw await this.denials.denied(req, spec, 'PERMISSION_DENIED');
     return true;
   }
 }
 
-/** 4 — on THIS branch / classroom / child? Placeholder until KF-S1-IAM-002. */
+/**
+ * 4 — on WHICH branches, classrooms, children? Works out the caller's `Access` for
+ * this permission and refuses a caller who has none of the kind the route declares.
+ * The single record is checked by the use case, which is what loads it.
+ */
 @Injectable()
 export class ScopeGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly scopes: ScopeResolver,
+    private readonly resolver: ScopeResolver,
+    private readonly denials: DenialRecorder,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
-    if (isPublic(contractOf(this.reflector, ctx))) return true;
+    const spec = contractOf(this.reflector, ctx);
+    if (!spec || spec.permission === 'public' || spec.permission === 'authenticated') return true;
     const req = ctx.switchToHttp().getRequest<Request>();
-    const principal = kfContext(req).principal;
-    if (!principal || !(await this.scopes.allows(principal, req)))
-      throw new AppError('SCOPE_DENIED');
+    const context = kfContext(req);
+    if (!context.principal) throw new AppError('AUTH_REQUIRED');
+
+    const access = new Access(await this.resolver.scopes(context.principal, spec.permission));
+    if (!permits(spec.scope, access)) throw await this.denials.denied(req, spec, 'SCOPE_DENIED');
+    context.access = access;
     return true;
+  }
+}
+
+function permits(scope: RouteScope | undefined, access: Access): boolean {
+  const staff = access.tenant || access.branchIds.length > 0 || access.classroomIds.length > 0;
+  switch (scope) {
+    case 'self':
+      return true;
+    case 'tenant':
+    case 'branch':
+    case 'classroom':
+      return staff;
+    case 'platform':
+      return access.platform;
+    default:
+      return false; // Not declared. Boot refuses it as well.
   }
 }
 

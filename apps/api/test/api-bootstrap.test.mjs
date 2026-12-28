@@ -36,6 +36,7 @@ import {
   OFFLINE_ENV,
   FixtureModule,
   UndeclaredModule,
+  moduleDeclaring,
   HeaderPrincipalResolver,
   HeaderScopeResolver,
   captureLogs,
@@ -338,6 +339,35 @@ describe('route contract assertion', () => {
       }),
       /UndeclaredController\.oops: no @ApiContract/,
     );
+  });
+
+  const spec = {
+    operationId: 'fixtureDeclaring',
+    permission: 'branch:read',
+    rateLimitTier: 'none',
+    auditEvents: [],
+    idempotency: 'optional',
+    scope: 'branch',
+  };
+  const boot = async (declared) =>
+    (
+      await createApp({
+        config: loadConfig(OFFLINE_ENV),
+        logging: { destination: captureLogs().stream },
+        extraModules: [moduleDeclaring(declared)],
+      })
+    ).close();
+
+  test('IAM-002 AC2 — so does a permission that differs from the contract’s', async () => {
+    await assert.rejects(
+      boot({ ...spec, operationId: 'authMe' }),
+      /DeclaringController\.route: enforces "branch:read", the contract says "authenticated"/,
+    );
+  });
+
+  test('and a permission code without a scope', async () => {
+    await assert.doesNotReject(boot(spec));
+    await assert.rejects(boot({ ...spec, scope: undefined }), /route: no scope declared/);
   });
 });
 

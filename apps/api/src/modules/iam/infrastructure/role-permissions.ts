@@ -24,6 +24,15 @@ export class RolePermissions {
     return new Set(roles.flatMap((role) => matrix.get(role) ?? []));
   }
 
+  /** Which of these roles hold the permission. */
+  async holding<T extends { readonly role: string }>(
+    grants: readonly T[],
+    permission: PermissionCode,
+  ): Promise<T[]> {
+    const matrix = await this.matrix();
+    return grants.filter(({ role }) => matrix.get(role)?.includes(permission));
+  }
+
   private matrix(): Promise<Matrix> {
     if (!this.cached || this.cached.until <= Date.now()) {
       const matrix = this.load();
