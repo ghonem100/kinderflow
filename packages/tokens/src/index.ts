@@ -1,3 +1,14 @@
-// PLACEHOLDER — replaced by KF-S0-FE-002 (@kf/tokens build pipeline).
-// Exists only so `composite: true` has an input; an empty project fails TS18003.
-export const TOKENS_PACKAGE = '@kf/tokens';
+/**
+ * @kf/tokens — design tokens (KF-S0-FE-002, Design System §02).
+ *
+ * Styling consumers import the generated CSS:
+ *
+ *   @import 'tailwindcss';
+ *   @import '@kf/tokens/tokens.css';
+ *   @import '@kf/tokens/preset.css';
+ *
+ * The typed source is exported for the few places CSS cannot reach, such as a
+ * web app manifest's `theme_color`.
+ */
+export * from './tokens.js';
+export { composite, contrast, hexToOklch, hexToRgb, type Rgb } from './color.js';

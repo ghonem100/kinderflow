@@ -186,6 +186,13 @@ ALTER DEFAULT PRIVILEGES FOR ROLE kf_migrator IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE kf_migrator IN SCHEMA public
   GRANT INSERT ON TABLES TO kf_audit_writer;
 
+-- The audit insert function is SECURITY DEFINER and owned by kf_audit_writer
+-- (KF-S0-API-004). Handing it over requires kf_migrator to be able to SET ROLE to
+-- the new owner. INHERIT FALSE: kf_migrator does not pick up the role's rights in
+-- passing. It gains nothing real, since it owns the audit table already. No
+-- runtime role is ever made a member.
+GRANT kf_audit_writer TO kf_migrator WITH INHERIT FALSE, SET TRUE;
+
 -- Enum types are created by M-001 as kf_migrator; the runtime roles need USAGE
 -- on them to read a column that uses one.
 ALTER DEFAULT PRIVILEGES FOR ROLE kf_migrator IN SCHEMA public
