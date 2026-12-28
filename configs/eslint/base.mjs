@@ -16,6 +16,7 @@ export const ignores = {
     '**/build/**',
     '**/out/**',
     '**/.next/**',
+    '**/next-env.d.ts',
     '**/.turbo/**',
     '**/coverage/**',
     '**/__fixtures__/**',

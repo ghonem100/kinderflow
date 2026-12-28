@@ -240,6 +240,8 @@ export function renderPresetCss(): string {
     ...alias(DURATION, 'transition-duration', 'duration-'),
     ...alias(Z_INDEX, 'z-index', 'z-'),
     ...alias(OPACITY, 'opacity', 'opacity-'),
+    '--animate-skeleton':
+      'kf-skeleton var(--kf-duration-ai-pulse) var(--kf-ease-standard) infinite',
   };
 
   // Media queries cannot read custom properties, so breakpoints are literals.
@@ -249,6 +251,10 @@ export function renderPresetCss(): string {
     HEADER,
     '@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));\n',
     block('@theme inline', { ...theme, ...breakpoints }),
+    // §2.5: skeleton pulse .6 to 1.
+    '@keyframes kf-skeleton {\n' +
+      '  50% {\n    opacity: var(--kf-opacity-skeleton-min);\n  }\n' +
+      '}\n',
     // §2.5: one focus treatment for the whole product, keyboard focus only.
     '@utility focus-ring {\n' +
       '  &:focus-visible {\n' +
