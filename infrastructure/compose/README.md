@@ -15,13 +15,13 @@ The script is the supported entry point: it checks prerequisites, creates `.env`
 
 ## Services
 
-| Service  | Port(s)                | Notes                                                                         |
-| -------- | ---------------------- | ----------------------------------------------------------------------------- |
-| postgres | 5432                   | `kf_dev` database, M-000 extensions and roles, `pg_stat_statements` preloaded |
-| redis    | 6379                   | AOF on, so queued jobs survive a restart                                      |
-| mailpit  | 8025 UI, 1025 SMTP     | Captures all dev email; nothing leaves the machine                            |
-| minio    | 9000 API, 9001 console | Buckets `kf-media` and `kf-backups` created on boot                           |
-| pgadmin  | 5050                   | **Only** with `--profile tools` / `--tools`                                   |
+| Service  | Port(s)                    | Notes                                                                                                      |
+| -------- | -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| postgres | 5432                       | `kf_dev` database, M-000 extensions and roles, `pg_stat_statements` preloaded                              |
+| redis    | 6379                       | AOF on, so queued jobs survive a restart                                                                   |
+| mailpit  | 8025 UI, 1025 SMTP         | Captures all dev email; nothing leaves the machine                                                         |
+| storage  | 9000 S3 API, 9001 admin UI | SeaweedFS (MinIO images were deleted from Docker Hub); buckets `kf-media` and `kf-backups` created on boot |
+| pgadmin  | 5050                       | **Only** with `--profile tools` / `--tools`                                                                |
 
 Every port is overridable from `.env`. See "Port collisions" below — you will hit one.
 
@@ -74,7 +74,7 @@ Only the published host port changes. Containers still reach each other on the i
 
 ## Data and resets
 
-Named volumes (`kf_pg_data`, `kf_redis_data`, `kf_minio_data`, `kf_pgadmin_data`) persist across restarts.
+Named volumes (`kf_pg_data`, `kf_redis_data`, `kf_storage_data`, `kf_pgadmin_data`) persist across restarts.
 
 To wipe everything and start clean:
 
