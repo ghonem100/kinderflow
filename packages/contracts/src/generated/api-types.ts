@@ -273,7 +273,7 @@ export interface components {
         LoginRequest: {
             /** Format: email */
             email: string;
-            /** @description Policy is SAD §5.1; the API states length bounds only. */
+            /** @description Not checked against the policy, so that a policy change locks nobody out. */
             password: string;
         };
         /** @description The refresh token is NOT in this body. It is set as an httpOnly cookie confined to the `/auth/refresh` path (API Contract §7). */

@@ -14,10 +14,10 @@
  * WHAT IS DELIBERATELY ABSENT. `KF_SMTP_*` and the `KF_MINIO_*` compose values (now the SeaweedFS storage service)
  * exist in `.env.example`, but nothing in this process consumes them yet.
  * Validating a variable nobody reads is validating fiction (`.env.example`'s own
- * rule); each arrives with the task that first reads it. `KF_JWT_*` is the same:
- * real authentication is Sprint 1 (`KF-S1-IAM-*`), and the placeholder guard
- * reads no key.
+ * rule); each arrives with the task that first reads it.
  */
+import { createPrivateKey, createPublicKey } from 'node:crypto';
+
 import { z } from 'zod';
 
 /** Roles that must never be the runtime connection (Blueprint §4 M-000). */
@@ -35,6 +35,24 @@ const databaseUrl = z
       'must connect as the runtime role (kf_api), never kf_migrator or the superuser — ' +
       'RLS is only a backstop if the runtime role cannot bypass it (ADR-008, Blueprint §4)',
   });
+
+/** One line of base64 around a PEM file, because a PEM does not survive every env store. */
+const pem = (load: (value: string) => { asymmetricKeyType?: string | undefined }, what: string) =>
+  z
+    .string()
+    .transform((value) => Buffer.from(value, 'base64').toString('utf8'))
+    .refine(
+      (value) => {
+        try {
+          return load(value).asymmetricKeyType === 'rsa';
+        } catch {
+          return false;
+        }
+      },
+      { error: `must be base64 of ${what}` },
+    );
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
 export const configSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
@@ -59,6 +77,16 @@ export const configSchema = z.object({
 
   /** Per-dependency ceiling for `/health/ready`, so a hung dependency cannot hang the probe. */
   KF_HEALTH_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(2_000),
+
+  // --- Tokens (KF-S1-AUTH-004; SAD §5.1) -----------------------------------
+  /** Signs every token. Required in staging and production; see `loadConfig`. */
+  KF_JWT_PRIVATE_KEY: optional(pem(createPrivateKey, 'an RSA private key in PEM')),
+  /** Public halves of rotated-out keys, comma separated. Verify only. */
+  KF_JWT_RETIRED_PUBLIC_KEYS: z
+    .string()
+    .default('')
+    .transform((value) => value.split(',').filter((part) => part.trim() !== ''))
+    .pipe(z.array(pem(createPublicKey, 'an RSA public key in PEM'))),
 
   // --- Queues (KF-S0-API-002; SAD §10.2) -----------------------------------
   /**
@@ -112,6 +140,11 @@ export interface AppConfig {
     readonly forcePathStyle: boolean;
   };
   readonly health: { readonly timeoutMs: number };
+  readonly jwt: {
+    /** Undefined only in development and test, where a throwaway key is generated. */
+    readonly privateKeyPem: string | undefined;
+    readonly retiredPublicKeyPems: readonly string[];
+  };
   readonly queue: {
     readonly prefix: string;
     readonly backoffMs: number;
@@ -157,6 +190,8 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
   }
 
   const e = result.data;
+  if (e.KF_JWT_PRIVATE_KEY === undefined && ['staging', 'production'].includes(e.NODE_ENV))
+    throw new ConfigError([`KF_JWT_PRIVATE_KEY: is required when NODE_ENV is ${e.NODE_ENV}`]);
   return Object.freeze({
     env: e.NODE_ENV,
     http: Object.freeze({ port: e.KF_API_PORT }),
@@ -172,6 +207,10 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
       forcePathStyle: e.KF_S3_FORCE_PATH_STYLE,
     }),
     health: Object.freeze({ timeoutMs: e.KF_HEALTH_TIMEOUT_MS }),
+    jwt: Object.freeze({
+      privateKeyPem: e.KF_JWT_PRIVATE_KEY,
+      retiredPublicKeyPems: Object.freeze(e.KF_JWT_RETIRED_PUBLIC_KEYS),
+    }),
     queue: Object.freeze({
       prefix: e.KF_QUEUE_PREFIX,
       backoffMs: e.KF_QUEUE_BACKOFF_MS,
