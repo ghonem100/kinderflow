@@ -144,6 +144,44 @@ paths:
   /roles:
     $ref: './paths/users.yaml#/roles'
 
+  /children:
+    $ref: './paths/children.yaml#/children'
+  /children/{id}:
+    $ref: './paths/children.yaml#/child'
+  /children/{id}/withdraw:
+    $ref: './paths/children.yaml#/childWithdraw'
+  /children/{id}/guardians:
+    $ref: './paths/children.yaml#/childGuardians'
+  /children/{id}/guardians/{guardianId}:
+    $ref: './paths/children.yaml#/childGuardian'
+  /children/{id}/authorized-pickups:
+    $ref: './paths/children.yaml#/childPickups'
+  /children/{id}/authorized-pickups/{pickupId}:
+    $ref: './paths/children.yaml#/childPickup'
+  /children/{id}/authorized-pickups/{pickupId}/approve:
+    $ref: './paths/children.yaml#/childPickupApprove'
+  /children/{id}/medical-records:
+    $ref: './paths/children.yaml#/childMedicalRecords'
+  /children/{id}/medical-records/{recId}:
+    $ref: './paths/children.yaml#/childMedicalRecord'
+  /children/{id}/consents:
+    $ref: './paths/children.yaml#/childConsents'
+  /children/{id}/documents:
+    $ref: './paths/children.yaml#/childDocuments'
+  /children/{id}/documents/{docId}:
+    $ref: './paths/children.yaml#/childDocument'
+  /guardians/{id}:
+    $ref: './paths/children.yaml#/guardian'
+  /guardians/{id}/invite:
+    $ref: './paths/children.yaml#/guardianInvite'
+
+  /media/uploads:
+    $ref: './paths/media.yaml#/mediaUploads'
+  /media/uploads/{id}/complete:
+    $ref: './paths/media.yaml#/mediaUploadComplete'
+  /media/{id}:
+    $ref: './paths/media.yaml#/mediaAsset'
+
   /subscription:
     $ref: './paths/organization.yaml#/subscription'
   /feature-flags:
@@ -179,6 +217,14 @@ components:
       $ref: './components/parameters.yaml#/SessionIdParam'
     RoleAssignmentIdParam:
       $ref: './components/parameters.yaml#/RoleAssignmentIdParam'
+    GuardianIdParam:
+      $ref: './components/parameters.yaml#/GuardianIdParam'
+    PickupIdParam:
+      $ref: './components/parameters.yaml#/PickupIdParam'
+    MedicalRecordIdParam:
+      $ref: './components/parameters.yaml#/MedicalRecordIdParam'
+    DocumentIdParam:
+      $ref: './components/parameters.yaml#/DocumentIdParam'
     AcceptLanguageHeader:
       $ref: './components/parameters.yaml#/AcceptLanguageHeader'
 
@@ -313,3 +359,97 @@ components:
       $ref: './components/schemas/platform.yaml#/PlatformTenantCreateRequest'
     PlatformTenantProvisioned:
       $ref: './components/schemas/platform.yaml#/PlatformTenantProvisioned'
+    ChildStatus:
+      $ref: './components/schemas/children.yaml#/ChildStatus'
+    GuardianRelationship:
+      $ref: './components/schemas/children.yaml#/GuardianRelationship'
+    MedicalRecordCategory:
+      $ref: './components/schemas/children.yaml#/MedicalRecordCategory'
+    ConsentType:
+      $ref: './components/schemas/children.yaml#/ConsentType'
+    ChildDocumentType:
+      $ref: './components/schemas/children.yaml#/ChildDocumentType'
+    MobilePhone:
+      $ref: './components/schemas/children.yaml#/MobilePhone'
+    NationalId:
+      $ref: './components/schemas/children.yaml#/NationalId'
+    ChildAlert:
+      $ref: './components/schemas/children.yaml#/ChildAlert'
+    Child:
+      $ref: './components/schemas/children.yaml#/Child'
+    ChildFull:
+      $ref: './components/schemas/children.yaml#/ChildFull'
+    ChildClassroom:
+      $ref: './components/schemas/children.yaml#/ChildClassroom'
+    ChildBilling:
+      $ref: './components/schemas/children.yaml#/ChildBilling'
+    ChildFamily:
+      $ref: './components/schemas/children.yaml#/ChildFamily'
+    PlacementOverride:
+      $ref: './components/schemas/children.yaml#/PlacementOverride'
+    GuardianProfile:
+      $ref: './components/schemas/children.yaml#/GuardianProfile'
+    GuardianLinkRequest:
+      $ref: './components/schemas/children.yaml#/GuardianLinkRequest'
+    ChildCreateRequest:
+      $ref: './components/schemas/children.yaml#/ChildCreateRequest'
+    ChildUpdateRequest:
+      $ref: './components/schemas/children.yaml#/ChildUpdateRequest'
+    ChildWithdrawRequest:
+      $ref: './components/schemas/children.yaml#/ChildWithdrawRequest'
+    Guardian:
+      $ref: './components/schemas/children.yaml#/Guardian'
+    GuardianFull:
+      $ref: './components/schemas/children.yaml#/GuardianFull'
+    GuardianContact:
+      $ref: './components/schemas/children.yaml#/GuardianContact'
+    ChildGuardian:
+      $ref: './components/schemas/children.yaml#/ChildGuardian'
+    GuardianLinkUpdateRequest:
+      $ref: './components/schemas/children.yaml#/GuardianLinkUpdateRequest'
+    GuardianUpdateRequest:
+      $ref: './components/schemas/children.yaml#/GuardianUpdateRequest'
+    AuthorizedPickup:
+      $ref: './components/schemas/children.yaml#/AuthorizedPickup'
+    PickupCreateRequest:
+      $ref: './components/schemas/children.yaml#/PickupCreateRequest'
+    PickupUpdateRequest:
+      $ref: './components/schemas/children.yaml#/PickupUpdateRequest'
+    MedicalRecord:
+      $ref: './components/schemas/children.yaml#/MedicalRecord'
+    MedicalRecordFull:
+      $ref: './components/schemas/children.yaml#/MedicalRecordFull'
+    MedicalAlert:
+      $ref: './components/schemas/children.yaml#/MedicalAlert'
+    MedicalRecordCreateRequest:
+      $ref: './components/schemas/children.yaml#/MedicalRecordCreateRequest'
+    MedicalRecordUpdateRequest:
+      $ref: './components/schemas/children.yaml#/MedicalRecordUpdateRequest'
+    Consent:
+      $ref: './components/schemas/children.yaml#/Consent'
+    ConsentSet:
+      $ref: './components/schemas/children.yaml#/ConsentSet'
+    ConsentAnswer:
+      $ref: './components/schemas/children.yaml#/ConsentAnswer'
+    ConsentUpdateRequest:
+      $ref: './components/schemas/children.yaml#/ConsentUpdateRequest'
+    ChildDocument:
+      $ref: './components/schemas/children.yaml#/ChildDocument'
+    ChildDocumentCreateRequest:
+      $ref: './components/schemas/children.yaml#/ChildDocumentCreateRequest'
+    MediaStatus:
+      $ref: './components/schemas/media.yaml#/MediaStatus'
+    MediaOwnerType:
+      $ref: './components/schemas/media.yaml#/MediaOwnerType'
+    MediaFile:
+      $ref: './components/schemas/media.yaml#/MediaFile'
+    MediaAsset:
+      $ref: './components/schemas/media.yaml#/MediaAsset'
+    MediaLinks:
+      $ref: './components/schemas/media.yaml#/MediaLinks'
+    MediaUploadRequest:
+      $ref: './components/schemas/media.yaml#/MediaUploadRequest'
+    MediaUpload:
+      $ref: './components/schemas/media.yaml#/MediaUpload'
+    UploadTarget:
+      $ref: './components/schemas/media.yaml#/UploadTarget'

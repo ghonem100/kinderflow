@@ -1,0 +1,1084 @@
+# §2.5 Children and families — RL-B.
+# A child outside the caller's scope is left out of a list, and answered with 404. The
+# shape of an answer depends on the role (RBAC §4); its `view` says which one it is.
+
+children:
+  get:
+    tags: [children]
+    operationId: childList
+    summary: Children in the caller’s scope
+    description: >-
+      Search matches part of an Arabic or English name, whatever the spelling of alef,
+      taa marbuta or accents, and puts the closest first. Without `q`, oldest record
+      first. Withdrawn children are listed only when `filter[status]` asks for them.
+    x-permission-code: child:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: q
+        in: query
+        required: false
+        description: Part of a name, at least two characters.
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: Only children of this branch.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[classroom_id]
+        in: query
+        required: false
+        description: Only children of this classroom.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[status]
+        in: query
+        required: false
+        description: Only children with this status.
+        schema:
+          $ref: '../components/schemas/children.yaml#/ChildStatus'
+    responses:
+      '200':
+        description: A page of children.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/children.yaml#/Child'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [children]
+    operationId: childCreate
+    summary: Admit a child
+    description: >-
+      One transaction: the child, the guardians and their links, and what the family
+      said about health and consent. With a classroom the child is enrolled; without
+      one, admitted. The answers to the consent questions are recorded as the first
+      primary guardian’s. `child:create` covers the whole form.
+    x-permission-code: child:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-DATA-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/ChildCreateRequest'
+    responses:
+      '201':
+        description: Admitted.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/Child'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        description: STATE_TRANSITION_INVALID. The branch or the classroom is not open.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        description: >-
+          CLASSROOM_CAPACITY_EXCEEDED or AGE_RANGE_VIOLATION, unless the owner sent
+          `placement_override`. VALIDATION_FAILED otherwise, with a pointer to each
+          field. Without a primary guardian the pointer is `/guardians`.
+          SUBSCRIPTION_LIMIT_REACHED at the plan’s number of children.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+child:
+  get:
+    tags: [children]
+    operationId: childGet
+    summary: One child
+    x-permission-code: child:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The child.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/Child'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [children]
+    operationId: childUpdate
+    summary: Update a child
+    description: >-
+      A classroom enrolls an admitted child. A new branch needs a new classroom, or
+      none.
+    x-permission-code: child:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-DATA-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/ChildUpdateRequest'
+    responses:
+      '200':
+        description: Updated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/Child'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: VERSION_CONFLICT, or STATE_TRANSITION_INVALID for a child who has left.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        description: >-
+          CLASSROOM_CAPACITY_EXCEEDED or AGE_RANGE_VIOLATION, unless the owner sent
+          `placement_override`. VALIDATION_FAILED otherwise, with a pointer to each
+          field.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childWithdraw:
+  post:
+    tags: [children]
+    operationId: childWithdraw
+    summary: Withdraw a child
+    description: >-
+      Starts the retention clock (BR-20). Nothing is deleted.
+    x-permission-code: child:archive
+    x-rate-limit-tier: RL-B
+    x-audit-events: [CHILD-WITHDRAWN]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/ChildWithdrawRequest'
+    responses:
+      '200':
+        description: Withdrawn.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/Child'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: VERSION_CONFLICT, or STATE_TRANSITION_INVALID for a child who has already left.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childGuardians:
+  get:
+    tags: [children]
+    operationId: childGuardianList
+    summary: Guardians of a child
+    description: >-
+      Primary guardians first. A parent sees only themself.
+    x-permission-code: guardian:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The guardians.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/children.yaml#/ChildGuardian'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [children]
+    operationId: childGuardianAdd
+    summary: Link a guardian
+    description: >-
+      Name a guardian who is already registered, such as a sibling’s, or send a new
+      one.
+    x-permission-code: guardian:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-DATA-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/GuardianLinkRequest'
+    responses:
+      '201':
+        description: Linked.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/ChildGuardian'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: DUPLICATE_RESOURCE. This guardian is already linked to the child.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childGuardian:
+  patch:
+    tags: [children]
+    operationId: childGuardianUpdate
+    summary: Change a link
+    x-permission-code: guardian:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-DATA-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/GuardianIdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/GuardianLinkUpdateRequest'
+    responses:
+      '200':
+        description: Changed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/ChildGuardian'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        description: LAST_PRIMARY_GUARDIAN. The child would be left without a primary guardian.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  delete:
+    tags: [children]
+    operationId: childGuardianRemove
+    summary: Unlink a guardian
+    description: >-
+      The guardian stays registered. The matrix has no code of its own for this
+      (DISC-033).
+    x-permission-code: guardian:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-DATA-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/GuardianIdParam'
+    responses:
+      '204':
+        description: Unlinked.
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        description: LAST_PRIMARY_GUARDIAN. The child would be left without a primary guardian.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+guardian:
+  get:
+    tags: [children]
+    operationId: guardianGet
+    summary: One guardian
+    description: >-
+      A parent reaches only themself.
+    x-permission-code: guardian:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The guardian.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/Guardian'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [children]
+    operationId: guardianUpdate
+    summary: Update a guardian
+    x-permission-code: guardian:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-DATA-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/GuardianUpdateRequest'
+    responses:
+      '200':
+        description: Updated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/Guardian'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+guardianInvite:
+  post:
+    tags: [children]
+    operationId: guardianInvite
+    summary: Invite a guardian to the parent app
+    description: >-
+      Emails a link that works once, for seven days. Accepting it makes the account
+      through which the guardian sees their children. Inviting again replaces the
+      link.
+    x-permission-code: guardian:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-PERM-001, GUARDIAN-INVITED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Invited, and the email is on its way.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/Guardian'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          STATE_TRANSITION_INVALID when the guardian already has an account.
+          DUPLICATE_RESOURCE when the address belongs to someone else’s.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        description: VALIDATION_FAILED. The guardian has no email address.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childPickups:
+  get:
+    tags: [children]
+    operationId: childPickupList
+    summary: Who may collect a child
+    description: >-
+      Always read fresh. Active entries first.
+    x-permission-code: pickup:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: [PICKUP-IDENTITY-READ]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - name: include
+        in: query
+        required: false
+        description: National IDs in full, to check a person’s papers. Owner and branch manager only; audited (FL-06).
+        schema:
+          type: string
+          enum: [national_id]
+    responses:
+      '200':
+        description: The pickup list.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/children.yaml#/AuthorizedPickup'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [children]
+    operationId: childPickupCreate
+    summary: Add a pickup person
+    description: >-
+      A parent’s entry waits for the branch manager and authorizes nobody before that.
+    x-permission-code: pickup:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SAFE-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/PickupCreateRequest'
+    responses:
+      '201':
+        description: Added.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/AuthorizedPickup'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childPickup:
+  patch:
+    tags: [children]
+    operationId: childPickupUpdate
+    summary: Change a pickup person
+    description: >-
+      A parent’s change sends the entry back to the branch manager.
+    x-permission-code: pickup:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SAFE-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/PickupIdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/PickupUpdateRequest'
+    responses:
+      '200':
+        description: Changed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/AuthorizedPickup'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  delete:
+    tags: [children]
+    operationId: childPickupRemove
+    summary: Remove a pickup person
+    x-permission-code: pickup:delete
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SAFE-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/PickupIdParam'
+    responses:
+      '204':
+        description: Removed.
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childPickupApprove:
+  post:
+    tags: [children]
+    operationId: childPickupApprove
+    summary: Approve a pickup person
+    x-permission-code: pickup:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SAFE-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/PickupIdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '200':
+        description: Approved. Approving twice changes nothing.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/AuthorizedPickup'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childMedicalRecords:
+  get:
+    tags: [children]
+    operationId: childMedicalRecordList
+    summary: Medical records of a child
+    description: >-
+      Teachers and receptionists get the alerts, without the notes (FL-05). Alerts
+      first.
+    x-permission-code: medical:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: [MEDICAL-RECORDS-READ]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The records.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/children.yaml#/MedicalRecord'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [children]
+    operationId: childMedicalRecordCreate
+    summary: Add a medical record
+    x-permission-code: medical:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-DATA-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/MedicalRecordCreateRequest'
+    responses:
+      '201':
+        description: Added.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/MedicalRecord'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childMedicalRecord:
+  patch:
+    tags: [children]
+    operationId: childMedicalRecordUpdate
+    summary: Change a medical record
+    x-permission-code: medical:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-DATA-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/MedicalRecordIdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/MedicalRecordUpdateRequest'
+    responses:
+      '200':
+        description: Changed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/MedicalRecord'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childConsents:
+  get:
+    tags: [children]
+    operationId: childConsentsGet
+    summary: What the family agreed to
+    description: >-
+      Every question is listed. One that nobody answered counts as no.
+    x-permission-code: consent:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The consents.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/ConsentSet'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  put:
+    tags: [children]
+    operationId: childConsentsUpdate
+    summary: Record answers
+    description: >-
+      Questions that are left out keep their answer. A changed photo consent applies
+      to the next photo link that is asked for.
+    x-permission-code: consent:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-DATA-003]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/ConsentUpdateRequest'
+    responses:
+      '200':
+        description: Recorded.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/ConsentSet'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childDocuments:
+  get:
+    tags: [children]
+    operationId: childDocumentList
+    summary: Documents of a child
+    x-permission-code: document:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The documents, newest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/children.yaml#/ChildDocument'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [children]
+    operationId: childDocumentCreate
+    summary: Add a document
+    description: >-
+      Upload the file first, with `owner_type` child_document and the child as its
+      owner.
+    x-permission-code: document:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [CHILD-DOCUMENT-ADDED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/children.yaml#/ChildDocumentCreateRequest'
+    responses:
+      '201':
+        description: Added.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/children.yaml#/ChildDocument'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          DUPLICATE_RESOURCE. The file is already a document. STATE_TRANSITION_INVALID
+          when it was not uploaded.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childDocument:
+  delete:
+    tags: [children]
+    operationId: childDocumentRemove
+    summary: Remove a document
+    description: >-
+      The file is deleted later, by the storage lifecycle.
+    x-permission-code: document:delete
+    x-rate-limit-tier: RL-B
+    x-audit-events: [CHILD-DOCUMENT-REMOVED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/DocumentIdParam'
+    responses:
+      '204':
+        description: Removed.
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

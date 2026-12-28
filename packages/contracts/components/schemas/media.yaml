@@ -1,0 +1,144 @@
+# Requests and answers of §2.10.
+
+MediaStatus:
+  type: string
+  enum: [UPLOADING, PROCESSING, READY, QUARANTINED, PURGED]
+
+MediaOwnerType:
+  type: string
+  description: What the file belongs to. `owner_id` is the child for the first three, and the classroom for the last.
+  enum: [child_photo, pickup_photo, child_document, classroom_photo]
+
+MediaFile:
+  type: object
+  required: [id, status, filename, mime, size_bytes]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    status:
+      $ref: '#/MediaStatus'
+    filename:
+      type: string
+    mime:
+      type: string
+    size_bytes:
+      type: integer
+      description: What it takes in storage. Until it is READY, the size that was announced.
+  additionalProperties: false
+
+MediaAsset:
+  type: object
+  required:
+    - id
+    - status
+    - filename
+    - mime
+    - size_bytes
+    - owner_type
+    - owner_id
+    - child_ids
+    - links
+    - created_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    status:
+      $ref: '#/MediaStatus'
+    filename:
+      type: string
+    mime:
+      type: string
+    size_bytes:
+      type: integer
+      description: What it takes in storage. Until it is READY, the size that was announced.
+    owner_type:
+      $ref: '#/MediaOwnerType'
+    owner_id:
+      $ref: './common.yaml#/Uuid'
+    child_ids:
+      type: array
+      items:
+        $ref: './common.yaml#/Uuid'
+      description: The children in a classroom photo whom the caller may see.
+    links:
+      oneOf:
+        - $ref: '#/MediaLinks'
+        - type: 'null'
+      description: Null until the file is READY.
+    created_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+MediaLinks:
+  type: object
+  required: [url, thumb_url, expires_at]
+  properties:
+    url:
+      type: string
+    thumb_url:
+      type: [string, 'null']
+      description: Null for a file that is not an image.
+    expires_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+MediaUploadRequest:
+  type: object
+  required: [filename, mime, size, owner_type, owner_id]
+  properties:
+    filename:
+      type: string
+      minLength: 1
+      maxLength: 255
+    mime:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: JPEG, PNG or WebP, and PDF for a document.
+    size:
+      type: integer
+      minimum: 1
+      description: In bytes. At most 10 MB for an image and 20 MB for a PDF.
+    owner_type:
+      $ref: '#/MediaOwnerType'
+    owner_id:
+      $ref: './common.yaml#/Uuid'
+    child_ids:
+      type: array
+      minItems: 1
+      maxItems: 60
+      items:
+        $ref: './common.yaml#/Uuid'
+      description: Required for a classroom photo, and refused for the rest. Every child in the photo.
+  additionalProperties: false
+
+MediaUpload:
+  type: object
+  required: [id, upload]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    upload:
+      $ref: '#/UploadTarget'
+  additionalProperties: false
+
+UploadTarget:
+  type: object
+  required: [url, method, headers, expires_at]
+  properties:
+    url:
+      type: string
+    method:
+      type: string
+      enum: [PUT]
+    headers:
+      type: object
+      additionalProperties:
+        type: string
+      description: Send exactly these.
+    expires_at:
+      type: string
+      format: date-time
+  additionalProperties: false

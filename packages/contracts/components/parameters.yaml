@@ -101,3 +101,35 @@ RoleAssignmentIdParam:
   schema:
     type: string
     format: uuid
+
+GuardianIdParam:
+  name: guardianId
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+
+PickupIdParam:
+  name: pickupId
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+
+MedicalRecordIdParam:
+  name: recId
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+
+DocumentIdParam:
+  name: docId
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid

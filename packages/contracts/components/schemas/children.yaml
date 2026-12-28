@@ -1,0 +1,781 @@
+# Requests and answers of §2.5. Field rules: RBAC §4 (FL-01, FL-02, FL-05, FL-06).
+
+ChildStatus:
+  type: string
+  enum: [ADMITTED, ENROLLED, PAUSED, WITHDRAWN, ARCHIVED_RETENTION, PURGED]
+
+GuardianRelationship:
+  type: string
+  enum: [MOTHER, FATHER, GRANDPARENT, SIBLING, RELATIVE, LEGAL_GUARDIAN, OTHER]
+
+MedicalRecordCategory:
+  type: string
+  enum: [ALLERGY, CONDITION, DIET, OTHER]
+
+ConsentType:
+  type: string
+  enum: [PHOTO_INTERNAL, PHOTO_GROUP, DATA_PROCESSING]
+
+ChildDocumentType:
+  type: string
+  enum: [BIRTH_CERTIFICATE, VACCINATION_RECORD, IDENTITY, MEDICAL_REPORT, CONTRACT, OTHER]
+
+MobilePhone:
+  type: string
+  description: E.164. The length is checked for Egyptian and Gulf numbers.
+  pattern: '^\+(20(1[0125][0-9]{8}|[2-9][0-9]{7,8})|(966|971)[0-9]{8,9}|(965|968|973|974)[0-9]{8}|(?!20|96[568]|97[134])[1-9][0-9]{6,14})$'
+
+NationalId:
+  type: string
+  pattern: '^[0-9A-Za-z-]{5,20}$'
+
+ChildAlert:
+  type: object
+  description: BR-05. Always shown, with an icon and the text.
+  required: [id, category, summary]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    category:
+      $ref: '#/MedicalRecordCategory'
+    summary:
+      type: string
+  additionalProperties: false
+
+Child:
+  description: What the caller’s role may see (RBAC §4). `view` tells them apart.
+  oneOf:
+    - $ref: '#/ChildFull'
+    - $ref: '#/ChildClassroom'
+    - $ref: '#/ChildBilling'
+    - $ref: '#/ChildFamily'
+
+ChildFull:
+  type: object
+  description: Owner, branch manager and receptionist.
+  required:
+    - id
+    - view
+    - name
+    - date_of_birth
+    - status
+    - branch_id
+    - classroom_id
+    - enrolled_on
+    - photo_media_id
+    - alerts
+    - placement_override_reason
+    - withdrawn_on
+    - withdrawal_reason
+    - retention_until
+    - version
+    - created_at
+    - updated_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [full]
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    date_of_birth:
+      type: string
+      format: date
+    status:
+      $ref: '#/ChildStatus'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    enrolled_on:
+      type: [string, 'null']
+      format: date
+    photo_media_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: For `GET /media/{id}`. Null without a photo.
+    alerts:
+      type: array
+      items:
+        $ref: '#/ChildAlert'
+    placement_override_reason:
+      type: [string, 'null']
+      description: Why the owner went over capacity or outside the age range.
+    withdrawn_on:
+      type: [string, 'null']
+      format: date
+    withdrawal_reason:
+      type: [string, 'null']
+    retention_until:
+      type: [string, 'null']
+      format: date
+      description: The record is kept at least until this day.
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+ChildClassroom:
+  type: object
+  description: Teacher (FL-01).
+  required: [id, view, name, date_of_birth, status, branch_id, classroom_id, photo_media_id, alerts]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [classroom]
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    date_of_birth:
+      type: string
+      format: date
+    status:
+      $ref: '#/ChildStatus'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    photo_media_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: For `GET /media/{id}`. Null without a photo.
+    alerts:
+      type: array
+      items:
+        $ref: '#/ChildAlert'
+  additionalProperties: false
+
+ChildBilling:
+  type: object
+  description: Accountant.
+  required: [id, view, name, status, branch_id, classroom_id, enrolled_on, withdrawn_on]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [billing]
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    status:
+      $ref: '#/ChildStatus'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    enrolled_on:
+      type: [string, 'null']
+      format: date
+    withdrawn_on:
+      type: [string, 'null']
+      format: date
+  additionalProperties: false
+
+ChildFamily:
+  type: object
+  description: Parent (FL-02).
+  required:
+    - id
+    - view
+    - name
+    - date_of_birth
+    - status
+    - branch_id
+    - classroom_id
+    - enrolled_on
+    - photo_media_id
+    - alerts
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [family]
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    date_of_birth:
+      type: string
+      format: date
+    status:
+      $ref: '#/ChildStatus'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    enrolled_on:
+      type: [string, 'null']
+      format: date
+    photo_media_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: For `GET /media/{id}`. Null without a photo.
+    alerts:
+      type: array
+      items:
+        $ref: '#/ChildAlert'
+  additionalProperties: false
+
+PlacementOverride:
+  type: object
+  description: Owner only. Accepts a full classroom (BR-02) or an age outside its range (BR-03).
+  required: [reason]
+  properties:
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+GuardianProfile:
+  type: object
+  required: [full_name, phone]
+  properties:
+    full_name:
+      type: string
+      minLength: 1
+      maxLength: 200
+    phone:
+      $ref: '#/MobilePhone'
+    email:
+      oneOf:
+        - type: string
+          format: email
+          maxLength: 320
+        - type: 'null'
+    national_id:
+      oneOf:
+        - $ref: '#/NationalId'
+        - type: 'null'
+  additionalProperties: false
+
+GuardianLinkRequest:
+  type: object
+  description: Send `guardian_id` or `profile`, not both.
+  required: [relationship, is_primary]
+  properties:
+    guardian_id:
+      allOf:
+        - $ref: './common.yaml#/Uuid'
+      description: A guardian who is already registered.
+    profile:
+      allOf:
+        - $ref: '#/GuardianProfile'
+      description: A new guardian.
+    relationship:
+      $ref: '#/GuardianRelationship'
+    is_primary:
+      type: boolean
+  additionalProperties: false
+
+ChildCreateRequest:
+  type: object
+  required: [name, date_of_birth, branch_id, guardians]
+  properties:
+    name:
+      $ref: './tenancy.yaml#/NameInput'
+    date_of_birth:
+      type: string
+      format: date
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    guardians:
+      type: array
+      maxItems: 10
+      items:
+        $ref: '#/GuardianLinkRequest'
+      description: At least one of them primary (BR-04).
+    medical_records:
+      type: array
+      maxItems: 30
+      items:
+        $ref: '#/MedicalRecordCreateRequest'
+    consents:
+      type: array
+      maxItems: 3
+      items:
+        $ref: '#/ConsentAnswer'
+    placement_override:
+      $ref: '#/PlacementOverride'
+  additionalProperties: false
+
+ChildUpdateRequest:
+  type: object
+  properties:
+    name:
+      $ref: './tenancy.yaml#/NameInput'
+    date_of_birth:
+      type: string
+      format: date
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    photo_media_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: An uploaded `child_photo` of this child.
+    placement_override:
+      $ref: '#/PlacementOverride'
+  additionalProperties: false
+
+ChildWithdrawRequest:
+  type: object
+  required: [reason]
+  properties:
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+    withdrawn_on:
+      type: string
+      format: date
+      description: The last day. Today when left out; not in the future.
+  additionalProperties: false
+
+Guardian:
+  description: What the caller’s role may see. `view` tells them apart.
+  oneOf:
+    - $ref: '#/GuardianFull'
+    - $ref: '#/GuardianContact'
+
+GuardianFull:
+  type: object
+  description: Owner, branch manager, receptionist, and the guardian themself.
+  required:
+    - id
+    - view
+    - full_name
+    - phone
+    - email
+    - national_id_masked
+    - account
+    - version
+    - created_at
+    - updated_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [full]
+    full_name:
+      type: string
+    phone:
+      type: string
+    email:
+      type: [string, 'null']
+    national_id_masked:
+      type: [string, 'null']
+      description: The last four characters, behind dots.
+    account:
+      type: string
+      enum: [none, invited, active]
+      description: Whether the guardian can sign in to the parent app.
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+GuardianContact:
+  type: object
+  description: Teacher and accountant.
+  required: [id, view, full_name, phone, email]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [contact]
+    full_name:
+      type: string
+    phone:
+      type: string
+    email:
+      type: [string, 'null']
+  additionalProperties: false
+
+ChildGuardian:
+  type: object
+  required: [relationship, is_primary, guardian]
+  properties:
+    relationship:
+      $ref: '#/GuardianRelationship'
+    is_primary:
+      type: boolean
+    guardian:
+      $ref: '#/Guardian'
+  additionalProperties: false
+
+GuardianLinkUpdateRequest:
+  type: object
+  properties:
+    relationship:
+      $ref: '#/GuardianRelationship'
+    is_primary:
+      type: boolean
+  additionalProperties: false
+
+GuardianUpdateRequest:
+  type: object
+  properties:
+    full_name:
+      type: string
+      minLength: 1
+      maxLength: 200
+    phone:
+      $ref: '#/MobilePhone'
+    email:
+      oneOf:
+        - type: string
+          format: email
+          maxLength: 320
+        - type: 'null'
+    national_id:
+      oneOf:
+        - $ref: '#/NationalId'
+        - type: 'null'
+  additionalProperties: false
+
+AuthorizedPickup:
+  type: object
+  required:
+    - id
+    - child_id
+    - full_name
+    - relationship
+    - phone
+    - national_id_masked
+    - national_id
+    - identity_descriptor
+    - photo_media_id
+    - status
+    - approved_at
+    - version
+    - created_at
+    - updated_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    full_name:
+      type: string
+    relationship:
+      type: string
+    phone:
+      type: string
+    national_id_masked:
+      type: [string, 'null']
+      description: The last four characters, behind dots.
+    national_id:
+      type: [string, 'null']
+      description: Null unless `include=national_id` was asked for and allowed.
+    identity_descriptor:
+      type: [string, 'null']
+    photo_media_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    status:
+      type: string
+      enum: [pending_approval, active, inactive]
+      description: Only an active person may collect the child (BR-01).
+    approved_at:
+      type: [string, 'null']
+      format: date-time
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+PickupCreateRequest:
+  type: object
+  required: [full_name, relationship, phone]
+  properties:
+    full_name:
+      type: string
+      minLength: 1
+      maxLength: 200
+    relationship:
+      type: string
+      minLength: 1
+      maxLength: 100
+    phone:
+      $ref: '#/MobilePhone'
+    national_id:
+      oneOf:
+        - $ref: '#/NationalId'
+        - type: 'null'
+    identity_descriptor:
+      type: [string, 'null']
+      maxLength: 300
+      description: How to recognise the person when there is no photo.
+    photo_media_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: An uploaded `pickup_photo` of this child.
+  additionalProperties: false
+
+PickupUpdateRequest:
+  type: object
+  properties:
+    full_name:
+      type: string
+      minLength: 1
+      maxLength: 200
+    relationship:
+      type: string
+      minLength: 1
+      maxLength: 100
+    phone:
+      $ref: '#/MobilePhone'
+    national_id:
+      oneOf:
+        - $ref: '#/NationalId'
+        - type: 'null'
+    identity_descriptor:
+      type: [string, 'null']
+      maxLength: 300
+      description: How to recognise the person when there is no photo.
+    photo_media_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: An uploaded `pickup_photo` of this child.
+    is_active:
+      type: boolean
+      description: Suspends an approved person, or lets them collect again. Not for parents.
+  additionalProperties: false
+
+MedicalRecord:
+  description: What the caller’s role may see (FL-05). `view` tells them apart.
+  oneOf:
+    - $ref: '#/MedicalRecordFull'
+    - $ref: '#/MedicalAlert'
+
+MedicalRecordFull:
+  type: object
+  description: Owner, branch manager and parent.
+  required:
+    - id
+    - view
+    - child_id
+    - category
+    - summary
+    - notes
+    - is_alert
+    - version
+    - created_at
+    - updated_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [full]
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    category:
+      $ref: '#/MedicalRecordCategory'
+    summary:
+      type: string
+    notes:
+      type: [string, 'null']
+    is_alert:
+      type: boolean
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+MedicalAlert:
+  type: object
+  description: Teacher and receptionist.
+  required: [id, view, child_id, category, summary]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [alert]
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    category:
+      $ref: '#/MedicalRecordCategory'
+    summary:
+      type: string
+  additionalProperties: false
+
+MedicalRecordCreateRequest:
+  type: object
+  required: [category, summary]
+  properties:
+    category:
+      $ref: '#/MedicalRecordCategory'
+    summary:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: One line. For an alert, it is what teachers and the gate see.
+    notes:
+      type: [string, 'null']
+      maxLength: 4000
+    is_alert:
+      type: boolean
+  additionalProperties: false
+
+MedicalRecordUpdateRequest:
+  type: object
+  properties:
+    category:
+      $ref: '#/MedicalRecordCategory'
+    summary:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: One line. For an alert, it is what teachers and the gate see.
+    notes:
+      type: [string, 'null']
+      maxLength: 4000
+    is_alert:
+      type: boolean
+  additionalProperties: false
+
+Consent:
+  type: object
+  required: [type, granted, granted_by, decided_at]
+  properties:
+    type:
+      $ref: '#/ConsentType'
+    granted:
+      type: boolean
+    granted_by:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: The guardian who answered. Null when nobody has.
+    decided_at:
+      type: [string, 'null']
+      format: date-time
+  additionalProperties: false
+
+ConsentSet:
+  type: object
+  required: [consents, version]
+  properties:
+    consents:
+      type: array
+      items:
+        $ref: '#/Consent'
+    version:
+      type: integer
+      description: For `If-Match`. Zero before the first answer.
+  additionalProperties: false
+
+ConsentAnswer:
+  type: object
+  required: [type, granted]
+  properties:
+    type:
+      $ref: '#/ConsentType'
+    granted:
+      type: boolean
+  additionalProperties: false
+
+ConsentUpdateRequest:
+  type: object
+  required: [consents]
+  properties:
+    guardian_id:
+      allOf:
+        - $ref: './common.yaml#/Uuid'
+      description: The guardian who answered. A parent may leave it out, since it is always themself.
+    consents:
+      type: array
+      minItems: 1
+      maxItems: 3
+      items:
+        $ref: '#/ConsentAnswer'
+  additionalProperties: false
+
+ChildDocument:
+  type: object
+  required: [id, child_id, type, title, expires_on, media, created_at]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    type:
+      $ref: '#/ChildDocumentType'
+    title:
+      type: string
+    expires_on:
+      type: [string, 'null']
+      format: date
+    media:
+      $ref: './media.yaml#/MediaFile'
+    created_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+ChildDocumentCreateRequest:
+  type: object
+  required: [type, title, media_id]
+  properties:
+    type:
+      $ref: '#/ChildDocumentType'
+    title:
+      type: string
+      minLength: 1
+      maxLength: 200
+    expires_on:
+      type: [string, 'null']
+      format: date
+    media_id:
+      allOf:
+        - $ref: './common.yaml#/Uuid'
+      description: An uploaded `child_document` of this child.
+  additionalProperties: false
