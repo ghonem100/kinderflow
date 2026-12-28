@@ -36,6 +36,7 @@ Name each control by the JSON Pointer of the value it holds, such as `/name/ar`.
 
 - `changesOnly` sends only what differs from the opened form. Pass the version that was read as `ifMatch: versionTag(version)`.
 - An empty control is left out of the body. Add `data-nullable` when empty means "clear it".
+- A form with several pages passes `reveal`, which shows the page of the field that gets the focus. `checkPart` checks one page. `components/admission/wizard.tsx` does both, and keeps a draft with `draftStore`.
 - `useViewer().can('child:update')` decides which buttons and tabs a role sees. A test compares its table with the one the API seeds.
 
 ## Working offline

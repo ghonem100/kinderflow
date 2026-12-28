@@ -15,6 +15,27 @@ const cacheStore = (): UseStore => (store ??= createStore('kf-query-cache', 'cac
 /** Forgets every stored answer, on every surface. */
 export const clearPersisted = (): Promise<void> => clear(cacheStore());
 
+/** An unfinished form outlives a weekend, not more: it holds a family's details. */
+const DRAFT_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1_000;
+
+/**
+ * An unfinished form, kept on the device for the person who typed it. It lives in
+ * the same store as the answers, so signing out removes it too. Storage may be
+ * blocked, and then a form works without a draft.
+ */
+export function draftStore<T>(name: string, userId: string) {
+  const key = `draft:${name}:${userId}`;
+  return {
+    read: async (): Promise<T | null> => {
+      const kept = await get<{ at: number; draft: T }>(key, cacheStore()).catch(() => undefined);
+      return kept && Date.now() - kept.at < DRAFT_MAX_AGE_MS ? kept.draft : null;
+    },
+    write: (draft: T): Promise<void> =>
+      set(key, { at: Date.now(), draft }, cacheStore()).catch(() => undefined),
+    drop: (): Promise<void> => del(key, cacheStore()).catch(() => undefined),
+  };
+}
+
 /** Teacher and parent keep an IndexedDB copy for offline reads (Blueprint §2). */
 export function persistOptions(surface: Surface): Omit<PersistQueryClientOptions, 'queryClient'> {
   return {
