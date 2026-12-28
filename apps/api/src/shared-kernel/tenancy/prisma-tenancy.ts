@@ -143,8 +143,11 @@ function scopeArgs(
 /**
  * Wraps a base PrismaClient with the tenancy extension.
  *
- * Global (non-tenant-scoped) models pass straight through — reference data such
- * as subscription_plans is GLOBAL_READ and has no tenant column.
+ * Global (non-tenant-scoped) models get no filter — reference data such as
+ * subscription_plans has no tenant column. Inside a unit of work they still run
+ * on its transaction: `organizations` is global here (ADR-010 L-6) but its RLS
+ * policy reads the setting that only that transaction carries, and so do the
+ * tenant overrides in `feature_flags`.
  */
 export function withTenancy<T extends { $extends: (ext: unknown) => unknown }>(prisma: T): T {
   return prisma.$extends({
@@ -152,12 +155,13 @@ export function withTenancy<T extends { $extends: (ext: unknown) => unknown }>(p
     query: {
       $allModels: {
         async $allOperations({ model, operation, args, query }: TenancyHookArgs) {
+          const store = getTenantStore();
           if (!TENANT_SCOPED_MODELS.has(model)) {
-            return query(args);
+            const onTx = (store?.tx as Record<string, Delegate> | undefined)?.[clientKey(model)];
+            return onTx ? onTx[operation]!(asArgs(args)) : query(args);
           }
 
           // Layer 1. Throws before any SQL is emitted (acceptance criterion 1).
-          const store = getTenantStore();
           if (!store) {
             throw new TenantContextMissingError(model, operation);
           }
@@ -195,6 +199,10 @@ export interface WithTenantOptions {
  * connection returning to the pool. It is parameterised rather than
  * interpolated — a tenant id reaching SQL as a literal would be an injection
  * point on the one value the whole isolation model depends on.
+ *
+ * `async () => fn()` is not redundant. A Prisma query is lazy and runs when it is
+ * awaited; if `fn` returns one un-awaited, `async` makes that await happen inside
+ * the context instead of after it.
  */
 export async function withTenant<T>(
   prisma: PrismaLike,
@@ -205,7 +213,9 @@ export async function withTenant<T>(
   return prisma.$transaction(
     async (tx: TxLike) => {
       await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}::text, true)`;
-      return runWithTenantStore({ tenantId, tx, origin: options.origin ?? 'system' }, fn);
+      return runWithTenantStore({ tenantId, tx, origin: options.origin ?? 'system' }, async () =>
+        fn(),
+      );
     },
     { timeout: options.timeout ?? 15_000, maxWait: options.maxWait ?? 5_000 },
   );
@@ -216,8 +226,9 @@ export async function withTenant<T>(
  *
  * It sets `app.platform` and leaves `app.tenant_id` unset, so on a
  * `TENANT_OR_PLATFORM` table the policy admits NULL-tenant rows only, and on a
- * `TENANT_STANDARD` table it admits nothing. It is therefore NOT a way to read
- * across tenants. That is break-glass (BR-17), which is audited and time-boxed
+ * `TENANT_STANDARD` table it admits nothing. The one cross-tenant read is the
+ * registry itself: `organizations` can be listed, not changed. What is inside a
+ * tenant is NOT reachable from here. That is break-glass (BR-17), which is audited and time-boxed
  * and does not exist yet.
  *
  * Used for platform staff accounts and for audit entries that have no tenant,
@@ -231,7 +242,10 @@ export async function withPlatform<T>(
   return prisma.$transaction(
     async (tx: TxLike) => {
       await tx.$executeRaw`SELECT set_config('app.platform', 'on', true)`;
-      return runWithTenantStore({ tenantId: null, tx, origin: options.origin ?? 'system' }, fn);
+      return runWithTenantStore(
+        { tenantId: null, tx, origin: options.origin ?? 'system' },
+        async () => fn(),
+      );
     },
     { timeout: options.timeout ?? 15_000, maxWait: options.maxWait ?? 5_000 },
   );

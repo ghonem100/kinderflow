@@ -131,3 +131,31 @@ SELECT pg_temp.make_append('iso_append_clean', 'append_clean_records');
 SELECT pg_temp.make_append('iso_append_leak', 'append_leak_records');
 GRANT DELETE ON iso_append_leak.append_leak_records TO kf_api;
 GRANT SELECT ON iso_append_leak.append_leak_records_default TO kf_api;
+
+-- The tenant root: the row IS the tenant, so the discriminator is `id`. A
+-- platform context may list it.
+CREATE FUNCTION pg_temp.make_root(schema_name text) RETURNS void
+LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE format('CREATE SCHEMA %I', schema_name);
+  EXECUTE format('GRANT USAGE ON SCHEMA %I TO kf_api', schema_name);
+  EXECUTE format('CREATE TABLE %I.roots (id uuid PRIMARY KEY, label text NOT NULL)', schema_name);
+  EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON %I.roots TO kf_api', schema_name);
+  EXECUTE format('ALTER TABLE %I.roots ENABLE ROW LEVEL SECURITY', schema_name);
+  EXECUTE format('ALTER TABLE %I.roots FORCE ROW LEVEL SECURITY', schema_name);
+  EXECUTE format(
+    $p$CREATE POLICY self_tenant_root ON %I.roots
+         USING (id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+         WITH CHECK (id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)$p$,
+    schema_name);
+END
+$$;
+
+SELECT pg_temp.make_root('iso_root_clean');
+CREATE POLICY platform_registry ON iso_root_clean.roots
+  FOR SELECT USING (current_setting('app.platform', true) = 'on');
+
+-- The same with the platform policy left at its default, FOR ALL.
+SELECT pg_temp.make_root('iso_root_leak');
+CREATE POLICY platform_registry ON iso_root_leak.roots
+  USING (current_setting('app.platform', true) = 'on');

@@ -11,6 +11,7 @@
  * Ordered: parents before children. `row(tenantId, refs)` returns the columns
  * of ONE valid row for that tenant; `refs[table]` is the row already seeded for
  * the same tenant in an earlier entry, so a foreign key can point at it.
+ * `refs.subscription_plans` is a seeded reference row.
  * Rows are written as kf_migrator with `app.tenant_id` set (ADR-010 §7 path i),
  * never as a superuser. `row` is called more than once per tenant, so any
  * column under a UNIQUE constraint must vary between calls — use `uniq()`.
@@ -22,6 +23,9 @@
  * must return a valid one. `appendOnly: (row) => ({ text, values })` — the runtime
  * roles hold SELECT only; the function returns the call that inserts `row`
  * through the table's insert function.
+ *
+ * `tenantColumn: 'id'` — only `organizations`, whose row IS the tenant.
+ * `platformRegistry: true` — a platform context may list it, SELECT only.
  *
  * ---------------------------------------------------------------------------
  * ENDPOINT_PROBES / ENDPOINT_EXEMPTIONS — keyed by OpenAPI operationId.
@@ -43,6 +47,61 @@ export const uniq = (prefix) => `${prefix}-${crypto.randomBytes(5).toString('hex
 
 /** @type {ReadonlyArray<{ table: string, row: (tenantId: string, refs: Record<string, Record<string, unknown>>) => Record<string, unknown> }>} */
 export const TABLE_FIXTURES = Object.freeze([
+  {
+    table: 'organizations',
+    tenantColumn: 'id',
+    platformRegistry: true,
+    row: (tenantId) => ({
+      id: tenantId,
+      slug: uniq('org'),
+      name_ar: 'حضانة',
+      name_en: 'Nursery',
+    }),
+  },
+  {
+    table: 'branches',
+    row: (tenantId) => ({
+      tenant_id: tenantId,
+      name_ar: 'فرع',
+      name_en: 'Branch',
+      timezone: 'Africa/Cairo',
+      closing_time: '16:00',
+    }),
+  },
+  {
+    table: 'classrooms',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      branch_id: refs.branches.id,
+      name_ar: 'فصل',
+      name_en: 'Classroom',
+      capacity: 12,
+      age_min_months: 24,
+      age_max_months: 36,
+    }),
+  },
+  {
+    table: 'subscriptions',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      plan_id: refs.subscription_plans.id,
+      status: 'ENDED',
+      starts_at: '2026-01-01T00:00:00Z',
+      ends_at: '2026-02-01T00:00:00Z',
+    }),
+  },
+  {
+    table: 'tenant_settings',
+    row: (tenantId) => ({
+      tenant_id: tenantId,
+      locale: 'ar-EG',
+      timezone: 'Africa/Cairo',
+      quiet_hours_start: '20:00',
+      quiet_hours_end: '08:00',
+      billing_cycle_day: 1,
+      retention_years: 5,
+    }),
+  },
   {
     table: 'audit_log',
     platformRow: true,

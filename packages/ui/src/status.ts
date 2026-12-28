@@ -167,6 +167,19 @@ export const STATUS = {
     MEDIUM: as('neutral', Package, 'متوسطة', 'Medium'),
     LARGE: as('neutral', Package, 'كبيرة', 'Large'),
   },
+  BranchStatus: {
+    ACTIVE: as('success', CircleCheck, 'نشط', 'Active'),
+    ARCHIVED: as('neutral', Archive, 'مؤرشف', 'Archived'),
+  },
+  ClassroomStatus: {
+    DRAFT: as('neutral', FilePen, 'مسودة', 'Draft'),
+    ACTIVE: as('success', CircleCheck, 'نشط', 'Active'),
+    ARCHIVED: as('neutral', Archive, 'مؤرشف', 'Archived'),
+  },
+  SubscriptionStatus: {
+    ACTIVE: as('success', CircleCheck, 'سارٍ', 'Active'),
+    ENDED: as('neutral', Lock, 'منتهٍ', 'Ended'),
+  },
 } as const satisfies {
   readonly [E in StatusEnum]: Readonly<Record<StatusValue<E>, StatusPresentation>>;
 };

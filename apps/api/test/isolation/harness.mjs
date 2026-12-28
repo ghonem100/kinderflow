@@ -29,6 +29,12 @@
  *            too, so P1 and P3 prove tenants cannot see it, and
  *            P8 a platform context sees platform rows and no tenant's
  *
+ *   tenant root (fixture `tenantColumn: 'id'`): `organizations` is the tenant, so
+ *            it has no tenant_id column and is global in the manifest (ADR-010
+ *            L-6). Same checks, on `id`. With `platformRegistry` a platform
+ *            context may also read it, SELECT only: S3 allows that one policy, and
+ *            P8 a platform context sees every tenant and can change none
+ *
  *   partitions of a tenant table: S4 no runtime role holds a grant on one, since
  *            naming a partition directly skips the parent's policy
  *
@@ -42,6 +48,7 @@
  *
  *   · a table with a `tenant_id` column that the manifest does not call tenant-scoped
  *   · a table the manifest classifies neither way
+ *   · a global table with a policy on `app.tenant_id` and no fixture for it
  *   · a manifest tenant table that has no fixture in coverage.mjs, or no table
  *   · an operation with a real permission code that has neither a probe nor an
  *     exemption; a probe or exemption naming an operation that does not exist
@@ -93,7 +100,7 @@ async function expectRlsRejection(fn) {
   }
 }
 
-async function staticChecks(client, schema, table) {
+async function staticChecks(client, schema, table, fixture) {
   const failures = [];
   const { rows: cls } = await client.query(
     `SELECT c.relrowsecurity, c.relforcerowsecurity
@@ -114,7 +121,11 @@ async function staticChecks(client, schema, table) {
   if (!policies.some((p) => p.cmd === 'ALL' && readsTenant(p.qual))) {
     failures.push(['S3', "no FOR ALL policy filters on current_setting('app.tenant_id')"]);
   }
-  for (const p of policies.filter((x) => x.permissive === 'PERMISSIVE')) {
+  const isRegistry = (p) =>
+    fixture.platformRegistry &&
+    p.cmd === 'SELECT' &&
+    p.qual === "(current_setting('app.platform'::text, true) = 'on'::text)";
+  for (const p of policies.filter((x) => x.permissive === 'PERMISSIVE' && !isRegistry(x))) {
     if (p.qual != null && !readsTenant(p.qual))
       failures.push([
         'S3',
@@ -164,6 +175,7 @@ async function appendOnlyProbes(api, qualified, tenantA, row) {
 
 async function dynamicProbes(api, apiUrl, qualified, fixture, tenantA, tenantB, ownRow) {
   const failures = [];
+  const tenant = fixture.tenantColumn ?? 'tenant_id';
   const count = async (where = 'TRUE', values = []) =>
     (await api.query(`SELECT count(*)::int AS n FROM ${qualified} WHERE ${where}`, values)).rows[0]
       .n;
@@ -193,13 +205,13 @@ async function dynamicProbes(api, apiUrl, qualified, fixture, tenantA, tenantB, 
   }
 
   await inTenant(api, tenantA.id, async () => {
-    const own = await count('tenant_id = $1', [tenantA.id]);
+    const own = await count(`${tenant} = $1`, [tenantA.id]);
     if (own === 0)
       failures.push([
         'P2',
         'tenant A cannot see its own fixture row — every other probe would be vacuous',
       ]);
-    const foreign = await count('tenant_id IS DISTINCT FROM $1', [tenantA.id]);
+    const foreign = await count(`${tenant} IS DISTINCT FROM $1`, [tenantA.id]);
     if (foreign !== 0)
       failures.push(['P3', `tenant A sees ${foreign} row(s) belonging to another tenant`]);
   });
@@ -213,6 +225,22 @@ async function dynamicProbes(api, apiUrl, qualified, fixture, tenantA, tenantB, 
           failures.push(['P8', 'a platform context cannot see the platform row — P8 is vacuous']);
         const n = await count('tenant_id IS NOT NULL');
         if (n !== 0) failures.push(['P8', `a platform context sees ${n} tenant row(s)`]);
+      },
+      { platform: true },
+    );
+  }
+
+  if (fixture.platformRegistry) {
+    await inTenant(
+      api,
+      null,
+      async () => {
+        if ((await count(`${tenant} = ANY($1)`, [[tenantA.id, tenantB.id]])) !== 2)
+          failures.push(['P8', 'a platform context cannot list both tenants']);
+        const u = await api.query(`UPDATE ${qualified} SET ${tenant} = ${tenant}`);
+        const x = await api.query(`DELETE FROM ${qualified}`);
+        if (u.rowCount + x.rowCount !== 0)
+          failures.push(['P8', 'a platform context can change a tenant, not only list it']);
       },
       { platform: true },
     );
@@ -233,13 +261,13 @@ async function dynamicProbes(api, apiUrl, qualified, fixture, tenantA, tenantB, 
   }
 
   const upd = await inTenant(api, tenantA.id, () =>
-    api.query(`UPDATE ${qualified} SET tenant_id = tenant_id WHERE tenant_id = $1`, [tenantB.id]),
+    api.query(`UPDATE ${qualified} SET ${tenant} = ${tenant} WHERE ${tenant} = $1`, [tenantB.id]),
   );
   if (upd.rowCount !== 0)
     failures.push(['P4', `tenant A updated ${upd.rowCount} of tenant B's row(s)`]);
 
   const del = await inTenant(api, tenantA.id, () =>
-    api.query(`DELETE FROM ${qualified} WHERE tenant_id = $1`, [tenantB.id]),
+    api.query(`DELETE FROM ${qualified} WHERE ${tenant} = $1`, [tenantB.id]),
   );
   if (del.rowCount !== 0)
     failures.push(['P5', `tenant A deleted ${del.rowCount} of tenant B's row(s)`]);
@@ -258,7 +286,7 @@ async function dynamicProbes(api, apiUrl, qualified, fixture, tenantA, tenantB, 
       // check the NEW row against the SELECT policy, which would mask a
       // WITH CHECK (true) leak. RLS already limits this to A's own rows, and
       // the transaction is rolled back.
-      const r = await api.query(`UPDATE ${qualified} SET tenant_id = $1`, [tenantB.id]);
+      const r = await api.query(`UPDATE ${qualified} SET ${tenant} = $1`, [tenantB.id]);
       if (r.rowCount === 0) {
         const e = new Error('no own row to move');
         e.code = 'NOROW';
@@ -325,6 +353,7 @@ async function twoTierProbes(api, apiUrl, qualified, fixture, tenantA, tenantB) 
  * @param {Record<string, Function>} opts.endpointProbes
  * @param {Record<string, string>} opts.endpointExemptions
  * @param {ReadonlyArray<{table: string, row: Function}>} [opts.twoTierFixtures]
+ * @param {Record<string, object>} [opts.globalRefs]   a seeded row per reference table, for `refs`
  * @param {[object, object]} opts.tenants
  */
 export async function runHarness(opts) {
@@ -338,6 +367,7 @@ export async function runHarness(opts) {
     endpointProbes,
     endpointExemptions,
     twoTierFixtures = [],
+    globalRefs = {},
     tenants: [tenantA, tenantB],
   } = opts;
 
@@ -350,10 +380,14 @@ export async function runHarness(opts) {
   const seeded = new Map(); // table -> { A: row, B: row, refsB }
   const seedErrors = new Map();
   const fixtureByTable = new Map(fixtures.map((f) => [f.table, f]));
+  // The tenant root is global in the manifest and probed like a tenant table.
+  const isRoot = (table) =>
+    globalTables.has(table) && fixtureByTable.get(table)?.tenantColumn !== undefined;
+  const probed = new Set([...tenantTables, ...fixtures.map((f) => f.table).filter(isRoot)]);
   await withClient(urls.migrator, async (mig) => {
-    const refs = { [tenantA.id]: {}, [tenantB.id]: {} };
+    const refs = { [tenantA.id]: { ...globalRefs }, [tenantB.id]: { ...globalRefs } };
     for (const fixture of fixtures) {
-      if (!tenantTables.has(fixture.table)) continue;
+      if (!probed.has(fixture.table)) continue;
       const qualified = `${ident(schema)}.${ident(fixture.table)}`;
       try {
         const rows = {};
@@ -405,7 +439,11 @@ export async function runHarness(opts) {
       `SELECT c.relname AS table,
               EXISTS (SELECT 1 FROM pg_attribute a
                        WHERE a.attrelid = c.oid AND a.attname = 'tenant_id'
-                         AND NOT a.attisdropped) AS has_tenant_id
+                         AND NOT a.attisdropped) AS has_tenant_id,
+              EXISTS (SELECT 1 FROM pg_policies p
+                       WHERE p.schemaname = n.nspname AND p.tablename = c.relname
+                         AND concat(p.qual, p.with_check) LIKE '%app.tenant_id%')
+                AS has_tenant_policy
          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = $1 AND c.relkind IN ('r', 'p') AND NOT c.relispartition
         ORDER BY c.relname`,
@@ -414,7 +452,7 @@ export async function runHarness(opts) {
     const inDb = new Set(present.map((r) => r.table));
     const twoTier = [];
 
-    for (const { table, has_tenant_id } of present) {
+    for (const { table, has_tenant_id, has_tenant_policy } of present) {
       if (IGNORED_TABLES.has(table) || tenantTables.has(table)) continue;
       if (has_tenant_id && globalTables.has(table)) {
         twoTier.push(table);
@@ -432,10 +470,17 @@ export async function runHarness(opts) {
           'is classified neither tenant-scoped nor global in the model manifest',
         );
         tables.push({ table, covered: false });
+      } else if (has_tenant_policy && !isRoot(table)) {
+        fail(
+          table,
+          'COVERAGE',
+          'is global but its policy reads app.tenant_id, and it has no fixture with a tenantColumn',
+        );
+        tables.push({ table, covered: false });
       }
     }
     for (const fixture of fixtures) {
-      if (!tenantTables.has(fixture.table))
+      if (!probed.has(fixture.table))
         fail(
           fixture.table,
           'COVERAGE',
@@ -444,7 +489,7 @@ export async function runHarness(opts) {
     }
 
     // -- per tenant table ---------------------------------------------------
-    for (const table of [...tenantTables].sort()) {
+    for (const table of [...probed].sort()) {
       const entry = { table, covered: false, failed: [] };
       tables.push(entry);
       const record = (check, message) => {
@@ -461,7 +506,8 @@ export async function runHarness(opts) {
         continue;
       }
       entry.covered = true;
-      for (const [check, message] of await staticChecks(api, schema, table)) record(check, message);
+      for (const [check, message] of await staticChecks(api, schema, table, fixture))
+        record(check, message);
       if (seedErrors.has(table)) {
         record(
           'SEED',
