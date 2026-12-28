@@ -12,18 +12,28 @@ import {
   branchUpdateRequestSchema,
   classroomCreateRequestSchema,
   classroomUpdateRequestSchema,
+  invitationAcceptRequestSchema,
   loginRequestSchema,
   organizationUpdateRequestSchema,
   passwordForgotRequestSchema,
   passwordResetRequestSchema,
+  roleGrantRequestSchema,
   tenantSettingsUpdateRequestSchema,
+  userInviteRequestSchema,
+  userUpdateRequestSchema,
 } from '@kf/contracts';
 
 import {
+  InvitationAcceptDto,
   LoginDto,
   PasswordForgotDto,
   PasswordResetDto,
 } from '../dist/modules/iam/presentation/auth.dto.js';
+import {
+  RoleGrantDto,
+  UserInviteDto,
+  UserUpdateDto,
+} from '../dist/modules/iam/presentation/users.dto.js';
 import {
   BranchCreateDto,
   BranchUpdateDto,
@@ -99,6 +109,14 @@ const BRANCH = {
 const CLASSROOM = { name: NAME, capacity: integer(1, 500), age_range: AGES };
 const BRANCH_ID = '01890a5d-ac96-774b-bcce-b302099a8057';
 
+const LOCALE = { valid: ['ar', 'en', 'ar-EG'], invalid: ['fr', 'ar-eg', '', 1, null] };
+const ID = { valid: [BRANCH_ID], invalid: ['x', '', 1, null] };
+const GRANT = {
+  role: { valid: ['OWNER', 'TEACHER'], invalid: ['PARENT', 'SUPER_ADMIN', '', null] },
+  branch_id: ID,
+  classroom_id: ID,
+};
+
 /** One valid body per DTO; each field is then replaced by each of its values. */
 const CASES = [
   {
@@ -123,6 +141,38 @@ const CASES = [
     optional: [],
   },
   {
+    dto: InvitationAcceptDto,
+    schema: invitationAcceptRequestSchema,
+    body: { token: 't', password: 'long enough' },
+    fields: {
+      token: { valid: ['x'], invalid: ['', 1, null] },
+      password: text(10, 256),
+      display_name: text(1, 120),
+    },
+    optional: [],
+  },
+  {
+    dto: RoleGrantDto,
+    schema: roleGrantRequestSchema,
+    body: { role: 'OWNER' },
+    fields: GRANT,
+    optional: [],
+  },
+  {
+    dto: UserInviteDto,
+    schema: userInviteRequestSchema,
+    body: { role: 'OWNER', email: 'a@b.co', display_name: 'Mona' },
+    fields: { ...GRANT, email: EMAILS, display_name: text(1, 120), locale: LOCALE },
+    optional: [],
+  },
+  {
+    dto: UserUpdateDto,
+    schema: userUpdateRequestSchema,
+    body: {},
+    fields: { display_name: text(1, 120), phone: nullable(PHONE), locale: nullable(LOCALE) },
+    optional: [],
+  },
+  {
     dto: OrganizationUpdateDto,
     schema: organizationUpdateRequestSchema,
     body: {},
@@ -134,7 +184,7 @@ const CASES = [
     schema: tenantSettingsUpdateRequestSchema,
     body: {},
     fields: {
-      locale: { valid: ['ar', 'en', 'ar-EG'], invalid: ['fr', 'ar-eg', '', 1, null] },
+      locale: LOCALE,
       timezone: ZONE,
       quiet_hours: {
         valid: [{ start: '20:00', end: '08:00' }],
@@ -164,7 +214,7 @@ const CASES = [
     body: { branch_id: BRANCH_ID, name: NAME.valid[0], capacity: 5, age_range: AGES.valid[0] },
     fields: {
       ...CLASSROOM,
-      branch_id: { valid: [BRANCH_ID], invalid: ['x', '', 1, null] },
+      branch_id: ID,
       status: { valid: ['DRAFT', 'ACTIVE'], invalid: ['ARCHIVED', '', null] },
     },
     optional: [],

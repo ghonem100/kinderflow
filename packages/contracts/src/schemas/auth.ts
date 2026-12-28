@@ -37,7 +37,7 @@ export type PasswordResetRequestInput = z.infer<typeof passwordResetRequestSchem
 export const invitationAcceptRequestSchema = z.object({
   token: z.string().min(1),
   password: passwordSchema,
-  display_name: z.string().max(120).optional(),
+  display_name: z.string().min(1).max(120).optional(),
 });
 export type InvitationAcceptRequestInput = z.infer<typeof invitationAcceptRequestSchema>;
 

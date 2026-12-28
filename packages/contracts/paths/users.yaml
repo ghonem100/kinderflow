@@ -1,0 +1,423 @@
+# §2.4 Users, roles and sessions — RL-B.
+# A user outside the caller's reach is answered with 404. Everyone reaches themselves.
+
+users:
+  get:
+    tags: [iam]
+    operationId: userList
+    summary: Staff accounts
+    description: >-
+      Owners see everyone, branch managers the staff of their branches, and everyone
+      else only themselves. Accounts that are only a parent's are left out.
+    x-permission-code: user:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[status]
+        in: query
+        required: false
+        description: Only users in this state.
+        schema:
+          $ref: '../components/schemas/users.yaml#/UserStatus'
+    responses:
+      '200':
+        description: A page of users, oldest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/users.yaml#/User'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+usersInvite:
+  post:
+    tags: [iam]
+    operationId: userInvite
+    summary: Invite a member of staff
+    description: >-
+      The link works once, for seven days. Inviting an address whose invitation is
+      still open replaces the invitation and its role. PERMISSION_DENIED for a role the
+      caller may not give, SCOPE_DENIED for a branch or classroom that is not theirs.
+    x-permission-code: user:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-PERM-001, USER-INVITED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/users.yaml#/UserInviteRequest'
+    responses:
+      '201':
+        description: Invited, and the email is on its way.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/users.yaml#/User'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        description: DUPLICATE_RESOURCE. The address already has an account at this nursery.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+user:
+  get:
+    tags: [iam]
+    operationId: userGet
+    summary: One user
+    x-permission-code: user:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The user.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/users.yaml#/User'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [iam]
+    operationId: userUpdate
+    summary: Update a profile
+    description: >-
+      The email address is not editable. PERMISSION_DENIED for a colleague the caller
+      may see but not manage.
+    x-permission-code: user:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [USER-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/users.yaml#/UserUpdateRequest'
+    responses:
+      '200':
+        description: Updated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/users.yaml#/User'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+userDeactivate:
+  post:
+    tags: [iam]
+    operationId: userDeactivate
+    summary: Deactivate an account
+    x-permission-code: user:delete
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SESS-001, USER-DEACTIVATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Deactivated. Every session of the user has ended.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/users.yaml#/User'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: STATE_TRANSITION_INVALID. A nursery keeps at least one active owner.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+userReactivate:
+  post:
+    tags: [iam]
+    operationId: userReactivate
+    summary: Reactivate an account
+    description: >-
+      An account that never accepted its invitation goes back to INVITED and needs a
+      new one.
+    x-permission-code: user:restore
+    x-rate-limit-tier: RL-B
+    x-audit-events: [USER-REACTIVATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Active again, and signed out everywhere.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/users.yaml#/User'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+userSessions:
+  get:
+    tags: [iam]
+    operationId: userSessionList
+    summary: Where a user is signed in
+    description: >-
+      Everyone may see their own. Those who may update a user may see that user's.
+    x-permission-code: authenticated
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The open sessions, newest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/users.yaml#/UserSession'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+userSession:
+  delete:
+    tags: [iam]
+    operationId: userSessionRevoke
+    summary: End one session
+    description: >-
+      The same rule as for the list.
+    x-permission-code: authenticated
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SESS-001]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/SessionIdParam'
+    responses:
+      '204':
+        description: Ended.
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+userRoles:
+  post:
+    tags: [iam]
+    operationId: userRoleGrant
+    summary: Give a role
+    description: >-
+      The user's access tokens stop working at once, and a refresh brings the new roles.
+    x-permission-code: role-assignment:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-PERM-001]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/users.yaml#/RoleGrantRequest'
+    responses:
+      '201':
+        description: Granted.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/users.yaml#/RoleAssignment'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: DUPLICATE_RESOURCE. The user already has this role there.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+userRole:
+  delete:
+    tags: [iam]
+    operationId: userRoleRevoke
+    summary: Take a role away
+    x-permission-code: role-assignment:delete
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-PERM-001]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/RoleAssignmentIdParam'
+    responses:
+      '204':
+        description: Revoked.
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: STATE_TRANSITION_INVALID. A nursery keeps at least one active owner.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+roles:
+  get:
+    tags: [iam]
+    operationId: roleList
+    summary: Roles and what each may do
+    x-permission-code: role:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: The roles of a nursery.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/users.yaml#/RoleDescription'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

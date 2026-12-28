@@ -370,6 +370,18 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-030 — API Contract §2.4 gives the session endpoints a permission that most of their users lack
+
+| Field | Content |
+|---|---|
+| Document | API Contract §2.4 (`/users/{id}/sessions`: `user:update`, "self or admin per matrix") vs. RBAC §3, where teachers, receptionists, accountants and parents hold no `user:update` |
+| Current implementation | `KF-S1-AUTH-007` declares both operations `authenticated`. The use case lets everyone act on their own sessions, and those who hold `user:update` on the sessions of the people they manage |
+| Approved design | **Contradictory.** `KF-S1-AUTH-007` acceptance 1 says that a user can list and revoke their own sessions. A guard on `user:update` would refuse a teacher theirs |
+| Impact | Low. The rule is the documented one; only the declared code differs |
+| Recommended resolution | Write `authenticated (self, or user:update)` in §2.4 at its next revision |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -379,7 +391,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
 | P2 | 7 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025 (plus items contained within DISC-006/007) |
-| P3 | 10 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029 |
+| P3 | 11 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030 |
 | Resolved | 8 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
 
 **No discrepancy requires reversing an approved architectural decision.**

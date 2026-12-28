@@ -40,6 +40,7 @@ import {
   ALL_DOMAIN_EVENTS,
   isDomainEventName,
   OPERATIONS,
+  STAFF_ROLES,
 } from '../dist/index.js';
 
 import { readOperations, readReferencedErrorCodes } from '../scripts/spec-reader.mjs';
@@ -78,8 +79,8 @@ function permissionViolations(operations) {
 
 /** AC3: an error code written into the spec that the catalog does not define. */
 function errorCodeViolations(referenced) {
-  // Enum members are written the same way as codes.
-  const known = new Set([...ALL_ERROR_CODES, ...Object.values(ENUMS).flat()]);
+  // Enum members and roles are written the same way as codes.
+  const known = new Set([...ALL_ERROR_CODES, ...Object.values(ENUMS).flat(), ...STAFF_ROLES]);
   return [...referenced.entries()]
     .filter(([code]) => !known.has(code))
     .map(([code, where]) => `${where} — "${code}" is not in errors.ts`);
@@ -493,8 +494,19 @@ test('the operations are the ones listed here, and nothing else', () => {
     'platformTenantCreate',
     'platformTenantGet',
     'platformTenantList',
+    'roleList',
     'settingsGet',
     'settingsUpdate',
     'subscriptionGet',
+    'userDeactivate',
+    'userGet',
+    'userInvite',
+    'userList',
+    'userReactivate',
+    'userRoleGrant',
+    'userRoleRevoke',
+    'userSessionList',
+    'userSessionRevoke',
+    'userUpdate',
   ]);
 });

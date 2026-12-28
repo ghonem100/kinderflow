@@ -123,6 +123,27 @@ paths:
     $ref: './paths/structure.yaml#/classroomArchive'
   /classrooms/{id}/roster:
     $ref: './paths/structure.yaml#/classroomRoster'
+  /users:
+    $ref: './paths/users.yaml#/users'
+  /users/invite:
+    $ref: './paths/users.yaml#/usersInvite'
+  /users/{id}:
+    $ref: './paths/users.yaml#/user'
+  /users/{id}/deactivate:
+    $ref: './paths/users.yaml#/userDeactivate'
+  /users/{id}/reactivate:
+    $ref: './paths/users.yaml#/userReactivate'
+  /users/{id}/sessions:
+    $ref: './paths/users.yaml#/userSessions'
+  /users/{id}/sessions/{jti}:
+    $ref: './paths/users.yaml#/userSession'
+  /users/{id}/roles:
+    $ref: './paths/users.yaml#/userRoles'
+  /users/{id}/roles/{roleAssignmentId}:
+    $ref: './paths/users.yaml#/userRole'
+  /roles:
+    $ref: './paths/users.yaml#/roles'
+
   /subscription:
     $ref: './paths/organization.yaml#/subscription'
   /feature-flags:
@@ -152,6 +173,10 @@ components:
       $ref: './components/parameters.yaml#/IdempotencyKeyRequiredHeader'
     IdParam:
       $ref: './components/parameters.yaml#/IdParam'
+    SessionIdParam:
+      $ref: './components/parameters.yaml#/SessionIdParam'
+    RoleAssignmentIdParam:
+      $ref: './components/parameters.yaml#/RoleAssignmentIdParam'
     AcceptLanguageHeader:
       $ref: './components/parameters.yaml#/AcceptLanguageHeader'
 
@@ -262,6 +287,24 @@ components:
       $ref: './components/schemas/tenancy.yaml#/Subscription'
     FeatureFlags:
       $ref: './components/schemas/tenancy.yaml#/FeatureFlags'
+    UserStatus:
+      $ref: './components/schemas/users.yaml#/UserStatus'
+    StaffRole:
+      $ref: './components/schemas/users.yaml#/StaffRole'
+    RoleAssignment:
+      $ref: './components/schemas/users.yaml#/RoleAssignment'
+    User:
+      $ref: './components/schemas/users.yaml#/User'
+    UserInviteRequest:
+      $ref: './components/schemas/users.yaml#/UserInviteRequest'
+    RoleGrantRequest:
+      $ref: './components/schemas/users.yaml#/RoleGrantRequest'
+    UserUpdateRequest:
+      $ref: './components/schemas/users.yaml#/UserUpdateRequest'
+    UserSession:
+      $ref: './components/schemas/users.yaml#/UserSession'
+    RoleDescription:
+      $ref: './components/schemas/users.yaml#/RoleDescription'
     PlatformTenant:
       $ref: './components/schemas/platform.yaml#/PlatformTenant'
     PlatformTenantCreateRequest:

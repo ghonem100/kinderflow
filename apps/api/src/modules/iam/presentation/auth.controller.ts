@@ -5,13 +5,14 @@ import type { Request, Response } from 'express';
 import { ApiContract, fromContract } from '../../../shared-kernel/auth/api-contract.decorator.ts';
 import { principalOf } from '../../../shared-kernel/auth/principal.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
+import { InvitationService } from '../application/invitation.service.ts';
 import { LoginService } from '../application/login.service.ts';
 import { MeService } from '../application/me.service.ts';
 import { PasswordResetService } from '../application/password-reset.service.ts';
 import { SessionService, type SessionTokens } from '../application/session.service.ts';
 import { TokenService } from '../application/token.service.ts';
 import { ROLE_SCOPE } from '../domain/session-policy.ts';
-import { LoginDto, PasswordForgotDto, PasswordResetDto } from './auth.dto.ts';
+import { InvitationAcceptDto, LoginDto, PasswordForgotDto, PasswordResetDto } from './auth.dto.ts';
 import { deviceOf } from './device.ts';
 import {
   clearSessionCookies,
@@ -52,6 +53,7 @@ const SESSION_IS_OVER = new Set([
 @Controller('auth')
 export class AuthController {
   constructor(
+    private readonly invitations: InvitationService,
     private readonly logins: LoginService,
     private readonly profiles: MeService,
     private readonly resets: PasswordResetService,
@@ -68,6 +70,18 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<TokenBody> {
     return respond(res, await this.logins.login(body, deviceOf(req)));
+  }
+
+  @Post('invitations/accept')
+  @HttpCode(200)
+  @ApiContract(fromContract(OPERATIONS, 'authInvitationsAccept'))
+  async accept(
+    @Body() body: InvitationAcceptDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TokenBody> {
+    const { token, password, display_name: name } = body;
+    return respond(res, await this.invitations.accept(token, password, name, deviceOf(req)));
   }
 
   @Post('password/forgot')

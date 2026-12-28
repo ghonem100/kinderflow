@@ -19,6 +19,11 @@ code with the token's roles. `ScopeGuard` then reads the grants from `user_roles
 keeps only those whose role holds that code, so a scope never widens another role.
 Change a grant and call `permissionsChanged` in the same unit of work.
 
+**Who manages whom** is in `domain/staff-policy.ts`: an owner everyone, a branch manager
+the receptionists and teachers of their branches. `RoleGrants` is the only code that
+adds or removes a role, and `InvitationService.issue` the only one that makes a link;
+send its email after the unit of work commits.
+
 The caller writes the audit entry. Tests: `pnpm --filter @kf/api test:auth`.
 
 Other modules reach this one only through `index.ts` or domain events — never

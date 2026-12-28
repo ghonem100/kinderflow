@@ -5,6 +5,12 @@
 export type MailLocale = 'ar' | 'en';
 
 export interface MailParams {
+  readonly invitation: {
+    readonly name: string;
+    /** Null for platform staff. */
+    readonly nursery: Bilingual | null;
+    readonly link: string;
+  };
   readonly 'password-reset': {
     readonly name: string;
     /** Null for platform staff. Tells apart the accounts of one address. */
@@ -33,6 +39,26 @@ interface Content {
 type Renderer<T extends MailTemplate> = Record<MailLocale, (params: MailParams[T]) => Content>;
 
 const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
+  invitation: {
+    ar: ({ name, nursery, link }) => ({
+      subject: `دعوة للانضمام إلى ${nursery?.ar ?? 'KinderFlow'}`,
+      paragraphs: [
+        `مرحبًا ${name}،`,
+        `تمت دعوتك للانضمام إلى ${nursery?.ar ?? 'فريق KinderFlow'}. اختر كلمة مرور لتفعيل حسابك.`,
+        'الرابط صالح لمدة 7 أيام ولمرة واحدة. إذا لم تكن تتوقع هذه الدعوة فتجاهل الرسالة.',
+      ],
+      button: { label: 'تفعيل الحساب', link },
+    }),
+    en: ({ name, nursery, link }) => ({
+      subject: `You are invited to join ${nursery?.en ?? 'KinderFlow'}`,
+      paragraphs: [
+        `Hello ${name},`,
+        `You were invited to join ${nursery?.en ?? 'the KinderFlow team'}. Choose a password to activate your account.`,
+        "The link works once, for 7 days. If you didn't expect this invitation, ignore this email.",
+      ],
+      button: { label: 'Activate the account', link },
+    }),
+  },
   'password-reset': {
     ar: ({ name, nursery, link }) => ({
       subject: 'إعادة تعيين كلمة المرور',

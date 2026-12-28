@@ -82,7 +82,9 @@ InvitationAcceptRequest:
       maxLength: 256
     display_name:
       type: string
+      minLength: 1
       maxLength: 120
+      description: Replaces the name that the inviter typed.
   additionalProperties: false
 
 # §2.1 GET /auth/me — "Current user, roles, scopes, tenant".

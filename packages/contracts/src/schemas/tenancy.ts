@@ -5,7 +5,7 @@ import { PLAN_CODE } from '../enums.js';
 import { uuidSchema } from './common.js';
 
 const name = z.object({ ar: z.string().min(1).max(200), en: z.string().min(1).max(200) });
-const phone = z.string().regex(/^\+?[0-9][0-9 ()-]{3,18}$/);
+export const phoneSchema = z.string().regex(/^\+?[0-9][0-9 ()-]{3,18}$/);
 const timeOfDay = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
 const timezone = z
   .string()
@@ -23,7 +23,7 @@ const timezone = z
 export const organizationUpdateRequestSchema = z.object({
   name: name.optional(),
   contact_email: z.email().max(320).nullable().optional(),
-  contact_phone: phone.nullable().optional(),
+  contact_phone: phoneSchema.nullable().optional(),
 });
 export type OrganizationUpdateRequestInput = z.infer<typeof organizationUpdateRequestSchema>;
 
@@ -46,7 +46,7 @@ const location = z.object({
 export const branchCreateRequestSchema = z.object({
   name,
   address: z.string().max(500).nullable().optional(),
-  phone: phone.nullable().optional(),
+  phone: phoneSchema.nullable().optional(),
   location: location.nullable().optional(),
   timezone: timezone.optional(),
   closing_time: timeOfDay,
@@ -90,6 +90,6 @@ export const platformTenantCreateRequestSchema = z.object({
   name,
   plan: z.enum(PLAN_CODE),
   owner: z.object({ email: z.email().max(320), display_name: z.string().min(1).max(120) }),
-  contact_phone: phone.optional(),
+  contact_phone: phoneSchema.optional(),
 });
 export type PlatformTenantCreateRequestInput = z.infer<typeof platformTenantCreateRequestSchema>;

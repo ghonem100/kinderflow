@@ -621,9 +621,7 @@ export async function runHarness(opts) {
       how: '',
     };
     endpoints.push(row);
-    if (SENTINEL_PERMISSIONS.has(op.permissionCode)) {
-      row.how = `${op.permissionCode} — carries no tenant authority`;
-    } else if (endpointProbes[op.operationId]) {
+    if (endpointProbes[op.operationId]) {
       row.how = 'probed';
       for (const [caller, victim] of [
         [tenantA, tenantB],
@@ -646,6 +644,8 @@ export async function runHarness(opts) {
           }
         }
       }
+    } else if (SENTINEL_PERMISSIONS.has(op.permissionCode)) {
+      row.how = `${op.permissionCode} — carries no tenant authority`;
     } else if (endpointExemptions[op.operationId]) {
       row.how = `exempt — ${endpointExemptions[op.operationId]}`;
     } else {

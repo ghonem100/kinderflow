@@ -80,6 +80,9 @@ export function sessionWindow(input: {
   };
 }
 
-/** Signing in stops here; it does not stop for a nursery that is behind on payment. */
-const OPEN_TENANT = new Set(['ACTIVE', 'PAST_DUE']);
+/**
+ * Signing in stops with a suspension; it does not stop for a nursery that is behind on
+ * payment, nor for a new one, whose owner has to sign in to add its first branch.
+ */
+const OPEN_TENANT = new Set(['PROVISIONING', 'ACTIVE', 'PAST_DUE']);
 export const tenantIsOpen = (status: string): boolean => OPEN_TENANT.has(status);

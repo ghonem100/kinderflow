@@ -2,5 +2,7 @@
 export { IamModule } from './iam.module.ts';
 export { ClassroomTeachers, type Teacher } from './application/classroom-teachers.ts';
 export { GrantScopeResolver } from './application/grant-scope.resolver.ts';
+export { InvitationService, type IssuedInvitation } from './application/invitation.service.ts';
+export { RoleGrants } from './application/role-grants.ts';
 export { SessionPrincipalResolver } from './application/session-principal.resolver.ts';
 export { SessionService, type RevocationReason } from './application/session.service.ts';
