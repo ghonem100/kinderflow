@@ -61,6 +61,30 @@ afterEach(async () => {
 });
 
 describe('roster', () => {
+  it('keeps an accepted event when an answer from before it arrives later', async () => {
+    let arrive: (state: SyncState) => void = () => {};
+    const today: RosterChild['today'] = {
+      state: 'present',
+      last_event: { event_id: 'e1', direction: 'CHECK_IN', occurred_at: new Date().toISOString() },
+    };
+    const load = vi
+      .fn<RosterOptions['load']>()
+      .mockResolvedValueOnce(state({ children: [child('1')] }))
+      .mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)))
+      .mockResolvedValue(state({ children: [{ ...child('1'), today }] }));
+    const roster = open(load);
+    await vi.waitFor(() => expect(roster.store.getState().status).toBe('ready'));
+    const seen: (string | undefined)[] = [];
+    const done = roster.refresh();
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    await roster.applyToday(new Map([['1', today]]));
+    roster.store.subscribe(({ children }) => seen.push(children.get('1')?.today.state));
+    arrive(state({ children: [child('1')] }));
+    await done;
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(new Set(seen)).toEqual(new Set(['present']));
+  });
+
   it('asks for changes since the last answer and merges them', async () => {
     const load = vi
       .fn<RosterOptions['load']>()

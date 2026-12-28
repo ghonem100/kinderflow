@@ -161,6 +161,9 @@ export function createRoster({
     });
   }
 
+  /** Accepted by the server while a refresh was under way, whose answer may be from before. */
+  const newer = new Map<string, RosterToday>();
+
   async function save(state: SyncState, branchId: string | null): Promise<void> {
     const header: Header = {
       userId: currentUser() ?? '',
@@ -173,14 +176,18 @@ export function createRoster({
     };
     const children = new Map(state.full ? [] : store.getState().children);
     for (const id of state.removed_child_ids) children.delete(id);
-    for (const child of state.children) children.set(child.id, child);
+    const received = state.children.map((child) => {
+      const today = newer.get(child.id);
+      return today ? { ...child, today } : child;
+    });
+    for (const child of received) children.set(child.id, child);
 
     const tx = (await db()).transaction(['header', 'children'], 'readwrite');
     const rows = tx.objectStore('children');
     if (state.full) await rows.clear();
     await Promise.all([
       ...state.removed_child_ids.map((id) => rows.delete(id)),
-      ...state.children.map((child) => rows.put(child)),
+      ...received.map((child) => rows.put(child)),
       // Last, so that a token never claims children that were not saved.
       tx.objectStore('header').put(header, 'current'),
       tx.done,
@@ -234,6 +241,7 @@ export function createRoster({
   async function run(): Promise<void> {
     do {
       again = false;
+      newer.clear();
       try {
         const branchId = await branchToLoad();
         if (branchId === undefined) return;
@@ -264,6 +272,11 @@ export function createRoster({
   }
 
   async function applyToday(changes: ReadonlyMap<string, RosterToday>): Promise<void> {
+    if (running) {
+      for (const [id, today] of changes) newer.set(id, today);
+      // The next answer knows about them.
+      again = true;
+    }
     const children = new Map(store.getState().children);
     const changed = [...changes].flatMap(([id, today]) => {
       const child = children.get(id);
