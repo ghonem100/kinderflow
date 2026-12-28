@@ -31,13 +31,20 @@ export class Mailer {
     this.logger.setContext(Mailer.name);
   }
 
-  /** Does not wait, and does not fail the caller. */
-  send<T extends MailTemplate>(mail: Mail<T>): void {
-    this.queues
+  /**
+   * Never fails, so a request need not wait for it. Resolves to whether the email
+   * was queued.
+   */
+  send<T extends MailTemplate>(mail: Mail<T>): Promise<boolean> {
+    return this.queues
       .queue<Mail>(MAIL_QUEUE)
       .add(mail.template, mail, { removeOnComplete: true, removeOnFail: true })
-      .catch((err: unknown) =>
-        this.logger.error({ err, template: mail.template }, 'could not queue an email'),
+      .then(
+        () => true,
+        (err: unknown) => {
+          this.logger.error({ err, template: mail.template }, 'could not queue an email');
+          return false;
+        },
       );
   }
 }

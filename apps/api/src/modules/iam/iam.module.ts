@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { TenancyModule } from '../tenancy/index.ts';
 import { ClassroomTeachers } from './application/classroom-teachers.ts';
+import { FirstAccounts } from './application/first-accounts.ts';
 import { GrantScopeResolver } from './application/grant-scope.resolver.ts';
 import { InvitationService } from './application/invitation.service.ts';
 import { LoginService } from './application/login.service.ts';
@@ -28,6 +29,7 @@ import { UsersController } from './presentation/users.controller.ts';
   providers: [
     AccountRepository,
     ClassroomTeachers,
+    FirstAccounts,
     GrantScopeResolver,
     InvitationService,
     LoginAttempts,
@@ -46,6 +48,7 @@ import { UsersController } from './presentation/users.controller.ts';
   ],
   exports: [
     ClassroomTeachers,
+    FirstAccounts,
     InvitationService,
     RoleGrants,
     GrantScopeResolver,

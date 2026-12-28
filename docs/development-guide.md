@@ -26,6 +26,20 @@ A first `pnpm install` on a Windows volume has taken more than 10 minutes; a war
 
 If a port is taken, `dev-setup.sh` names the variable to change in `.env`. Update the URLs in the same file too, because nothing recomputes them. Services, ports and database roles: [`infrastructure/compose/README.md`](../infrastructure/compose/README.md).
 
+### The first account
+
+No endpoint creates platform staff, so the first one is invited from the command line:
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | base64 | tr -d '\n'
+# put the output in .env as KF_JWT_PRIVATE_KEY, then restart the API
+set -a; . ./.env; set +a
+pnpm --filter @kf/api start:worker &   # sends the email
+node apps/api/dist/invite-platform-admin.js you@example.test "Your Name"
+```
+
+The invitation arrives in Mailpit. A SUPER_ADMIN then creates nurseries in the platform console, and each owner gets an invitation of their own. In a deployment, run the same command in the API container.
+
 ## Daily commands
 
 | Command | What it does |

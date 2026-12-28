@@ -69,6 +69,8 @@ export function authHarness({ database } = {}) {
     app: undefined,
     base: undefined,
     logs: undefined,
+    /** What the app was started with. */
+    env: undefined,
     redis,
 
     async start(extraModules = [], env = {}) {
@@ -78,21 +80,16 @@ export function authHarness({ database } = {}) {
       }
       await redis.connect();
       await redis.flushdb();
-      Object.assign(
-        kf,
-        await startApp({
-          env: {
-            ...OFFLINE_ENV,
-            KF_DATABASE_URL: db.urls.api,
-            KF_REDIS_URL: REDIS_URL,
-            KF_TRUSTED_PROXY_HOPS: '1',
-            KF_QUEUE_PREFIX: `kf:${uniq('test')}`,
-            KF_SMTP_PORT: process.env.KF_MAILPIT_SMTP_PORT ?? '1025',
-            ...env,
-          },
-          extraModules,
-        }),
-      );
+      kf.env = {
+        ...OFFLINE_ENV,
+        KF_DATABASE_URL: db.urls.api,
+        KF_REDIS_URL: REDIS_URL,
+        KF_TRUSTED_PROXY_HOPS: '1',
+        KF_QUEUE_PREFIX: `kf:${uniq('test')}`,
+        KF_SMTP_PORT: process.env.KF_MAILPIT_SMTP_PORT ?? '1025',
+        ...env,
+      };
+      Object.assign(kf, await startApp({ env: kf.env, extraModules }));
     },
     async stop() {
       await kf.app?.close();
