@@ -44,9 +44,20 @@ Name each control by the JSON Pointer of the value it holds, such as `/name/ar`.
 Teacher, parent and gate pages open without a network. Teacher and gate also record events without one.
 
 - `app/sw.ts` is the service worker. It stores the build's static files and the surface's pages, and never an API response. It is not registered under `pnpm dev`, so use `pnpm build` and `next start` to see it.
-- `useWriteQueue().enqueue(endpoint, payload)` saves an event in IndexedDB and sends it when it can. An event leaves the queue only when the server answers for it.
+- `useWriteQueue().enqueue(endpoint, payload)` saves an event in IndexedDB and sends it when it can. An event leaves the queue only when the server answers for it. Whoever is signed in sends everyone's events, and each one names who recorded it.
 - A failed batch is retried with the same `Idempotency-Key` and the same body, first after about a second and at most every five minutes.
-- Syncing uses a mock until `KF-S3-SYNC-007`. `/stub-offline` adds test events to the teacher queue (development flag only).
+- An event that waits longer than 24 hours stays in the queue, and a banner names the child. Refused events and events that wait for the manager show until someone deals with them.
+- Sending needs an open page: the access token lives in memory, so the service worker cannot send for a closed app.
+
+## Attendance
+
+`AttendanceProvider` (`lib/attendance`) serves the gate and the teacher app. Use its hooks and never call the attendance endpoints from a screen.
+
+- `useRoster` reads the children of the branch from the device's own copy, which `GET /sync/state` keeps current. Signing out deletes it.
+- `usePresence()(child)` says whether a child is in, counting events that have not synced.
+- `useRecorder()` records an event. It saves first, then asks the server, and hands over to the queue under the same id when no answer comes within four seconds.
+- Gate mode (`lib/gate/lock.ts`) locks a tablet with a PIN that lives on the device.
+- `e2e/sync-matrix.spec.ts` holds the nine offline scenarios. Extend it with every change to the queue or to recording.
 
 ## Rules
 

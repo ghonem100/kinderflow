@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { PAGE_CACHE } from '../lib/offline/pages';
 import { SESSION_COOKIE, encodeSession } from '../lib/session';
 import type { Role } from '../lib/surfaces';
 
@@ -10,6 +11,16 @@ export const TENANT = {
   name: { ar: 'حضانة الشروق', en: 'Sunrise Nursery' },
 };
 export const EMAIL = 'mona@example.com';
+
+export const BRANCH_ID = '0198f2c4-7d1e-7abc-8def-0000000000b1';
+
+/** Whoever stands at a door or in a classroom works in one place. */
+const grantOf = (role: Role) => ({
+  role,
+  scope: { RECEPTIONIST: 'branch', TEACHER: 'classroom' }[role as string] ?? 'tenant',
+  branch_id: role === 'RECEPTIONIST' ? BRANCH_ID : null,
+  classroom_id: null,
+});
 
 const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 let issued = 0;
@@ -72,7 +83,7 @@ export async function fakeAuth(context: BrowserContext, roles: readonly Role[]):
               tenant_id: TENANT.id,
               tenant: TENANT,
               display_name: 'منى سالم',
-              roles: auth.roles.map((role) => ({ role, scope: 'tenant' })),
+              roles: auth.roles.map(grantOf),
             },
           },
         });
@@ -108,4 +119,18 @@ export async function expectAccessible(page: Page): Promise<void> {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
+}
+
+/** Waits until the worker controls the page and has stored `path`. */
+export async function readyForOffline(page: Page, path: string): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async ([cache, url]) =>
+          Boolean(navigator.serviceWorker.controller) &&
+          Boolean(await caches.match(url, { cacheName: cache, ignoreVary: true })),
+        [PAGE_CACHE, path] as const,
+      ),
+    )
+    .toBe(true);
 }

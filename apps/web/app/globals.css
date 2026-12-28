@@ -21,6 +21,18 @@
     cursor: pointer;
   }
 
+  /* A card in a dialog prints alone. */
+  @media print {
+    body:has([data-print]) * {
+      visibility: hidden;
+    }
+
+    [data-print],
+    [data-print] * {
+      visibility: visible !important;
+    }
+  }
+
   /* Design §13: transitions keep opacity only; anything that loops stops. */
   @media (prefers-reduced-motion: reduce) {
     *,

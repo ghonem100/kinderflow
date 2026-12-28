@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { QueueNotices } from '@/components/attendance/queue-notices';
 import { OfflineBanner } from '@/components/offline-banner';
 import { MAIN_ID } from '@/components/skip-link';
 import { GateExit } from './lock';
@@ -18,6 +19,7 @@ export function GateShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <OfflineBanner />
+      <QueueNotices />
       <main id={MAIN_ID} tabIndex={-1} className="flex flex-1 flex-col p-8">
         {children}
       </main>

@@ -2,11 +2,13 @@
 
 import { formatDate } from '@kf/i18n';
 import { Button, StatusBadge } from '@kf/ui';
+import { QrCode } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useViewer } from '@/components/roles';
 import { Tabs } from '@/components/tabs';
 import { AlertChips } from './alerts';
+import { ChildCard } from './child-card';
 import { EditChild, WithdrawChild } from './child-forms';
 import { Consents } from './consents';
 import { useAge, useChild, usePlaceOf, type Child } from './data';
@@ -68,7 +70,7 @@ function Header({ child }: { child: Child }) {
   const age = useAge();
   const { branch, classroom } = usePlaceOf(child);
   const { can } = useViewer();
-  const [open, setOpen] = useState<'edit' | 'withdraw' | null>(null);
+  const [open, setOpen] = useState<'card' | 'edit' | 'withdraw' | null>(null);
   const { photo_media_id: photo, photo_thumb_url: thumb } =
     'photo_media_id' in child ? child : { photo_media_id: null, photo_thumb_url: null };
   const other = locale === 'ar' ? 'en' : 'ar';
@@ -93,6 +95,11 @@ function Header({ child }: { child: Child }) {
           </p>
           <StatusBadge of="ChildStatus" value={child.status} locale={locale} className="mt-1" />
         </div>
+        {(child.view === 'full' || child.view === 'family') && !hasLeft(child) ? (
+          <Button variant="secondary" icon={<QrCode />} onClick={() => setOpen('card')}>
+            {t('card')}
+          </Button>
+        ) : null}
         {editable && can('child:update') ? (
           <Button variant="secondary" onClick={() => setOpen('edit')}>
             {t('edit')}
@@ -104,6 +111,7 @@ function Header({ child }: { child: Child }) {
           </Button>
         ) : null}
       </div>
+      {open === 'card' ? <ChildCard child={child} onClose={() => setOpen(null)} /> : null}
       <PhotoStatus mediaId={thumb ? null : photo} />
       {'alerts' in child ? <AlertChips alerts={child.alerts} /> : null}
       {child.view === 'full' && child.withdrawn_on ? (

@@ -345,7 +345,7 @@ test('a child out of reach is not found, and the address says nothing more', asy
   data.children = [];
   await fakeChildren(context, data);
   await page.goto(`/teacher/children/${LAYLA}`);
-  await expect(page.getByRole('alert').first()).toContainText('غير موجود');
+  await expect(page.getByRole('alert').filter({ hasText: 'غير موجود' })).toBeVisible();
 });
 
 for (const locale of ['ar', 'en'] as const) {

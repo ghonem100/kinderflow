@@ -147,6 +147,7 @@ export const SIZE = {
   'sidebar-rail': 72,
   topbar: 56,
   'kiosk-action': 72,
+  'kiosk-photo': 200,
   fab: 64,
   content: 1320,
   form: 560,
