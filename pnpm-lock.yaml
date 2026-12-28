@@ -162,7 +162,11 @@ importers:
 
   packages/shared: {}
 
-  packages/tokens: {}
+  packages/tokens:
+    devDependencies:
+      tailwindcss:
+        specifier: 4.3.5
+        version: 4.3.5
 
   packages/ui:
     dependencies:
@@ -2349,6 +2353,9 @@ packages:
 
   swagger-ui-dist@5.35.0:
     resolution: {integrity: sha512-U06rpMtW9V3XPGOBeamTUSr0Z09jMX4IJuANpE/EZbAhw0G8CgwrzU4YmXkn/h0wCDNsXdGarTNNHC3sU8yVUQ==}
+
+  tailwindcss@4.3.5:
+    resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
 
   tapable@2.3.6:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
@@ -4770,6 +4777,8 @@ snapshots:
   swagger-ui-dist@5.35.0:
     dependencies:
       '@scarf/scarf': 1.4.0
+
+  tailwindcss@4.3.5: {}
 
   tapable@2.3.6: {}
 
