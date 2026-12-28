@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 
 import openapiTS, { astToString } from 'openapi-typescript';
 
-import { readOperations } from './spec-reader.mjs';
+import { readOperations, readPathTemplates } from './spec-reader.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pkgRoot = path.resolve(here, '..');
@@ -67,12 +67,19 @@ async function render() {
  */
 function renderOperations() {
   const operations = readOperations(path.join(pkgRoot, 'paths'));
+  const templates = readPathTemplates(SPEC);
+  const urlOf = (op) => {
+    const template = templates.get(`${path.basename(op.file)}#/${op.pathKey}`);
+    if (!template) throw new Error(`${op.operationId} is not mounted in openapi.yaml`);
+    return template;
+  };
   const rows = operations
     .map((op) =>
       [
         '  {',
         `    operationId: '${op.operationId}',`,
         `    method: '${op.method}',`,
+        `    path: '${urlOf(op)}',`,
         `    permissionCode: '${op.permissionCode}',`,
         `    rateLimitTier: '${op.rateLimitTier}',`,
         `    auditEvents: [${(op.auditEvents ?? []).map((e) => `'${e}'`).join(', ')}],`,
@@ -87,6 +94,8 @@ function renderOperations() {
 export interface OperationContract {
   readonly operationId: string;
   readonly method: string;
+  /** The URL template, as in \`paths\`: \`/children/{id}\`. */
+  readonly path: string;
   /** A code from \`permissions.ts\`, or the sentinel \`public\` / \`authenticated\`. */
   readonly permissionCode: string;
   readonly rateLimitTier: string;
