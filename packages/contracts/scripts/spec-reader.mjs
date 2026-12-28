@@ -59,6 +59,7 @@ export function readOperationsFromFile(file) {
   const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
   const operations = [];
   let current = null;
+  let pathKey = null;
 
   const close = () => {
     if (current) operations.push(current);
@@ -69,12 +70,16 @@ export function readOperationsFromFile(file) {
     const line = lines[i];
     if (line.trim() === '' || line.trim().startsWith('#')) continue;
 
+    const key = fieldAt(line, 0);
+    if (key) pathKey = key[1];
+
     const method = fieldAt(line, 2);
     if (method && HTTP_METHODS.has(method[1]) && method[2].trim() === '') {
       close();
       current = {
         file,
         line: i + 1,
+        pathKey,
         method: method[1],
         operationId: null,
         permissionCode: null,
@@ -121,6 +126,26 @@ export function readOperations(pathsDir) {
 
   const all = files.flatMap((name) => readOperationsFromFile(path.join(pathsDir, name)));
   return all.sort((a, b) => String(a.operationId).localeCompare(String(b.operationId)));
+}
+
+/**
+ * The URL template each `paths/*.yaml` entry is mounted at, read from the root
+ * document's `paths:` block and keyed `health.yaml#/ready`.
+ */
+export function readPathTemplates(specFile) {
+  const templates = new Map();
+  let template = null;
+  for (const line of fs.readFileSync(specFile, 'utf8').split(/\r?\n/)) {
+    const mounted = /^ {2}(\/\S*):$/.exec(line);
+    if (mounted) {
+      template = mounted[1];
+      continue;
+    }
+    const ref = /^ {4}\$ref: '\.\/paths\/([^']+)'$/.exec(line);
+    if (ref && template) templates.set(ref[1], template);
+    template = null;
+  }
+  return templates;
 }
 
 /**

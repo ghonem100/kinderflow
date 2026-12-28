@@ -17,6 +17,16 @@ http://localhost:3001/stub-login?role=TEACHER
 
 Roles: `OWNER`, `BRANCH_MANAGER`, `ACCOUNTANT`, `RECEPTIONIST`, `TEACHER`, `PARENT`, `SUPER_ADMIN`. Without the flag nobody has a role and every surface answers 404. Never set it in a deployed environment.
 
+## Calling the API
+
+`useApi()` gives a typed client and TanStack Query holds the results. `app/(platform)/platform/health/readiness.tsx` is the example to copy.
+
+- The browser calls `/api/v1` on this origin and `proxy.ts` forwards it to `KF_API_URL` (default `http://localhost:3000`).
+- Build keys with `queryKey(surface, resource, params)`.
+- A failed call throws `ApiError`. `ApiErrorCard` shows its message and support code.
+- An operation marked `x-idempotency: required` throws before sending if there is no key.
+- Teacher and parent results are kept on the device only when the query sets `meta: { offline: true }`. Never set it for medical or financial data.
+
 ## Rules
 
 - `lib/surfaces.ts` decides which role sees which page. The navigation and the 404 check both read it, so add a section there and nowhere else.
