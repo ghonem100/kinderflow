@@ -11,7 +11,7 @@
  * Defaults exist only for operational tunables whose absence is harmless (port,
  * log level, pool size, probe timeout).
  *
- * WHAT IS DELIBERATELY ABSENT. `KF_SMTP_*` and the `KF_MINIO_*` compose values (now the SeaweedFS storage service)
+ * WHAT IS DELIBERATELY ABSENT. The `KF_MINIO_*` compose values (now the SeaweedFS storage service)
  * exist in `.env.example`, but nothing in this process consumes them yet.
  * Validating a variable nobody reads is validating fiction (`.env.example`'s own
  * rule); each arrives with the task that first reads it.
@@ -94,6 +94,22 @@ export const configSchema = z.object({
     .transform((value) => value.split(',').filter((part) => part.trim() !== ''))
     .pipe(z.array(pem(createPublicKey, 'an RSA public key in PEM'))),
 
+  // --- Email (KF-S1-AUTH-009) ------------------------------------------------
+  /** Where the web app is served. Emailed links start with it. */
+  KF_WEB_ORIGIN: z
+    .url({ protocol: /^https?$/, error: 'must be an http(s) origin' })
+    .refine((value) => new URL(value).origin === value, {
+      error: 'must be an origin only, with no path or trailing slash',
+    })
+    .default('http://localhost:3001'),
+  KF_SMTP_HOST: z.string().min(1).default('localhost'),
+  KF_SMTP_PORT: port.default(1025),
+  /** TLS from the first byte (port 465). Otherwise STARTTLS, required when deployed. */
+  KF_SMTP_SECURE: booleanString.default(false),
+  KF_SMTP_USER: optional(z.string().min(1)),
+  KF_SMTP_PASSWORD: optional(z.string().min(1)),
+  KF_SMTP_FROM: z.email().default('no-reply@kinderflow.local'),
+
   // --- Queues (KF-S0-API-002; SAD §10.2) -----------------------------------
   /**
    * Namespace for every BullMQ key (ADR-005: namespaced keyspaces). Colons
@@ -128,6 +144,14 @@ export const configSchema = z.object({
   KF_HEARTBEAT_EVERY_MS: z.coerce.number().int().min(100).max(86_400_000).default(60_000),
 });
 
+/** The defaults of these suit a developer's machine and nothing else. */
+const REQUIRED_WHEN_DEPLOYED = [
+  'KF_JWT_PRIVATE_KEY',
+  'KF_WEB_ORIGIN',
+  'KF_SMTP_HOST',
+  'KF_SMTP_FROM',
+] as const;
+
 type Env = z.infer<typeof configSchema>;
 
 /** Namespaced, frozen view of the environment — what the rest of the app injects. */
@@ -146,6 +170,17 @@ export interface AppConfig {
     readonly forcePathStyle: boolean;
   };
   readonly health: { readonly timeoutMs: number };
+  /** Staging or production, as opposed to a developer's machine or a test. */
+  readonly isDeployed: boolean;
+  readonly web: { readonly origin: string };
+  readonly smtp: {
+    readonly host: string;
+    readonly port: number;
+    readonly secure: boolean;
+    readonly user: string | undefined;
+    readonly password: string | undefined;
+    readonly from: string;
+  };
   readonly jwt: {
     /** Undefined only in development and test, where a throwaway key is generated. */
     readonly privateKeyPem: string | undefined;
@@ -196,8 +231,12 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
   }
 
   const e = result.data;
-  if (e.KF_JWT_PRIVATE_KEY === undefined && ['staging', 'production'].includes(e.NODE_ENV))
-    throw new ConfigError([`KF_JWT_PRIVATE_KEY: is required when NODE_ENV is ${e.NODE_ENV}`]);
+  const isDeployed = e.NODE_ENV === 'staging' || e.NODE_ENV === 'production';
+  const missing = isDeployed ? REQUIRED_WHEN_DEPLOYED.filter((name) => !source[name]) : [];
+  if (missing.length > 0)
+    throw new ConfigError(
+      missing.map((name) => `${name}: is required when NODE_ENV is ${e.NODE_ENV}`),
+    );
   return Object.freeze({
     env: e.NODE_ENV,
     http: Object.freeze({ port: e.KF_API_PORT, trustedProxyHops: e.KF_TRUSTED_PROXY_HOPS }),
@@ -211,6 +250,16 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
       secretAccessKey: e.KF_S3_SECRET_ACCESS_KEY,
       bucketMedia: e.KF_S3_BUCKET_MEDIA,
       forcePathStyle: e.KF_S3_FORCE_PATH_STYLE,
+    }),
+    isDeployed,
+    web: Object.freeze({ origin: e.KF_WEB_ORIGIN }),
+    smtp: Object.freeze({
+      host: e.KF_SMTP_HOST,
+      port: e.KF_SMTP_PORT,
+      secure: e.KF_SMTP_SECURE,
+      user: e.KF_SMTP_USER,
+      password: e.KF_SMTP_PASSWORD,
+      from: e.KF_SMTP_FROM,
     }),
     health: Object.freeze({ timeoutMs: e.KF_HEALTH_TIMEOUT_MS }),
     jwt: Object.freeze({

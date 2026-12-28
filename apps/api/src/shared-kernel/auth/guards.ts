@@ -106,9 +106,9 @@ export class TenantContextGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<Request>();
     const context = kfContext(req);
     const tenantId = context.principal?.tenantId;
-    // Sprint 0 has no platform-plane routes, so every authenticated route is a
-    // tenant route and a principal without `tid` is a malformed session.
-    // KF-S1-IAM-002 adds the platform-plane exemption with the first such route.
+    // Platform staff have no tenant. They may use the routes that act on the caller
+    // alone (sign out, who am I); any other route needs a tenant.
+    if (!tenantId && contractOf(this.reflector, ctx)?.permission === 'authenticated') return true;
     if (!tenantId) throw new AppError('AUTH_TOKEN_INVALID');
     context.tenantId = tenantId;
     this.logger.assign({ tenant_id: tenantId });

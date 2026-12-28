@@ -1,11 +1,18 @@
-import { Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { OPERATIONS } from '@kf/contracts';
 import type { Request, Response } from 'express';
 
 import { ApiContract, fromContract } from '../../../shared-kernel/auth/api-contract.decorator.ts';
+import { kfContext, type Principal } from '../../../shared-kernel/auth/principal.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
+import { LoginService } from '../application/login.service.ts';
+import { MeService } from '../application/me.service.ts';
+import { PasswordResetService } from '../application/password-reset.service.ts';
 import { SessionService, type SessionTokens } from '../application/session.service.ts';
 import { TokenService } from '../application/token.service.ts';
+import { ROLE_SCOPE } from '../domain/session-policy.ts';
+import { LoginDto, PasswordForgotDto, PasswordResetDto } from './auth.dto.ts';
+import { deviceOf } from './device.ts';
 import {
   clearSessionCookies,
   csrfMatches,
@@ -42,12 +49,82 @@ const SESSION_IS_OVER = new Set([
   'AUTH_SESSION_REVOKED',
 ]);
 
+/** The guards have run, so an authenticated route has a principal. */
+const principalOf = (req: Request): Principal => kfContext(req).principal!;
+
 @Controller('auth')
 export class AuthController {
   constructor(
+    private readonly logins: LoginService,
+    private readonly profiles: MeService,
+    private readonly resets: PasswordResetService,
     private readonly sessions: SessionService,
     private readonly tokens: TokenService,
   ) {}
+
+  @Post('login')
+  @HttpCode(200)
+  @ApiContract(fromContract(OPERATIONS, 'authLogin'))
+  async login(
+    @Body() body: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TokenBody> {
+    return respond(res, await this.logins.login(body, deviceOf(req)));
+  }
+
+  @Post('password/forgot')
+  @HttpCode(202)
+  @ApiContract(fromContract(OPERATIONS, 'authPasswordForgot'))
+  forgot(@Body() body: PasswordForgotDto): void {
+    this.resets.request(body.email);
+  }
+
+  @Post('password/reset')
+  @HttpCode(204)
+  @ApiContract(fromContract(OPERATIONS, 'authPasswordReset'))
+  async reset(
+    @Body() body: PasswordResetDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.resets.complete(body.token, body.password);
+    clearSessionCookies(res);
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  @ApiContract(fromContract(OPERATIONS, 'authLogout'))
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    await this.sessions.logout(principalOf(req));
+    clearSessionCookies(res);
+  }
+
+  @Get('me')
+  @Header('Cache-Control', 'no-store')
+  @ApiContract(fromContract(OPERATIONS, 'authMe'))
+  async me(@Req() req: Request) {
+    const account = await this.profiles.me(principalOf(req));
+    const { tenant } = account;
+    return {
+      data: {
+        id: account.id,
+        email: account.email,
+        display_name: account.fullName,
+        tenant_id: account.tenantId,
+        tenant: tenant && {
+          id: tenant.id,
+          slug: tenant.slug,
+          name: { ar: tenant.nameAr, en: tenant.nameEn },
+        },
+        roles: account.grants.map((grant) => ({
+          role: grant.role,
+          scope: ROLE_SCOPE[grant.role],
+          branch_id: grant.branchId,
+          classroom_id: grant.classroomId,
+        })),
+      },
+    };
+  }
 
   @Post('refresh')
   @HttpCode(200)

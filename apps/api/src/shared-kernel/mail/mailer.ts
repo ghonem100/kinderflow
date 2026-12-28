@@ -1,0 +1,47 @@
+/**
+ * Queues an email; the worker process sends it (`mail-worker.ts`).
+ *
+ * Call it AFTER the unit of work commits: an email cannot be rolled back.
+ *
+ * Emailed links are credentials, so a job leaves Redis as soon as it is done, and
+ * the dead-letter copy of a failed one has its link removed. It cannot be replayed;
+ * the user asks for a new link.
+ */
+import { Injectable } from '@nestjs/common';
+import { PinoLogger } from 'nestjs-pino';
+
+import { QueueRegistry } from '../queue/queue.registry.ts';
+import type { MailLocale, MailParams, MailTemplate } from './mail-templates.ts';
+
+export const MAIL_QUEUE = 'mail';
+
+export interface Mail<T extends MailTemplate = MailTemplate> {
+  readonly template: T;
+  readonly to: string;
+  readonly locale: MailLocale;
+  readonly params: MailParams[T];
+}
+
+@Injectable()
+export class Mailer {
+  constructor(
+    private readonly queues: QueueRegistry,
+    private readonly logger: PinoLogger,
+  ) {
+    this.logger.setContext(Mailer.name);
+  }
+
+  /** Does not wait, and does not fail the caller. */
+  send<T extends MailTemplate>(mail: Mail<T>): void {
+    this.queues
+      .queue<Mail>(MAIL_QUEUE)
+      .add(mail.template, mail, { removeOnComplete: true, removeOnFail: true })
+      .catch((err: unknown) =>
+        this.logger.error({ err, template: mail.template }, 'could not queue an email'),
+      );
+  }
+}
+
+/** Arabic unless the user or the nursery chose another language. */
+export const mailLocale = (tag: string | null | undefined): MailLocale =>
+  tag && !tag.toLowerCase().startsWith('ar') ? 'en' : 'ar';

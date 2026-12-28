@@ -15,11 +15,8 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import { Injectable } from '@nestjs/common';
 
-import {
-  getAuditContext,
-  runWithAuditContext,
-} from '../../../shared-kernel/audit/audit-context.ts';
 import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
+import type { Principal } from '../../../shared-kernel/auth/principal.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
@@ -33,6 +30,7 @@ import {
 import type { RefreshClaims } from '../domain/token-claims.ts';
 import { AccountRepository, type Account } from '../infrastructure/account.repository.ts';
 import { SessionRegistry } from '../infrastructure/session-registry.ts';
+import { asActor } from './as-actor.ts';
 import { TokenService } from './token.service.ts';
 
 export type RevocationReason =
@@ -61,12 +59,6 @@ export interface SessionTokens {
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
 const secondsUntil = (date: Date, now: Date): number =>
   Math.floor((date.getTime() - now.getTime()) / 1000);
-
-/** A public endpoint has no principal; once the token is verified, the actor is known. */
-function asActor<T>(userId: string, fn: () => Promise<T>): Promise<T> {
-  const context = getAuditContext();
-  return context ? runWithAuditContext({ ...context, actorId: userId }, fn) : fn();
-}
 
 @Injectable()
 export class SessionService {
@@ -130,7 +122,7 @@ export class SessionService {
 
     const account = await this.accounts.find(claims.sub);
     if (account?.status !== 'ACTIVE') return new AppError('AUTH_SESSION_REVOKED');
-    if (account.tenantStatus !== null && !tenantIsOpen(account.tenantStatus))
+    if (account.tenant && !tenantIsOpen(account.tenant.status))
       return new AppError('TENANT_SUSPENDED');
 
     const window = sessionWindow({
@@ -189,6 +181,18 @@ export class SessionService {
       entityId: family.id,
     });
     return new AppError('AUTH_TOKEN_REUSED');
+  }
+
+  async logout({ tenantId, sessionId }: Principal): Promise<void> {
+    await this.prisma.unitOfWork(tenantId ?? null, async () => {
+      // Already ended by a request that ran at the same moment: nothing to record.
+      if (!(await this.revoke(sessionId, 'LOGOUT'))) return;
+      await this.audit.write({
+        action: 'SEC-AUTH-003',
+        entityType: 'refresh_token_families',
+        entityId: sessionId,
+      });
+    });
   }
 
   // --- Revocation. Each runs in the caller's unit of work, with the change that

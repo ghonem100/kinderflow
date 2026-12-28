@@ -274,6 +274,8 @@ export interface components {
             email: string;
             /** @description Not checked against the policy, so that a policy change locks nobody out. */
             password: string;
+            /** @description The nursery's slug. Needed only by an address that has accounts at several nurseries. Without it such a sign-in fails like a wrong password does. */
+            tenant?: string;
         };
         /** @description The refresh token is NOT in this body. It is set as an httpOnly cookie confined to the `/auth/refresh` path (API Contract §7). */
         LoginResponse: {
@@ -306,14 +308,20 @@ export interface components {
             email: string;
             /** @description Null for platform staff, who hold no tenant (Domain Part 3 row 8). */
             tenant_id: components["schemas"]["Uuid"] | null;
-            display_name?: string;
+            /** @description Null for platform staff. */
+            tenant: {
+                id: components["schemas"]["Uuid"];
+                slug: string;
+                name: components["schemas"]["LocalizedText"];
+            } | null;
+            display_name: string;
             /** @description Granted roles with their scope binding. Scope is a property of the grant, never part of a permission code (RBAC §2.3 / §2.4). */
             roles: {
                 role: string;
                 /** @enum {string} */
                 scope: "tenant" | "branch" | "classroom" | "own-children" | "platform";
-                branch_id?: components["schemas"]["Uuid"] | null;
-                classroom_id?: components["schemas"]["Uuid"] | null;
+                branch_id: components["schemas"]["Uuid"] | null;
+                classroom_id: components["schemas"]["Uuid"] | null;
             }[];
         };
         MfaEnrollResponse: {
@@ -513,7 +521,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description AUTH_ACCOUNT_LOCKED — lockout policy is RBAC §1.1. */
+            /** @description AUTH_ACCOUNT_LOCKED after five failed attempts, for 5 minutes and then twice as long after each further failure, up to an hour. It says nothing about whether the account exists. TENANT_SUSPENDED, only after a correct password. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -522,6 +530,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };
     };

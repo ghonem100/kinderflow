@@ -94,11 +94,15 @@ async function land(dlq: Queue, entry: DeadLetterEntry): Promise<void> {
 }
 
 export type Processor<J, R> = (job: J) => Promise<R>;
+/** Returns the payload without what must not be kept. */
+export type Redact = (data: unknown) => unknown;
+const keepAll: Redact = (data) => data;
 
 /** Wraps a processor so its terminal failures land in `dlq`. */
 export function withDeadLetter<J extends AnyJob, R>(
   dlq: Queue,
   processor: Processor<J, R>,
+  redact: Redact = keepAll,
 ): Processor<J, R> {
   return async (job: J): Promise<R> => {
     try {
@@ -106,15 +110,15 @@ export function withDeadLetter<J extends AnyJob, R>(
     } catch (err) {
       if (isFinalAttempt(job, err)) {
         const nonRetryable = isNonRetryable(err);
-        await land(
-          dlq,
-          buildDeadLetterEntry(
+        await land(dlq, {
+          ...buildDeadLetterEntry(
             job,
             err,
             nonRetryable ? 'non-retryable' : 'attempts-exhausted',
             job.attemptsMade + 1,
           ),
-        );
+          data: redact(job.data),
+        });
         // BullMQ only skips remaining attempts for an UnrecoverableError.
         if (nonRetryable && !(err instanceof Error && err.name === 'UnrecoverableError')) {
           const e = err as Error & { code?: string };
@@ -134,12 +138,16 @@ export function withDeadLetter<J extends AnyJob, R>(
 export function deadLetterOnExhaustedStall(
   dlq: Queue,
   onError: (err: unknown) => void,
+  redact: Redact = keepAll,
 ): (job: AnyJob | undefined, err: Error) => void {
   return (job, err) => {
     if (!job) return;
     // The processor path already handled every failure it threw; a stall
     // failure is the one BullMQ raises itself, with this message.
     if (!/stalled more than allowable limit/i.test(err.message)) return;
-    land(dlq, buildDeadLetterEntry(job, err, 'stalled', job.attemptsMade)).catch(onError);
+    land(dlq, {
+      ...buildDeadLetterEntry(job, err, 'stalled', job.attemptsMade),
+      data: redact(job.data),
+    }).catch(onError);
   };
 }

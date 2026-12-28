@@ -33,12 +33,19 @@ import { Redis } from 'ioredis';
 import { PinoLogger } from 'nestjs-pino';
 
 import { APP_CONFIG, type AppConfig } from '../config/config.schema.ts';
-import { deadLetterOnExhaustedStall, withDeadLetter, type Processor } from './dead-letter.ts';
+import {
+  deadLetterOnExhaustedStall,
+  withDeadLetter,
+  type Processor,
+  type Redact,
+} from './dead-letter.ts';
 import { deadLetterQueueName, defaultJobOptions } from './queue-policy.ts';
 
 export interface RegisterWorkerOptions {
   /** Overrides `KF_WORKER_CONCURRENCY` for this queue. */
   concurrency?: number;
+  /** Removes secrets from the payload before a failed job is kept in the DLQ. */
+  redact?: (data: never) => unknown;
 }
 
 @Injectable()
@@ -112,7 +119,8 @@ export class QueueRegistry implements OnModuleDestroy {
     options: RegisterWorkerOptions = {},
   ): Worker<D, R> {
     const dlq = this.deadLetterQueue(name);
-    const worker = new Worker<D, R>(name, withDeadLetter(dlq, processor), {
+    const redact = options.redact as Redact | undefined;
+    const worker = new Worker<D, R>(name, withDeadLetter(dlq, processor, redact), {
       connection: this.connect(),
       prefix: this.config.queue.prefix,
       name: this.workerName,
@@ -139,8 +147,10 @@ export class QueueRegistry implements OnModuleDestroy {
     });
     worker.on(
       'failed',
-      deadLetterOnExhaustedStall(dlq, (err) =>
-        this.logger.error({ queue: name, err }, 'could not dead-letter a stalled job'),
+      deadLetterOnExhaustedStall(
+        dlq,
+        (err) => this.logger.error({ queue: name, err }, 'could not dead-letter a stalled job'),
+        redact,
       ),
     );
     worker.on('stalled', (jobId) =>

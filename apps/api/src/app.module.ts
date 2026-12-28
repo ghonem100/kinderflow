@@ -11,6 +11,7 @@ import { DatabaseModule } from './shared-kernel/database/database.module.ts';
 import { ProblemDetailsFilter } from './shared-kernel/errors/problem-details.filter.ts';
 import { HealthModule } from './shared-kernel/health/health.module.ts';
 import { LoggingModule, type LoggingOptions } from './shared-kernel/logging/logging.module.ts';
+import { MailModule } from './shared-kernel/mail/mail.module.ts';
 import { RedisModule } from './shared-kernel/redis/redis.module.ts';
 
 export interface AppModuleOptions {
@@ -42,6 +43,7 @@ export class AppModule {
           options.auth ?? { imports: [IamModule], principalResolver: SessionPrincipalResolver },
         ),
         AuditModule,
+        MailModule,
         HealthModule,
         ...(options.extraModules ?? []),
       ],

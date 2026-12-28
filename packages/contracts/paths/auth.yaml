@@ -13,7 +13,7 @@ login:
     security: []
     x-permission-code: public
     x-rate-limit-tier: RL-A
-    x-audit-events: [SEC-AUTH-001, SEC-AUTH-002]
+    x-audit-events: [SEC-AUTH-001, SEC-AUTH-002, SEC-AUTH-004]
     x-idempotency: optional
     requestBody:
       required: true
@@ -42,11 +42,16 @@ login:
             schema:
               $ref: '../components/schemas/common.yaml#/ProblemDetails'
       '403':
-        description: AUTH_ACCOUNT_LOCKED — lockout policy is RBAC §1.1.
+        description: >-
+          AUTH_ACCOUNT_LOCKED after five failed attempts, for 5 minutes and then twice
+          as long after each further failure, up to an hour. It says nothing about
+          whether the account exists. TENANT_SUSPENDED, only after a correct password.
         content:
           application/problem+json:
             schema:
               $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
       '429':
         $ref: '../components/responses.yaml#/responses/TooManyRequests'
 
