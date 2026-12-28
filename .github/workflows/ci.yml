@@ -427,9 +427,10 @@ jobs:
       - name: Start the compose services
         run: |
           cp .env.example .env
-          # The image runs as production, which refuses to start without a signing key.
+          # The image runs as production, which refuses to start without its keys.
           key="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | base64 -w0)"
           sed -i "s|^KF_JWT_PRIVATE_KEY=.*|KF_JWT_PRIVATE_KEY=$key|" .env
+          sed -i "s|^KF_FIELD_KEYS=.*|KF_FIELD_KEYS=ci:$(openssl rand -base64 32)|" .env
           docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres redis storage
 
       - name: Migrate job runs against the database
