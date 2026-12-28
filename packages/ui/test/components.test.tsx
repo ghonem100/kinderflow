@@ -10,8 +10,10 @@ import {
   Button,
   Input,
   STATUS,
+  Select,
   Skeleton,
   StatusBadge,
+  Textarea,
   Toaster,
   cn,
   toast,
@@ -89,6 +91,34 @@ describe('Button', () => {
         </>,
       ),
   );
+});
+
+describe('Select and Textarea', () => {
+  const both = (
+    <>
+      <Select label="Branch" error="Choose one" requiredText="required">
+        <option value="">-</option>
+        <option value="a">Nasr City</option>
+      </Select>
+      <Textarea label="Notes" helper="Optional" error="Too long" />
+    </>
+  );
+
+  it('are tied to their label and error like an input', () => {
+    render(both);
+    const select = screen.getByRole('combobox', { name: 'Branch (required)' });
+    const notes = screen.getByRole('textbox', { name: 'Notes' });
+    for (const [field, text] of [
+      [select, 'Choose one'],
+      [notes, 'Too long'],
+    ] as const) {
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      const [first = ''] = field.getAttribute('aria-describedby')?.split(' ') ?? [];
+      expect(document.getElementById(first)?.textContent).toBe(text);
+    }
+  });
+
+  it('pass axe', () => expectNoViolations(both));
 });
 
 describe('Input', () => {

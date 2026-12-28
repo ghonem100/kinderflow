@@ -61,3 +61,30 @@ test('two roles open the pages of both, and land on the wider one', () => {
   const { primary, secondary } = accessFor(roles, 'console')!;
   expect(new Set([...primary, ...secondary]).size).toBe(primary.length + secondary.length);
 });
+
+test('a record has a page only in a section that has records', () => {
+  const id = '0198f2c4-7d1e-7abc-8def-0000000000aa';
+  for (const [role, path, open] of [
+    ['OWNER', `/console/children/${id}`, true],
+    // The list is the receptionist's console home, and a child still has the same address.
+    ['RECEPTIONIST', `/console/children/${id}`, true],
+    ['TEACHER', `/teacher/children/${id}`, true],
+    ['OWNER', '/console/children/new', false],
+    ['OWNER', `/console/children/${id}/extra`, false],
+    ['OWNER', `/console/staff/${id}`, false],
+    ['ACCOUNTANT', `/console/children/${id}`, false],
+    ['PARENT', `/console/children/${id}`, false],
+  ] as const) {
+    expect(canOpen([role], path), `${role} ${path}`).toBe(open);
+  }
+});
+
+test('whoever may admit a child can open the form, in the navigation or not', () => {
+  for (const role of ROLES) {
+    const may = ['OWNER', 'BRANCH_MANAGER', 'RECEPTIONIST'].includes(role);
+    expect(canOpen([role], '/console/admissions'), role).toBe(may);
+  }
+  expect(accessFor(['OWNER'], 'console')?.actions).toEqual(['admissions']);
+  // A receptionist who is also the manager sees it once, in the navigation.
+  expect(accessFor(['BRANCH_MANAGER', 'RECEPTIONIST'], 'console')?.actions).toEqual([]);
+});

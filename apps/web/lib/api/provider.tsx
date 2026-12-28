@@ -2,7 +2,9 @@
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { useLocale } from 'next-intl';
+import { Toaster } from '@kf/ui';
+import { directionOf } from '@kf/i18n';
+import { useLocale, useTranslations } from 'next-intl';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { SessionKeeper } from '@/components/auth/session-keeper';
 import { apiBaseUrl, tokens } from '../auth/session';
@@ -25,6 +27,7 @@ export function useApi(): Api {
 /** One cache and one API client per surface, and the session behind them. */
 export function DataProvider({ surface, children }: { surface: Surface; children: ReactNode }) {
   const language = useLocale();
+  const t = useTranslations('common');
   const persisted = PERSISTED.includes(surface);
   const [queryClient] = useState(() =>
     createQueryClient(persisted ? OFFLINE_MAX_AGE_MS : DEFAULT_GC_MS),
@@ -36,6 +39,7 @@ export function DataProvider({ surface, children }: { surface: Surface; children
     <ApiContext value={api}>
       <SessionKeeper surface={surface} />
       {children}
+      <Toaster label={t('notifications')} closeLabel={t('close')} dir={directionOf(language)} />
     </ApiContext>
   );
   return persisted ? (

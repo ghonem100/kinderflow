@@ -30,6 +30,14 @@ To see a surface without an API, `pnpm dev` sets `KF_WEB_STUB_AUTH=1`, which ena
 - An operation marked `x-idempotency: required` throws before sending if there is no key.
 - Teacher and parent results are kept on the device only when the query sets `meta: { offline: true }`. Never set it for medical or financial data.
 
+## Forms
+
+Name each control by the JSON Pointer of the value it holds, such as `/name/ar`. `useForm` (`lib/use-form.ts`) then builds the body, checks it against the contract's schema, sends it, and puts the schema's and the API's errors beside the right field. `components/children/child-forms.tsx` is the example to copy.
+
+- `changesOnly` sends only what differs from the opened form. Pass the version that was read as `ifMatch: versionTag(version)`.
+- An empty control is left out of the body. Add `data-nullable` when empty means "clear it".
+- `useViewer().can('child:update')` decides which buttons and tabs a role sees. A test compares its table with the one the API seeds.
+
 ## Working offline
 
 Teacher, parent and gate pages open without a network. Teacher and gate also record events without one.

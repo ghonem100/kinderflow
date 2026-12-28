@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { hrefFor, type SectionId, type SurfaceAccess } from '@/lib/surfaces';
+import { hrefFor, pageAt, type SectionId, type SurfaceAccess } from '@/lib/surfaces';
 import { AccountMenu } from './auth/account-menu';
 import { BottomNav, bottomNavItem } from './bottom-nav';
 import { LocaleSwitch } from './locale-switch';
@@ -23,10 +23,10 @@ interface NavListProps {
 
 function NavList({ access, collapsed = false }: NavListProps) {
   const t = useTranslations();
-  const pathname = usePathname();
+  const current = pageAt(access, usePathname())?.section;
   const item = (section: SectionId) => {
     const href = hrefFor(access, section);
-    const active = pathname === href;
+    const active = section === current;
     return (
       <li key={section}>
         <Link
@@ -78,9 +78,7 @@ export function ConsoleShell({ access, children }: ConsoleShellProps) {
   const drawer = useRef<HTMLDialogElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const platform = access.surface === 'platform';
-  const current = [...access.primary, ...access.secondary].find(
-    (section) => hrefFor(access, section) === pathname,
-  );
+  const current = pageAt(access, pathname)?.section;
 
   // A followed link closes the drawer.
   useEffect(() => drawer.current?.close(), [pathname]);
