@@ -81,6 +81,31 @@ for (const [schema, table, mustInclude, why] of [
   });
 }
 
+const appendOnly = (schema, table) =>
+  probe(schema, table, {
+    fixtures: [
+      {
+        table,
+        platformRow: true,
+        row: (tenantId) => ({ tenant_id: tenantId, label: 'append' }),
+        appendOnly: (row) => ({
+          text: `SELECT ${schema}.append($1, $2)`,
+          values: Object.values(row),
+        }),
+      },
+    ],
+  });
+
+test('GREEN — an append-only partitioned table with no write grants passes', async () => {
+  const report = await appendOnly('iso_append_clean', 'append_clean_records');
+  assert.deepEqual(report.failures, []);
+});
+
+test('RED — an append-only table that can be deleted from, with an open partition', async () => {
+  const report = await appendOnly('iso_append_leak', 'append_leak_records');
+  assert.deepEqual(new Set(checksFor(report, 'append_leak_records')), new Set(['A1', 'S4']));
+});
+
 test('RED — a table with tenant_id that the manifest does not register', async () => {
   const report = await probe('iso_clean', 'clean_records', {
     tenantTables: new Set(),

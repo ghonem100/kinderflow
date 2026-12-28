@@ -29,6 +29,9 @@ As `kf_api` (never a superuser or `BYPASSRLS` role), with one fixture row per te
 | P4 / P5 | tenant A updates / deletes tenant B rows                                  | 0 rows affected                                             |
 | P6      | tenant A inserts a tenant B row                                           | rejected, 42501                                             |
 | P7      | tenant A moves its row to tenant B                                        | rejected, 42501                                             |
+| S4      | partitions of the table grant nothing to a runtime role                   | none                                                        |
+| P8      | a platform context (`app.platform`) sees platform rows only               | 0 tenant rows                                               |
+| A1      | append-only tables: direct INSERT / UPDATE / DELETE                       | refused, no privilege                                       |
 | T1–T3   | global tables with a nullable `tenant_id` override (`feature_flags`)      | no other tenant's override visible or writable              |
 | G1 / G2 | probing role is plain `kf_api`; `app.tenant_id` does not survive COMMIT   | —                                                           |
 
@@ -41,6 +44,8 @@ Endpoints: every operation whose `x-permission-code` is a real permission must h
 1. Annotate the model `/// @kf-tenancy tenant-scoped` and regenerate the manifest (`node tooling/tenancy-manifest/generate.mjs`).
 2. Give the table RLS + FORCE + the `TENANT_STANDARD` policy in its migration (the migration linter enforces the annotation).
 3. Add an entry to `TABLE_FIXTURES` in `coverage.mjs`, parents before children. `row(tenantId, refs)` returns one valid row; use `refs.<parent_table>.id` for foreign keys and `uniq()` for unique columns.
+
+A table that also holds platform rows (NULL tenant) sets `platformRow: true`. An append-only table sets `appendOnly`, which returns the call to its insert function.
 
 Skip step 3 and the harness fails with `has no isolation fixture`. Skip step 1 and it fails with `does not mark it tenant-scoped`.
 

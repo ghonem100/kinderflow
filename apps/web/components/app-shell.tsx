@@ -1,7 +1,8 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { SURFACE_LABEL } from '@/lib/labels';
 import type { SectionId, SurfaceAccess } from '@/lib/surfaces';
 import { BottomNav } from './bottom-nav';
+import { LocaleSwitch } from './locale-switch';
 import { MAIN_ID, SkipLink } from './skip-link';
 
 interface AppShellProps {
@@ -14,13 +15,19 @@ interface AppShellProps {
 
 /** Teacher and parent shell: top bar, content, bottom nav (Design §4.1). */
 export function AppShell({ access, raised, status, children }: AppShellProps) {
+  const t = useTranslations('surfaces');
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
       <header className="sticky top-0 z-sticky border-b border-default bg-surface pt-[env(safe-area-inset-top)]">
         <div className="flex min-h-topbar items-center justify-between gap-3 px-4">
-          <span className="font-semibold">{SURFACE_LABEL[access.surface]}</span>
-          {status}
+          <span className="font-semibold">
+            {t(access.surface === 'teacher' ? 'teacher' : 'parent')}
+          </span>
+          <div className="flex items-center gap-2">
+            {status}
+            <LocaleSwitch />
+          </div>
         </div>
       </header>
       <main id={MAIN_ID} tabIndex={-1} className="flex-1 p-4">

@@ -87,14 +87,14 @@ interface PrismaLike {
 
 const asArgs = (value: unknown): AnyArgs => (value ?? {}) as AnyArgs;
 
-function assertTenant(model: string, tenantId: string, row: AnyArgs): void {
+function assertTenant(model: string, tenantId: string | null, row: AnyArgs): void {
   const supplied = row?.[TENANT_FIELD];
   if (supplied !== undefined && supplied !== tenantId) {
-    throw new TenantMismatchError(model, tenantId, String(supplied));
+    throw new TenantMismatchError(model, tenantId ?? 'platform', String(supplied));
   }
 }
 
-function stampWrite(model: string, tenantId: string, data: unknown): unknown {
+function stampWrite(model: string, tenantId: string | null, data: unknown): unknown {
   if (Array.isArray(data)) {
     return data.map((row) => {
       const r = asArgs(row);
@@ -115,7 +115,7 @@ function scopeArgs(
   model: string,
   operation: string,
   args: AnyArgs,
-  tenantId: string,
+  tenantId: string | null,
 ): { operation: string; args: AnyArgs } {
   const next: AnyArgs = { ...asArgs(args) };
 
@@ -206,6 +206,32 @@ export async function withTenant<T>(
     async (tx: TxLike) => {
       await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}::text, true)`;
       return runWithTenantStore({ tenantId, tx, origin: options.origin ?? 'system' }, fn);
+    },
+    { timeout: options.timeout ?? 15_000, maxWait: options.maxWait ?? 5_000 },
+  );
+}
+
+/**
+ * Opens a PLATFORM unit of work: rows that belong to no tenant, and nothing else.
+ *
+ * It sets `app.platform` and leaves `app.tenant_id` unset, so on a
+ * `TENANT_OR_PLATFORM` table the policy admits NULL-tenant rows only, and on a
+ * `TENANT_STANDARD` table it admits nothing. It is therefore NOT a way to read
+ * across tenants. That is break-glass (BR-17), which is audited and time-boxed
+ * and does not exist yet.
+ *
+ * Used for platform staff accounts and for audit entries that have no tenant,
+ * such as a failed login for an unknown address.
+ */
+export async function withPlatform<T>(
+  prisma: PrismaLike,
+  fn: () => Promise<T>,
+  options: WithTenantOptions = {},
+): Promise<T> {
+  return prisma.$transaction(
+    async (tx: TxLike) => {
+      await tx.$executeRaw`SELECT set_config('app.platform', 'on', true)`;
+      return runWithTenantStore({ tenantId: null, tx, origin: options.origin ?? 'system' }, fn);
     },
     { timeout: options.timeout ?? 15_000, maxWait: options.maxWait ?? 5_000 },
   );

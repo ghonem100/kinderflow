@@ -205,8 +205,12 @@ test('AC1 — a failing job is retried per policy, then lands in the DLQ with it
     what: 'deliberate-failure to reach the DLQ',
   });
 
+  // The DLQ entry is written inside the processor, just before BullMQ moves
+  // the source job to `failed`, so the state can still read `active` here.
+  await waitFor(async () => (await job.getState()) === 'failed', {
+    what: 'the source job to be marked failed',
+  });
   const source = await queue.getJob(job.id);
-  assert.equal(await source.getState(), 'failed');
   assert.equal(source.opts.attempts, DEFAULT_ATTEMPTS, 'default policy: 5 attempts');
   assert.equal(source.attemptsMade, DEFAULT_ATTEMPTS, 'retried until attempts ran out');
   assert.deepEqual(source.opts.backoff, { type: 'exponential', delay: BACKOFF_MS, jitter: 0.5 });
@@ -240,8 +244,12 @@ test('a non-retryable failure (tenant job without tenantId) is dead-lettered on 
   const job = await queue.add('tenant-probe', {});
   const entry = await waitFor(() => dlqEntry(job.id), { what: 'tenant-probe to reach the DLQ' });
 
+  // The DLQ entry is written inside the processor, just before BullMQ moves
+  // the source job to `failed`, so the state can still read `active` here.
+  await waitFor(async () => (await job.getState()) === 'failed', {
+    what: 'the source job to be marked failed',
+  });
   const source = await queue.getJob(job.id);
-  assert.equal(await source.getState(), 'failed');
   assert.equal(source.attemptsMade, 1, 'no retries for a non-retryable error');
   assert.equal(entry.data.reason, 'non-retryable');
   assert.equal(entry.data.nonRetryable, true);

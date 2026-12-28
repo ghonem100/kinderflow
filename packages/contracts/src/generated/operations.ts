@@ -9,6 +9,8 @@
 export interface OperationContract {
   readonly operationId: string;
   readonly method: string;
+  /** The URL template, as in `paths`: `/children/{id}`. */
+  readonly path: string;
   /** A code from `permissions.ts`, or the sentinel `public` / `authenticated`. */
   readonly permissionCode: string;
   readonly rateLimitTier: string;
@@ -21,6 +23,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'authInvitationsAccept',
     method: 'post',
+    path: '/auth/invitations/accept',
     permissionCode: 'public',
     rateLimitTier: 'RL-A',
     auditEvents: ['SEC-AUTH-001'],
@@ -29,6 +32,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'authLogin',
     method: 'post',
+    path: '/auth/login',
     permissionCode: 'public',
     rateLimitTier: 'RL-A',
     auditEvents: ['SEC-AUTH-001', 'SEC-AUTH-002'],
@@ -37,6 +41,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'authLogout',
     method: 'post',
+    path: '/auth/logout',
     permissionCode: 'authenticated',
     rateLimitTier: 'RL-A',
     auditEvents: ['SEC-AUTH-003'],
@@ -45,6 +50,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'authMe',
     method: 'get',
+    path: '/auth/me',
     permissionCode: 'authenticated',
     rateLimitTier: 'RL-B',
     auditEvents: [],
@@ -53,6 +59,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'authMfaEnroll',
     method: 'post',
+    path: '/auth/mfa/enroll',
     permissionCode: 'user:update',
     rateLimitTier: 'RL-A',
     auditEvents: ['SEC-AUTH-006'],
@@ -61,6 +68,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'authMfaVerify',
     method: 'post',
+    path: '/auth/mfa/verify',
     permissionCode: 'user:update',
     rateLimitTier: 'RL-A',
     auditEvents: ['SEC-AUTH-006'],
@@ -69,6 +77,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'authPasswordForgot',
     method: 'post',
+    path: '/auth/password/forgot',
     permissionCode: 'public',
     rateLimitTier: 'RL-A',
     auditEvents: ['SEC-AUTH-005'],
@@ -77,6 +86,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'authPasswordReset',
     method: 'post',
+    path: '/auth/password/reset',
     permissionCode: 'public',
     rateLimitTier: 'RL-A',
     auditEvents: ['SEC-AUTH-005'],
@@ -85,6 +95,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'authRefresh',
     method: 'post',
+    path: '/auth/refresh',
     permissionCode: 'public',
     rateLimitTier: 'RL-A',
     auditEvents: ['SEC-TOKEN-001', 'SEC-TOKEN-002'],
@@ -93,6 +104,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'healthLive',
     method: 'get',
+    path: '/health/live',
     permissionCode: 'public',
     rateLimitTier: 'none',
     auditEvents: [],
@@ -101,6 +113,7 @@ export const OPERATIONS: readonly OperationContract[] = [
   {
     operationId: 'healthReady',
     method: 'get',
+    path: '/health/ready',
     permissionCode: 'public',
     rateLimitTier: 'none',
     auditEvents: [],

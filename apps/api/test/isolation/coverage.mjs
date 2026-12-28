@@ -18,6 +18,11 @@
  *   { table: 'children', row: (tenantId, refs) => ({
  *       tenant_id: tenantId, branch_id: refs.branches.id, full_name: uniq('child') }) },
  *
+ * `platformRow: true` — the table also holds NULL-tenant rows; `row(null, {})`
+ * must return a valid one. `appendOnly: (row) => ({ text, values })` — the runtime
+ * roles hold SELECT only; the function returns the call that inserts `row`
+ * through the table's insert function.
+ *
  * ---------------------------------------------------------------------------
  * ENDPOINT_PROBES / ENDPOINT_EXEMPTIONS — keyed by OpenAPI operationId.
  *
@@ -38,8 +43,32 @@ export const uniq = (prefix) => `${prefix}-${crypto.randomBytes(5).toString('hex
 
 /** @type {ReadonlyArray<{ table: string, row: (tenantId: string, refs: Record<string, Record<string, unknown>>) => Record<string, unknown> }>} */
 export const TABLE_FIXTURES = Object.freeze([
-  // No tenant-scoped table exists yet: M-001 is reference data only.
-  // M-002 (organizations / branches / users …) adds the first entries here.
+  {
+    table: 'audit_log',
+    platformRow: true,
+    row: (tenantId) => ({
+      id: crypto.randomUUID(),
+      tenant_id: tenantId,
+      chain_seq: 1,
+      branch_id: null,
+      actor_id: null,
+      action: 'SEC-AUTH-002',
+      entity_type: null,
+      entity_id: null,
+      diff: '{}',
+      trace_id: 'isolation',
+      ip: null,
+      occurred_at: new Date(),
+      prev_hash: '0'.repeat(64),
+      row_hash: '0'.repeat(64),
+    }),
+    appendOnly: (row) => ({
+      text: `SELECT audit_log_append(${Object.keys(row)
+        .map((_, i) => `$${i + 1}`)
+        .join(', ')})`,
+      values: Object.values(row),
+    }),
+  },
 ]);
 
 /**

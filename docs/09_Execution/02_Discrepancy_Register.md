@@ -33,8 +33,9 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Approved design | Monorepo layout (DISC-001); README should be the quickstart + workspace map per Sprint 0 Guide §9 |
 | Impact | **Escalated 2026-08-10 (after `KF-S0-INFRA-002`):** the README no longer merely describes a superseded layout — it points at `backend/` and `frontend/`, directories that have been deleted. It is now actively wrong, and it is the first artifact a new engineer reads |
 | Recommended resolution | Rewrite README in `KF-S0-DOC-001` per Sprint 0 Guide §9 (quickstart, workspace map, links to phase docs) |
+| Resolution (2026-12-28, `KF-S0-DOC-001`) | **Closed.** The README describes the monorepo as it is, links only to folders that exist, and hands over to `docs/architecture-overview.md` and `docs/development-guide.md` |
 | ADR required | No |
-| Priority | **P0** (escalated from P1 on 2026-08-10 — stale paths, not merely stale prose) |
+| Priority | **Resolved** (was P0) |
 
 ## DISC-003 — TR-10 spike not executed; ADR-010 does not exist
 
@@ -57,8 +58,9 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Approved design | Requirements live in BRD §2–3 and SAD §9 (NFRs); AI design lives in SAD §7 + Blueprint §5; deployment lives in SAD §11 + Blueprint §9. The content exists — the folders do not hold it |
 | Impact | Low, but a reader following the folder map will conclude the work is missing |
 | Recommended resolution | Add a one-paragraph `README.md` pointer file in each empty folder naming the authoritative document and section (`KF-S0-DOC-002`). Do **not** duplicate content |
+| Resolution (2026-12-28, `KF-S0-DOC-002`) | **Closed as recommended.** Each of the three folders holds a `README.md` that points to the authoritative sections and repeats none of them |
 | ADR required | No |
-| Priority | **P3** |
+| Priority | **Resolved** (was P3) |
 
 ## DISC-005 — Version control absent
 
@@ -336,7 +338,8 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Impact | Medium. Nothing is blocked in Sprint 0. `KF-S1-AUDIT-001` is blocked until the table is migrated, and a column added after rows exist is not covered by their hashes |
 | Recommended resolution | Bring `audit_log` forward into its own Sprint 1 migration, lifted from the development file: add monthly partitions, **repeat the REVOKEs on every partition** (default privileges give `kf_api` full DML on each one, and direct partition access skips the parent's policy), re-run `bootstrap.sql` first for the `kf_audit_writer` grant, and teach the isolation harness that a refused UPDATE/DELETE privilege counts as closed. Decide (a) `chain_seq` and (b) `branch_id` before that migration |
 | ADR required | No — sequencing, plus one column within an approved table |
-| Priority | **P1** — before `KF-S1-AUDIT-001` |
+| Resolution (2026-12-28) | **Closed as recommended.** Migration `20261228120000_audit_log` creates the table with monthly partitions; the tier-1 seed keeps a year of them ahead on every deploy. (a) `chain_seq` is kept. (b) `branch_id` is added and hashed. (c) Platform rows are written and read inside `withPlatform(...)`, which sets `app.platform` and can reach NULL-tenant rows only; reading a tenant's rows from the platform plane still waits for break-glass (M-007). Every partition loses its grants and has RLS with no policy, and the isolation harness now checks both that and the refused writes. **Existing databases must re-run `bootstrap.sql` before this migration.** Sprint 7 keeps the partition maintenance and archiving work; Blueprint §4's M-007 row should drop `audit_log` |
+| Priority | **Resolved** (was P1) |
 
 ## DISC-028 — Design §02 leaves token values open, and two documented color pairs miss §13's contrast floor
 
@@ -358,15 +361,15 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Priority | Count | IDs |
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
-| P1 | 7 | DISC-002, DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06), DISC-027 |
+| P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
 | P2 | 8 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-020, DISC-023, DISC-025 (plus items contained within DISC-006/007) |
-| P3 | 10 | DISC-004, DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028 |
-| Resolved | 4 | DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
+| P3 | 9 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028 |
+| Resolved | 7 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
 
 **No discrepancy requires reversing an approved architectural decision.**
 
 > **Summary refreshed 2026-11-06 (planner).** The paragraph that stood here said the risk concentration was DISC-003 (TR-10) because "it is the only entry where the answer is unknown". That was true when this register was written on 2026-08-10 and is **false now**: TR-10 was answered by `KF-S0-RLS-001` with 26/26 probes and ADR-010 is merged and ratified. Leaving it would have repeated the DISC-002 failure mode — a document a reader trusts while it points at something that no longer exists.
 >
-> **Where the risk actually sits now.** Not in anything unknown; in what is unexecuted. `DISC-009` (external accounts) still blocks `KF-S0-OPS-001`, and OPS-001 in turn blocks `KF-S0-CI-001`, `CI-002` and `CI-004` — four tasks, including every blocking CI gate the architecture relies on, waiting on one external decision. `DISC-002` (the README naming deleted directories) is still open and still P0-escalated because `KF-S0-DOC-001` has not run. Those two, not TR-10, are the live concentration.
+> **Where the risk actually sits now.** Not in anything unknown; in what is unexecuted. `DISC-009` (external accounts) still blocks `KF-S0-OPS-001`, and OPS-001 in turn blocks `KF-S0-CI-001`, `CI-002` and `CI-004` — four tasks, including every blocking CI gate the architecture relies on, waiting on one external decision. `DISC-002` (the README naming deleted directories) was the other half of this concentration and closed on 2026-12-28 with `KF-S0-DOC-001`.
 >
 > The P1/P2/P3 counts below include the sub-items contained within DISC-006 and DISC-007, so they exceed the number of ids listed on each row; that is intentional and is noted here rather than "corrected".

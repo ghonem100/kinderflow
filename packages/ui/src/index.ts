@@ -1,7 +1,19 @@
-// PLACEHOLDER — replaced by KF-S0-FE-003 (@kf/ui initialization and first components).
-// Exists only so `composite: true` has an input; an empty project fails TS18003.
-// The import is deliberate: it makes the @kf/ui -> @kf/tokens edge real, so the
-// build order and cache invalidation in KF-S0-INFRA-004 are genuinely exercised.
-import { FONT } from '@kf/tokens';
-
-export const UI_PACKAGE = `@kf/ui built on ${FONT.en}`;
+/**
+ * @kf/ui — components themed by @kf/tokens (KF-S0-FE-003, Design §05 and §19).
+ *
+ * The package holds no user-facing copy except the status labels, which are
+ * part of the canonical status table. Everything else is a prop.
+ */
+export { Badge, StatusBadge, type BadgeProps, type StatusBadgeProps } from './badge.js';
+export { Button, buttonVariants, type ButtonProps } from './button.js';
+export { Input, type InputProps } from './input.js';
+export { Skeleton } from './skeleton.js';
+export {
+  STATUS,
+  type StatusEnum,
+  type StatusPresentation,
+  type StatusTone,
+  type StatusValue,
+} from './status.js';
+export { Toaster, toast, type ToasterProps, type ToastOptions } from './toast.js';
+export { cn } from './lib/cn.js';
