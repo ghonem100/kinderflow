@@ -1,0 +1,618 @@
+# API Contract §2.6 and §5. Safety-critical (BR-01, BR-05, BR-11, BR-12).
+
+attendanceEvents:
+  post:
+    tags: [attendance]
+    operationId: attendanceEventCreate
+    summary: Check a child in or out
+    description: >-
+      A check-out names a person of the child’s pickup list; the list is read fresh (BR-01). Anyone else
+      is refused with PICKUP_NOT_AUTHORIZED, and the attempt is recorded and told to the guardians and the
+      manager. The same `client_event_id` answers with the first event, also after an offline copy.
+      ATTENDANCE_SEQUENCE_CONFLICT carries the event in the way in `conflict`.
+    x-permission-code: attendance:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SAFE-001]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/attendance.yaml#/AttendanceEventCreateRequest'
+    responses:
+      '201':
+        description: Recorded.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/attendance.yaml#/AttendanceReceipt'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+attendanceEventsSync:
+  post:
+    tags: [attendance]
+    operationId: attendanceEventSync
+    summary: Send events recorded offline
+    description: >-
+      One answer per event, in the order sent (§5). No event is dropped: what the server cannot apply waits
+      for a manager. A batch may be sent again any number of times.
+    x-permission-code: attendance:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SAFE-001, ATTENDANCE-EVENT-WAITS]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+      - $ref: '../components/parameters.yaml#/DeviceTimeHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/attendance.yaml#/AttendanceSyncRequest'
+    responses:
+      '200':
+        description: What became of each event.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/attendance.yaml#/AttendanceSyncResult'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+attendanceEventReview:
+  post:
+    tags: [attendance]
+    operationId: attendanceEventReview
+    summary: Decide on an event that waits
+    description: >-
+      The event itself never changes. An event is decided once. One that the gate blocked cannot be
+      accepted, because the child stayed.
+    x-permission-code: attendance:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ATTENDANCE-EVENT-REVIEWED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/attendance.yaml#/AttendanceReviewRequest'
+    responses:
+      '200':
+        description: Decided. The day as it counts now.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/attendance.yaml#/AttendanceDayDetail'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+attendanceReviews:
+  get:
+    tags: [attendance]
+    operationId: attendanceReviewList
+    summary: Events that wait for a decision
+    description: >-
+      Oldest first, each with the day as the server has it.
+    x-permission-code: attendance:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: Only events of this branch.
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: A page of the queue.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/attendance.yaml#/AttendanceReviewItem'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+attendanceDays:
+  get:
+    tags: [attendance]
+    operationId: attendanceDayList
+    summary: Attendance of a day
+    description: >-
+      What counts: events with the approved corrections in their place. Without `filter[date]` it is today
+      at the branch, and `filter[branch_id]` is then required for callers with more than one branch.
+    x-permission-code: attendance:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[date]
+        in: query
+        required: false
+        description: The calendar day at the branch.
+        schema:
+          type: string
+          format: date
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: Only this branch.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[classroom_id]
+        in: query
+        required: false
+        description: Only children of this classroom on that day.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[needs_review]
+        in: query
+        required: false
+        description: Only closed days that miss a check-out.
+        schema:
+          type: boolean
+    responses:
+      '200':
+        description: A page of days.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/attendance.yaml#/AttendanceDay'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+attendanceDay:
+  get:
+    tags: [attendance]
+    operationId: attendanceDayGet
+    summary: One day, with every event and correction
+    description: >-
+      For staff. The raw events stay as they were recorded, beside what counts.
+    x-permission-code: attendance:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The day.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/attendance.yaml#/AttendanceDayDetail'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childAttendanceDays:
+  get:
+    tags: [attendance]
+    operationId: childAttendanceDayList
+    summary: Attendance history of a child
+    description: >-
+      Newest first. A parent reads that of their own children.
+    x-permission-code: attendance:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[from]
+        in: query
+        required: false
+        description: From this day on.
+        schema:
+          type: string
+          format: date
+      - name: filter[to]
+        in: query
+        required: false
+        description: Up to and including this day.
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: A page of days.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/attendance.yaml#/AttendanceDay'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+attendanceDayAmendments:
+  post:
+    tags: [attendance]
+    operationId: attendanceAmendmentCreate
+    summary: Correct a day, or ask for it
+    description: >-
+      BR-12. A correction by the owner or the branch manager counts at once; one by other staff waits for
+      approval. Works on open and closed days.
+    x-permission-code: attendance:amend
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ATTENDANCE-AMENDMENT-REQUESTED, ATTENDANCE-AMENDMENT-APPROVED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/attendance.yaml#/AttendanceAmendmentCreateRequest'
+    responses:
+      '201':
+        description: Recorded. `status` tells whether it counts yet.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/attendance.yaml#/AttendanceAmendment'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+attendanceAmendments:
+  get:
+    tags: [attendance]
+    operationId: attendanceAmendmentList
+    summary: Corrections in the caller’s branches
+    description: >-
+      Oldest first. With `filter[status]` PENDING it is the approval queue.
+    x-permission-code: attendance:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[status]
+        in: query
+        required: false
+        description: Only corrections with this status.
+        schema:
+          $ref: '../components/schemas/attendance.yaml#/AttendanceAmendmentStatus'
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: Only this branch.
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: A page of corrections.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/attendance.yaml#/AttendanceAmendmentItem'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+attendanceAmendmentApprove:
+  post:
+    tags: [attendance]
+    operationId: attendanceAmendmentApprove
+    summary: Approve a correction
+    x-permission-code: attendance:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ATTENDANCE-AMENDMENT-APPROVED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Approved. Approving twice changes nothing.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/attendance.yaml#/AttendanceAmendment'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+attendanceAmendmentReject:
+  post:
+    tags: [attendance]
+    operationId: attendanceAmendmentReject
+    summary: Refuse a correction
+    x-permission-code: attendance:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ATTENDANCE-AMENDMENT-REJECTED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/attendance.yaml#/AttendanceRejectRequest'
+    responses:
+      '200':
+        description: Refused.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/attendance.yaml#/AttendanceAmendment'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+branchPresence:
+  get:
+    tags: [attendance]
+    operationId: branchPresenceGet
+    summary: Who is in the branch now
+    description: >-
+      Never cached. A teacher sees their own classrooms.
+    x-permission-code: attendance:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The children present, by classroom.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/attendance.yaml#/BranchPresence'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+syncState:
+  get:
+    tags: [attendance]
+    operationId: syncStateGet
+    summary: What a device needs to work offline
+    description: >-
+      With the `sync_token` of the last answer, only the children that changed since; each comes whole. An
+      unknown token, one of another person or branch, and one older than seven days give everything.
+      A teacher gets their classrooms, without national IDs.
+    x-permission-code: attendance:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - name: branch_id
+        in: query
+        required: false
+        description: May be left out by a caller with one branch.
+        schema:
+          type: string
+          format: uuid
+      - name: since
+        in: query
+        required: false
+        description: The `sync_token` of the last answer.
+        schema:
+          type: string
+          maxLength: 1000
+    responses:
+      '200':
+        description: Everything, or what changed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/attendance.yaml#/SyncState'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

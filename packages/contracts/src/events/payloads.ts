@@ -5,6 +5,14 @@
  */
 import type { ConsentType, PlanCode } from '../enums.js';
 
+type AttendanceRecorded = {
+  readonly child_id: string;
+  readonly branch_id: string;
+  /** The entry that counts: an event, or the amendment in its place. */
+  readonly entry_id: string;
+  readonly occurred_at: string;
+};
+
 export interface DomainEventPayloads {
   readonly TenantProvisioned: { readonly plan: PlanCode };
   readonly ChildEnrolled: {
@@ -38,6 +46,34 @@ export interface DomainEventPayloads {
     readonly child_id: string;
     readonly medical_record_id: string;
     readonly is_alert: boolean;
+  };
+  /** `occurred_at`, here and below, is an ISO time. */
+  readonly ChildCheckedIn: AttendanceRecorded;
+  readonly ChildCheckedOut: AttendanceRecorded;
+  readonly LatePickupFlagged: AttendanceRecorded & { readonly late_by_minutes: number };
+  /** SEC-SAFE-001. `offline`: found later, when the device sent it. */
+  readonly UnauthorizedPickupAttempted: {
+    readonly child_id: string;
+    readonly branch_id: string;
+    readonly client_event_id: string;
+    readonly occurred_at: string;
+    readonly pickup_person_id: string | null;
+    readonly offline: boolean;
+    /** The child stayed. False: the child may have left with this person. */
+    readonly blocked: boolean;
+  };
+  readonly AttendanceAmended: {
+    readonly child_id: string;
+    readonly branch_id: string;
+    readonly attendance_day_id: string;
+    readonly amendment_id: string;
+  };
+  readonly AttendanceDayClosed: {
+    readonly branch_id: string;
+    /** An ISO date at the branch. */
+    readonly date: string;
+    readonly closed_count: number;
+    readonly needs_review_count: number;
   };
   readonly MediaUploaded: { readonly media_id: string };
   readonly MediaQuarantined: { readonly media_id: string };

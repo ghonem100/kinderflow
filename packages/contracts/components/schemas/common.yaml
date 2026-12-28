@@ -30,6 +30,8 @@ ProblemDetails:
       type: array
       items:
         $ref: '#/ProblemDetailItem'
+    conflict:
+      $ref: './attendance.yaml#/AttendanceConflict'
     trace_id:
       type: string
       description: Echoes `X-Request-Id`; always present.

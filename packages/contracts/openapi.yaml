@@ -179,6 +179,33 @@ paths:
   /guardians/{id}/invite:
     $ref: './paths/children.yaml#/guardianInvite'
 
+  /attendance-events:
+    $ref: './paths/attendance.yaml#/attendanceEvents'
+  /attendance-events/sync:
+    $ref: './paths/attendance.yaml#/attendanceEventsSync'
+  /attendance-events/{id}/review:
+    $ref: './paths/attendance.yaml#/attendanceEventReview'
+  /attendance-reviews:
+    $ref: './paths/attendance.yaml#/attendanceReviews'
+  /attendance-days:
+    $ref: './paths/attendance.yaml#/attendanceDays'
+  /attendance-days/{id}:
+    $ref: './paths/attendance.yaml#/attendanceDay'
+  /attendance-days/{id}/amendments:
+    $ref: './paths/attendance.yaml#/attendanceDayAmendments'
+  /attendance-amendments:
+    $ref: './paths/attendance.yaml#/attendanceAmendments'
+  /attendance-amendments/{id}/approve:
+    $ref: './paths/attendance.yaml#/attendanceAmendmentApprove'
+  /attendance-amendments/{id}/reject:
+    $ref: './paths/attendance.yaml#/attendanceAmendmentReject'
+  /children/{id}/attendance-days:
+    $ref: './paths/attendance.yaml#/childAttendanceDays'
+  /branches/{id}/presence:
+    $ref: './paths/attendance.yaml#/branchPresence'
+  /sync/state:
+    $ref: './paths/attendance.yaml#/syncState'
+
   /media/uploads:
     $ref: './paths/media.yaml#/mediaUploads'
   /media/uploads/{id}/complete:
@@ -217,6 +244,8 @@ components:
       $ref: './components/parameters.yaml#/IdempotencyKeyRequiredHeader'
     IdParam:
       $ref: './components/parameters.yaml#/IdParam'
+    DeviceTimeHeader:
+      $ref: './components/parameters.yaml#/DeviceTimeHeader'
     SessionIdParam:
       $ref: './components/parameters.yaml#/SessionIdParam'
     RoleAssignmentIdParam:
@@ -463,3 +492,69 @@ components:
       $ref: './components/schemas/media.yaml#/MediaUpload'
     UploadTarget:
       $ref: './components/schemas/media.yaml#/UploadTarget'
+
+    # §2.6 and §5
+    AttendanceDirection:
+      $ref: './components/schemas/attendance.yaml#/AttendanceDirection'
+    AttendanceDayStatus:
+      $ref: './components/schemas/attendance.yaml#/AttendanceDayStatus'
+    SyncStatus:
+      $ref: './components/schemas/attendance.yaml#/SyncStatus'
+    AttendanceAmendmentKind:
+      $ref: './components/schemas/attendance.yaml#/AttendanceAmendmentKind'
+    AttendanceAmendmentStatus:
+      $ref: './components/schemas/attendance.yaml#/AttendanceAmendmentStatus'
+    AttendanceEventCreateRequest:
+      $ref: './components/schemas/attendance.yaml#/AttendanceEventCreateRequest'
+    AttendanceSyncEvent:
+      $ref: './components/schemas/attendance.yaml#/AttendanceSyncEvent'
+    AttendanceSyncRequest:
+      $ref: './components/schemas/attendance.yaml#/AttendanceSyncRequest'
+    AttendanceSyncResult:
+      $ref: './components/schemas/attendance.yaml#/AttendanceSyncResult'
+    AttendanceAlert:
+      $ref: './components/schemas/attendance.yaml#/AttendanceAlert'
+    AttendanceReceipt:
+      $ref: './components/schemas/attendance.yaml#/AttendanceReceipt'
+    AttendancePerson:
+      $ref: './components/schemas/attendance.yaml#/AttendancePerson'
+    AttendanceStaff:
+      $ref: './components/schemas/attendance.yaml#/AttendanceStaff'
+    AttendanceEntry:
+      $ref: './components/schemas/attendance.yaml#/AttendanceEntry'
+    AttendanceDay:
+      $ref: './components/schemas/attendance.yaml#/AttendanceDay'
+    AttendanceEventRecord:
+      $ref: './components/schemas/attendance.yaml#/AttendanceEventRecord'
+    AttendanceAmendment:
+      $ref: './components/schemas/attendance.yaml#/AttendanceAmendment'
+    AttendanceAmendmentItem:
+      $ref: './components/schemas/attendance.yaml#/AttendanceAmendmentItem'
+    AttendanceDayDetail:
+      $ref: './components/schemas/attendance.yaml#/AttendanceDayDetail'
+    AttendanceReviewItem:
+      $ref: './components/schemas/attendance.yaml#/AttendanceReviewItem'
+    AttendanceAmendmentCreateRequest:
+      $ref: './components/schemas/attendance.yaml#/AttendanceAmendmentCreateRequest'
+    AttendanceReviewRequest:
+      $ref: './components/schemas/attendance.yaml#/AttendanceReviewRequest'
+    AttendanceRejectRequest:
+      $ref: './components/schemas/attendance.yaml#/AttendanceRejectRequest'
+    PresentChild:
+      $ref: './components/schemas/attendance.yaml#/PresentChild'
+    ClassroomPresence:
+      $ref: './components/schemas/attendance.yaml#/ClassroomPresence'
+    BranchPresence:
+      $ref: './components/schemas/attendance.yaml#/BranchPresence'
+    AttendanceConflict:
+      $ref: './components/schemas/attendance.yaml#/AttendanceConflict'
+    SyncBranch:
+      $ref: './components/schemas/attendance.yaml#/SyncBranch'
+    SyncPickup:
+      $ref: './components/schemas/attendance.yaml#/SyncPickup'
+    SyncToday:
+      $ref: './components/schemas/attendance.yaml#/SyncToday'
+    SyncChild:
+      $ref: './components/schemas/attendance.yaml#/SyncChild'
+    SyncState:
+      $ref: './components/schemas/attendance.yaml#/SyncState'

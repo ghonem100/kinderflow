@@ -1,0 +1,893 @@
+# API Contract §2.6 and §5.
+
+AttendanceDirection:
+  type: string
+  enum: [CHECK_IN, CHECK_OUT]
+
+AttendanceDayStatus:
+  type: string
+  enum: [OPEN, CLOSED]
+
+SyncStatus:
+  type: string
+  enum: [APPLIED, DUPLICATE, PENDING_REVIEW, REJECTED]
+
+AttendanceAmendmentKind:
+  type: string
+  enum: [ADD, CORRECT, VOID, REVIEW]
+
+AttendanceAmendmentStatus:
+  type: string
+  enum: [PENDING, APPROVED, REJECTED]
+
+AttendanceEventCreateRequest:
+  type: object
+  required:
+    - client_event_id
+    - child_id
+    - direction
+    - device_recorded_at
+  properties:
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+      description: >-
+        Made on the device. The same event sent twice is one event.
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    direction:
+      $ref: '#/AttendanceDirection'
+    device_recorded_at:
+      type: string
+      format: date-time
+      description: >-
+        The device’s clock, right or wrong.
+    pickup_person_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: >-
+        Who collects the child. Required for a check-out that nothing blocked.
+    presented_person:
+      type: [string, 'null']
+      maxLength: 200
+      description: >-
+        The name of someone who is not on the child’s list.
+    blocked_at_gate:
+      type: boolean
+      description: >-
+        The gate already said no and the child stayed. Records the attempt; never checks the child out.
+    acknowledged_alert_ids:
+      type: array
+      maxItems: 50
+      items:
+        $ref: './common.yaml#/Uuid'
+      description: >-
+        The medical alerts that were read at the gate (BR-05).
+    note:
+      type: [string, 'null']
+      maxLength: 500
+    device_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+  additionalProperties: false
+
+AttendanceSyncEvent:
+  type: object
+  required:
+    - client_event_id
+    - child_id
+    - direction
+    - device_recorded_at
+  properties:
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+      description: >-
+        Made on the device. The same event sent twice is one event.
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    direction:
+      $ref: '#/AttendanceDirection'
+    device_recorded_at:
+      type: string
+      format: date-time
+      description: >-
+        The device’s clock, right or wrong.
+    pickup_person_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: >-
+        Who collects the child. Required for a check-out that nothing blocked.
+    presented_person:
+      type: [string, 'null']
+      maxLength: 200
+      description: >-
+        The name of someone who is not on the child’s list.
+    blocked_at_gate:
+      type: boolean
+      description: >-
+        The gate already said no and the child stayed. Records the attempt; never checks the child out.
+    acknowledged_alert_ids:
+      type: array
+      maxItems: 50
+      items:
+        $ref: './common.yaml#/Uuid'
+      description: >-
+        The medical alerts that were read at the gate (BR-05).
+    note:
+      type: [string, 'null']
+      maxLength: 500
+    recorded_by:
+      $ref: './common.yaml#/Uuid'
+      description: >-
+        Who recorded it, when a colleague sends it from a shared device. May name the sender.
+  additionalProperties: false
+
+AttendanceSyncRequest:
+  type: object
+  required:
+    - device_id
+    - device_time
+    - events
+  properties:
+    device_id:
+      $ref: './common.yaml#/Uuid'
+    device_time:
+      type: string
+      format: date-time
+      description: >-
+        The device’s clock when the batch was made. `X-Device-Time` counts first.
+    events:
+      type: array
+      minItems: 1
+      maxItems: 200
+      items:
+        $ref: '#/AttendanceSyncEvent'
+      description: >-
+        Each is checked on its own: a malformed one is REJECTED and does not hold up the rest.
+  additionalProperties: false
+
+AttendanceSyncResult:
+  type: object
+  description: >-
+    DUPLICATE with SYNC_DUPLICATE is an event that the server had already; without a code, two devices recorded the same thing within two minutes.
+  required:
+    - client_event_id
+    - result
+  properties:
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+    result:
+      $ref: '#/SyncStatus'
+    server_event_id:
+      $ref: './common.yaml#/Uuid'
+      description: >-
+        Not with REJECTED.
+    code:
+      type: string
+      description: >-
+        An error code (§4): why it waits, repeats or is refused.
+    first_result:
+      $ref: '#/SyncStatus'
+      description: >-
+        With SYNC_DUPLICATE: what became of the event when it first arrived.
+  additionalProperties: false
+
+AttendanceAlert:
+  type: object
+  description: >-
+    BR-05. An alert that is not acknowledged must be shown before the next child.
+  required:
+    - id
+    - category
+    - summary
+    - acknowledged
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    category:
+      $ref: './children.yaml#/MedicalRecordCategory'
+    summary:
+      type: string
+    acknowledged:
+      type: boolean
+  additionalProperties: false
+
+AttendanceReceipt:
+  type: object
+  required:
+    - id
+    - client_event_id
+    - attendance_day_id
+    - child
+    - direction
+    - occurred_at
+    - pickup_person
+    - is_late_pickup
+    - late_by_minutes
+    - alerts
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+    attendance_day_id:
+      $ref: './common.yaml#/Uuid'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    direction:
+      $ref: '#/AttendanceDirection'
+    occurred_at:
+      type: string
+      format: date-time
+      description: >-
+        By the server’s clock.
+    pickup_person:
+      oneOf:
+        - $ref: '#/AttendancePerson'
+        - type: 'null'
+    is_late_pickup:
+      type: boolean
+    late_by_minutes:
+      type: [integer, 'null']
+      description: >-
+        After closing time. Null within the grace.
+    alerts:
+      type: array
+      items:
+        $ref: '#/AttendanceAlert'
+      description: >-
+        Empty for a check-out.
+  additionalProperties: false
+
+AttendancePerson:
+  type: object
+  required:
+    - id
+    - full_name
+  properties:
+    id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: >-
+        Null when the person is not on the child’s list.
+    full_name:
+      type: string
+  additionalProperties: false
+
+AttendanceStaff:
+  type: object
+  required:
+    - id
+    - display_name
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    display_name:
+      type: string
+  additionalProperties: false
+
+AttendanceEntry:
+  type: object
+  description: >-
+    Something that counts: an event, or the correction in its place.
+  required:
+    - id
+    - direction
+    - occurred_at
+    - pickup_person
+    - late_by_minutes
+    - is_amended
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+      description: >-
+        What a correction names.
+    direction:
+      $ref: '#/AttendanceDirection'
+    occurred_at:
+      type: string
+      format: date-time
+    pickup_person:
+      oneOf:
+        - $ref: '#/AttendancePerson'
+        - type: 'null'
+    late_by_minutes:
+      type: [integer, 'null']
+    is_amended:
+      type: boolean
+      description: >-
+        A manager entered or corrected it.
+  additionalProperties: false
+
+AttendanceDay:
+  type: object
+  required:
+    - id
+    - child
+    - branch_id
+    - classroom_id
+    - date
+    - status
+    - needs_review
+    - state
+    - entries
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: >-
+        The child’s classroom on that day.
+    date:
+      type: string
+      format: date
+    status:
+      $ref: '#/AttendanceDayStatus'
+    needs_review:
+      type: boolean
+      description: >-
+        Closed without a check-out. The server never invents one.
+    state:
+      type: string
+      enum: [absent, present, left]
+      description: >-
+        By the last entry. absent: nothing counts.
+    entries:
+      type: array
+      items:
+        $ref: '#/AttendanceEntry'
+      description: >-
+        In order.
+  additionalProperties: false
+
+AttendanceEventRecord:
+  type: object
+  description: >-
+    An event as it arrived. Never changes.
+  required:
+    - id
+    - client_event_id
+    - direction
+    - occurred_at
+    - device_recorded_at
+    - device_id
+    - sync_status
+    - review_code
+    - duplicate_of
+    - pickup_person
+    - blocked_at_gate
+    - late_by_minutes
+    - note
+    - recorded_by
+    - submitted_by
+    - is_decided
+    - created_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+    direction:
+      $ref: '#/AttendanceDirection'
+    occurred_at:
+      type: string
+      format: date-time
+      description: >-
+        The device’s time, corrected.
+    device_recorded_at:
+      type: string
+      format: date-time
+    device_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    sync_status:
+      $ref: '#/SyncStatus'
+    review_code:
+      type: [string, 'null']
+      description: >-
+        Why it waited.
+    duplicate_of:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    pickup_person:
+      oneOf:
+        - $ref: '#/AttendancePerson'
+        - type: 'null'
+    blocked_at_gate:
+      type: boolean
+    late_by_minutes:
+      type: [integer, 'null']
+    note:
+      type: [string, 'null']
+    recorded_by:
+      $ref: '#/AttendanceStaff'
+    submitted_by:
+      oneOf:
+        - $ref: '#/AttendanceStaff'
+        - type: 'null'
+      description: >-
+        Who sent it, when that was someone else.
+    is_decided:
+      type: boolean
+      description: >-
+        False while it waits for a manager.
+    created_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+AttendanceAmendment:
+  type: object
+  required:
+    - id
+    - attendance_day_id
+    - kind
+    - entry_id
+    - direction
+    - occurred_at
+    - pickup_person
+    - reason
+    - status
+    - requested_by
+    - decided_by
+    - decided_at
+    - decision_note
+    - created_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    attendance_day_id:
+      $ref: './common.yaml#/Uuid'
+    kind:
+      $ref: '#/AttendanceAmendmentKind'
+    entry_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: >-
+        The entry or the waiting event it is about. Null for ADD.
+    direction:
+      oneOf:
+        - $ref: '#/AttendanceDirection'
+        - type: 'null'
+      description: >-
+        Null when nothing is put in the day.
+    occurred_at:
+      type: [string, 'null']
+      format: date-time
+    pickup_person:
+      oneOf:
+        - $ref: '#/AttendancePerson'
+        - type: 'null'
+    reason:
+      type: string
+    status:
+      $ref: '#/AttendanceAmendmentStatus'
+    requested_by:
+      $ref: '#/AttendanceStaff'
+    decided_by:
+      oneOf:
+        - $ref: '#/AttendanceStaff'
+        - type: 'null'
+    decided_at:
+      type: [string, 'null']
+      format: date-time
+    decision_note:
+      type: [string, 'null']
+    created_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+AttendanceAmendmentItem:
+  type: object
+  required:
+    - amendment
+    - day
+  properties:
+    amendment:
+      $ref: '#/AttendanceAmendment'
+    day:
+      $ref: '#/AttendanceDay'
+  additionalProperties: false
+
+AttendanceDayDetail:
+  type: object
+  required:
+    - day
+    - events
+    - amendments
+  properties:
+    day:
+      $ref: '#/AttendanceDay'
+    events:
+      type: array
+      items:
+        $ref: '#/AttendanceEventRecord'
+    amendments:
+      type: array
+      items:
+        $ref: '#/AttendanceAmendment'
+  additionalProperties: false
+
+AttendanceReviewItem:
+  type: object
+  required:
+    - event
+    - day
+  properties:
+    event:
+      $ref: '#/AttendanceEventRecord'
+    day:
+      $ref: '#/AttendanceDay'
+      description: >-
+        What the server has, without this event.
+  additionalProperties: false
+
+AttendanceAmendmentCreateRequest:
+  type: object
+  description: >-
+    ADD and CORRECT need `direction` and `occurred_at`; CORRECT and VOID need `entry_id`.
+  required:
+    - kind
+    - reason
+  properties:
+    kind:
+      type: string
+      enum: [ADD, CORRECT, VOID]
+    entry_id:
+      $ref: './common.yaml#/Uuid'
+      description: >-
+        The entry to correct or void.
+    direction:
+      $ref: '#/AttendanceDirection'
+    occurred_at:
+      type: string
+      format: date-time
+    pickup_person_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: >-
+        Any person of the child’s list, also a former one. For a check-out this or `presented_person`.
+    presented_person:
+      type: [string, 'null']
+      maxLength: 200
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+AttendanceReviewRequest:
+  type: object
+  required:
+    - decision
+    - reason
+  properties:
+    decision:
+      type: string
+      enum: [accept, amend, reject]
+      description: >-
+        accept: as recorded. amend: with the values given here. reject: it counts for nothing.
+    direction:
+      $ref: '#/AttendanceDirection'
+    occurred_at:
+      type: string
+      format: date-time
+    pickup_person_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: >-
+        Any person of the child’s list, also a former one. For a check-out this or `presented_person`.
+    presented_person:
+      type: [string, 'null']
+      maxLength: 200
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+AttendanceRejectRequest:
+  type: object
+  required:
+    - reason
+  properties:
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+PresentChild:
+  type: object
+  required:
+    - id
+    - name
+    - photo_thumb_url
+    - since
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    photo_thumb_url:
+      type: [string, 'null']
+    since:
+      type: string
+      format: date-time
+      description: >-
+        The last check-in.
+  additionalProperties: false
+
+ClassroomPresence:
+  type: object
+  required:
+    - classroom_id
+    - name
+    - children_enrolled
+    - children_present
+    - staff_assigned
+    - children_per_staff
+    - children
+  properties:
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: >-
+        Null for children without a classroom.
+    name:
+      oneOf:
+        - $ref: './common.yaml#/LocalizedText'
+        - type: 'null'
+    children_enrolled:
+      type: integer
+    children_present:
+      type: integer
+    staff_assigned:
+      type: integer
+    children_per_staff:
+      type: [number, 'null']
+      description: >-
+        Children present for each assigned member of staff. Null without staff.
+    children:
+      type: array
+      items:
+        $ref: '#/PresentChild'
+  additionalProperties: false
+
+BranchPresence:
+  type: object
+  required:
+    - branch_id
+    - generated_at
+    - children_present
+    - late_pickups_today
+    - classrooms
+  properties:
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    generated_at:
+      type: string
+      format: date-time
+    children_present:
+      type: integer
+    late_pickups_today:
+      type: integer
+    classrooms:
+      type: array
+      items:
+        $ref: '#/ClassroomPresence'
+  additionalProperties: false
+
+AttendanceConflict:
+  type: object
+  description: >-
+    With ATTENDANCE_SEQUENCE_CONFLICT: the entry in the way.
+  required:
+    - event_id
+    - direction
+    - occurred_at
+  properties:
+    event_id:
+      $ref: './common.yaml#/Uuid'
+    direction:
+      $ref: '#/AttendanceDirection'
+    occurred_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+SyncBranch:
+  type: object
+  required:
+    - id
+    - name
+    - timezone
+    - closing_time
+    - late_pickup_grace_minutes
+    - phone
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    timezone:
+      type: string
+    closing_time:
+      $ref: './tenancy.yaml#/TimeOfDay'
+    late_pickup_grace_minutes:
+      type: integer
+    phone:
+      type: [string, 'null']
+      description: >-
+        For the call button of the gate.
+  additionalProperties: false
+
+SyncPickup:
+  type: object
+  description: >-
+    Only an active person, up to and including `valid_until`, may collect the child.
+  required:
+    - id
+    - full_name
+    - relationship
+    - national_id_masked
+    - identity_descriptor
+    - photo_media_id
+    - photo_thumb_url
+    - status
+    - valid_until
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    full_name:
+      type: string
+    relationship:
+      type: string
+    national_id_masked:
+      type: [string, 'null']
+      description: >-
+        Null for teachers.
+    identity_descriptor:
+      type: [string, 'null']
+    photo_media_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    photo_thumb_url:
+      type: [string, 'null']
+    status:
+      type: string
+      enum: [pending_approval, active]
+    valid_until:
+      type: [string, 'null']
+      format: date
+  additionalProperties: false
+
+SyncToday:
+  type: object
+  description: >-
+    What waits for review is not counted.
+  required:
+    - state
+    - last_event
+  properties:
+    state:
+      type: string
+      enum: [absent, present, left]
+    last_event:
+      oneOf:
+        - $ref: '#/AttendanceConflict'
+        - type: 'null'
+  additionalProperties: false
+
+SyncChild:
+  type: object
+  required:
+    - id
+    - name
+    - classroom_id
+    - alerts
+    - photo_media_id
+    - photo_thumb_url
+    - today
+    - pickups
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    alerts:
+      type: array
+      items:
+        $ref: './children.yaml#/ChildAlert'
+    photo_media_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    photo_thumb_url:
+      type: [string, 'null']
+      description: >-
+        For five minutes.
+    today:
+      $ref: '#/SyncToday'
+    pickups:
+      type: array
+      items:
+        $ref: '#/SyncPickup'
+  additionalProperties: false
+
+SyncState:
+  type: object
+  required:
+    - sync_token
+    - full
+    - generated_at
+    - pickup_stale_after_minutes
+    - branch
+    - classrooms
+    - children
+    - removed_child_ids
+  properties:
+    sync_token:
+      type: string
+      description: >-
+        Opaque. Send it back as `since`.
+    full:
+      type: boolean
+      description: >-
+        True: replace what the device holds.
+    generated_at:
+      type: string
+      format: date-time
+      description: >-
+        The age of the pickup lists counts from here.
+    pickup_stale_after_minutes:
+      type: integer
+      description: >-
+        Warn when the pickup lists are older.
+    branch:
+      $ref: '#/SyncBranch'
+    classrooms:
+      type: array
+      items:
+        type: object
+        required: [id, name]
+        properties:
+          id:
+            $ref: './common.yaml#/Uuid'
+          name:
+            $ref: './common.yaml#/LocalizedText'
+        additionalProperties: false
+    children:
+      type: array
+      items:
+        $ref: '#/SyncChild'
+      description: >-
+        All of them, or those that changed.
+    removed_child_ids:
+      type: array
+      items:
+        $ref: './common.yaml#/Uuid'
+      description: >-
+        No longer in this scope. Forget them.
+  additionalProperties: false

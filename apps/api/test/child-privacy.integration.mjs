@@ -17,7 +17,7 @@ import { randomUUID } from 'node:crypto';
 
 import { OPERATIONS } from '@kf/contracts';
 
-import { ENDPOINT_PROBES } from './isolation/coverage.mjs';
+import { ENDPOINT_PROBES, NOT_SERVED } from './isolation/coverage.mjs';
 import { authHarness } from './support/auth-harness.mjs';
 import { keysOf, nurseryKit, ok } from './support/nursery.mjs';
 
@@ -148,6 +148,7 @@ test('the list of reads is complete', () => {
     ({ operationId, method }) =>
       method.toUpperCase() === 'GET' &&
       /^(child|guardian|pickup|media)/.test(operationId) &&
+      !NOT_SERVED.includes(operationId) &&
       !(operationId in READS),
   ).map(({ operationId }) => operationId);
   assert.deepEqual(missing, []);

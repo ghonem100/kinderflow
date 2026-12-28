@@ -86,6 +86,16 @@ IdempotencyKeyRequiredHeader:
     type: string
     format: uuid
 
+# §1. A retried batch repeats its body, so the time in the body may be old.
+DeviceTimeHeader:
+  name: X-Device-Time
+  in: header
+  required: false
+  description: The device’s clock when it sends the request.
+  schema:
+    type: string
+    format: date-time
+
 SessionIdParam:
   name: jti
   in: path
