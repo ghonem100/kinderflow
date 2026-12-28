@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 import { may } from '@/lib/permissions';
-import type { Role, Surface } from '@/lib/surfaces';
+import { rolesOn, type Role, type Surface } from '@/lib/surfaces';
 
 interface Viewer {
   readonly surface: Surface;
@@ -12,8 +12,8 @@ interface Viewer {
 const ViewerContext = createContext<Viewer | null>(null);
 
 /** Who is looking, for the parts of a page that depend on the role. */
-export const ViewerProvider = ({ children, ...viewer }: Viewer & { children: ReactNode }) => (
-  <ViewerContext value={viewer}>{children}</ViewerContext>
+export const ViewerProvider = ({ surface, roles, children }: Viewer & { children: ReactNode }) => (
+  <ViewerContext value={{ surface, roles: rolesOn(roles, surface) }}>{children}</ViewerContext>
 );
 
 export function useViewer() {

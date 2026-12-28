@@ -255,7 +255,9 @@ function PickupSheet({ childId, pickup, onClose }: PickupSheetProps) {
       <form {...form.handlers} noValidate className="flex flex-col gap-4">
         <Failure error={form.failure} />
         {is('PARENT') ? (
-          <p className="rounded-md bg-warning-100 p-3">{t('pickups.pendingWarning')}</p>
+          <p className="rounded-md bg-warning-100 p-3">
+            {t(pickup?.status === 'active' ? 'pickups.editWarning' : 'pickups.pendingWarning')}
+          </p>
         ) : null}
         <FileField
           name="/photo_media_id"

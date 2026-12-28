@@ -4,6 +4,7 @@ import {
   ROLE_ACCESS,
   accessFor,
   canOpen,
+  rolesOn,
   homeFor,
   hrefFor,
   surfacesOf,
@@ -74,6 +75,8 @@ test('a record has a page only in a section that has records', () => {
     ['OWNER', `/console/staff/${id}`, false],
     ['ACCOUNTANT', `/console/children/${id}`, false],
     ['PARENT', `/console/children/${id}`, false],
+    ['PARENT', `/parent/children/${id}`, true],
+    ['PARENT', '/parent/children', true],
   ] as const) {
     expect(canOpen([role], path), `${role} ${path}`).toBe(open);
   }
@@ -87,4 +90,10 @@ test('whoever may admit a child can open the form, in the navigation or not', ()
   expect(accessFor(['OWNER'], 'console')?.actions).toEqual(['admissions']);
   // A receptionist who is also the manager sees it once, in the navigation.
   expect(accessFor(['BRANCH_MANAGER', 'RECEPTIONIST'], 'console')?.actions).toEqual([]);
+});
+
+test('a manager who is also a parent is one or the other, by surface', () => {
+  const roles = ['BRANCH_MANAGER', 'PARENT'] as const;
+  expect(rolesOn(roles, 'parent')).toEqual(['PARENT']);
+  expect(rolesOn(roles, 'console')).toEqual(['BRANCH_MANAGER']);
 });

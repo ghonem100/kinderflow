@@ -9,7 +9,7 @@ import { Tabs } from '@/components/tabs';
 import { AlertChips } from './alerts';
 import { EditChild, WithdrawChild } from './child-forms';
 import { Consents } from './consents';
-import { useAge, useChild, usePlaces, type Child } from './data';
+import { useAge, useChild, usePlaceOf, type Child } from './data';
 import { Documents } from './documents';
 import { Guardians } from './guardians';
 import { Avatar, useMedia } from './media';
@@ -32,11 +32,12 @@ const hasLeft = ({ status }: Child) =>
 /** One child, with the parts of the record that the person's role may read (Design §05). */
 export function ChildProfile({ id }: { id: string }) {
   const t = useTranslations('children');
-  const { can } = useViewer();
+  const { can, surface } = useViewer();
   const child = useChild(id);
   const tabs = TABS.filter(([, code]) => can(code)).map(([tab]) => ({
     id: tab,
-    label: t(`tabs.${tab}`),
+    // The API shows a parent only themself among the guardians.
+    label: t(surface === 'parent' && tab === 'guardians' ? 'tabs.myDetails' : `tabs.${tab}`),
   }));
   return (
     <Loaded query={child}>
@@ -65,15 +66,13 @@ function Header({ child }: { child: Child }) {
   const t = useTranslations('children');
   const locale = useLocale();
   const age = useAge();
-  const { branchName, classroomName } = usePlaces();
+  const { branch, classroom } = usePlaceOf(child);
   const { can } = useViewer();
   const [open, setOpen] = useState<'edit' | 'withdraw' | null>(null);
   const photo = 'photo_media_id' in child ? child.photo_media_id : null;
   const { data: media } = useMedia(photo);
   const other = locale === 'ar' ? 'en' : 'ar';
-  const place = [branchName(child.branch_id), classroomName(child.classroom_id)].filter(
-    (name) => name && name !== '…',
-  );
+  const place = [branch, classroom].filter((name) => name && name !== '…');
   const editable = child.view === 'full' && !hasLeft(child) ? child : null;
 
   return (
@@ -136,7 +135,7 @@ function Profile({ child }: { child: Child }) {
   const t = useTranslations();
   const locale = useLocale();
   const { can } = useViewer();
-  const { branchName, classroomName } = usePlaces();
+  const { branch, classroom } = usePlaceOf(child);
   const date = (value: string | null) => (value ? formatDate(value, locale) : '—');
   return (
     <Facts
@@ -146,13 +145,10 @@ function Profile({ child }: { child: Child }) {
         ...('date_of_birth' in child
           ? ([[t('fields.dateOfBirth'), date(child.date_of_birth)]] as const)
           : []),
-        ...(can('branch:read')
-          ? ([[t('fields.branch'), <bdi key="b">{branchName(child.branch_id)}</bdi>]] as const)
+        ...(can('branch:read') || child.view === 'family'
+          ? ([[t('fields.branch'), <bdi key="b">{branch}</bdi>]] as const)
           : []),
-        [
-          t('fields.classroom'),
-          <bdi key="c">{classroomName(child.classroom_id) ?? t('fields.noClassroom')}</bdi>,
-        ],
+        [t('fields.classroom'), <bdi key="c">{classroom ?? t('fields.noClassroom')}</bdi>],
         ...('enrolled_on' in child
           ? ([[t('children.enrolledOn'), date(child.enrolled_on)]] as const)
           : []),
