@@ -102,11 +102,31 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
 export const isRole = (value: string | undefined): value is Role =>
   (ROLES as readonly string[]).includes(value ?? '');
 
+/** `ROLES` is ordered from the widest reach down, which settles where two roles land. */
+const byRank = (roles: readonly Role[]): Role[] => ROLES.filter((role) => roles.includes(role));
+
 const isSurface = (value: string | undefined): value is Surface =>
   (SURFACES as readonly string[]).includes(value ?? '');
 
-export const accessFor = (role: Role | null, surface: Surface): SurfaceAccess | null =>
-  (role && ROLE_ACCESS[role].find((entry) => entry.surface === surface)) ?? null;
+/** What these roles see on a surface. Someone with two roles gets both sets of pages. */
+export function accessFor(roles: readonly Role[], surface: Surface): SurfaceAccess | null {
+  const entries = byRank(roles).flatMap((role) =>
+    ROLE_ACCESS[role].filter((entry) => entry.surface === surface),
+  );
+  if (entries.length < 2) return entries[0] ?? null;
+  const primary = new Set(entries.flatMap((entry) => entry.primary));
+  const secondary = new Set(entries.flatMap((entry) => entry.secondary));
+  return access(
+    surface,
+    [...primary],
+    [...secondary].filter((section) => !primary.has(section)),
+  );
+}
+
+/** Every surface these roles may open, the one they land on first. */
+export const surfacesOf = (roles: readonly Role[]): Surface[] => [
+  ...new Set(byRank(roles).flatMap((role) => ROLE_ACCESS[role].map(({ surface }) => surface))),
+];
 
 /** The home section has no segment of its own: `/teacher`, not `/teacher/today`. */
 export function hrefFor(entry: SurfaceAccess, section: SectionId): string {
@@ -117,11 +137,9 @@ export function hrefFor(entry: SurfaceAccess, section: SectionId): string {
 export const pagesOf = (entry: SurfaceAccess): string[] =>
   [...entry.primary, ...entry.secondary].map((section) => hrefFor(entry, section));
 
-export function homeFor(role: Role): string {
-  return `/${ROLE_ACCESS[role][0]?.surface ?? ''}`;
-}
+export const homeFor = (roles: readonly Role[]): string => `/${surfacesOf(roles)[0] ?? ''}`;
 
-/** The section a path addresses, or null when this role has no such page. */
+/** The section a path addresses, or null when there is no such page for this person. */
 export function resolveSection(
   entry: SurfaceAccess,
   segments: readonly string[],
@@ -137,9 +155,9 @@ export function resolveSection(
  * `true` — render it. `false` — answer 404, exactly as for a URL that does not
  * exist. `null` — not a surface path, so this check has no opinion.
  */
-export function canOpen(role: Role | null, pathname: string): boolean | null {
+export function canOpen(roles: readonly Role[], pathname: string): boolean | null {
   const [surface, ...segments] = pathname.split('/').filter(Boolean);
   if (!isSurface(surface)) return null;
-  const entry = accessFor(role, surface);
+  const entry = accessFor(roles, surface);
   return entry !== null && resolveSection(entry, segments) !== null;
 }

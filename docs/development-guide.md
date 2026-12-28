@@ -31,7 +31,7 @@ If a port is taken, `dev-setup.sh` names the variable to change in `.env`. Updat
 | Command | What it does |
 | --- | --- |
 | `pnpm --filter @kf/api dev` | API with recompile and restart on change |
-| `pnpm --filter @kf/web dev` | Web app on port 3001. Before sign-in exists, pick a role at `/stub-login?role=TEACHER` ([web README](../apps/web/README.md)) |
+| `pnpm --filter @kf/web dev` | Web app on port 3001. Without an API, pick a role at `/stub-login?role=TEACHER` ([web README](../apps/web/README.md)) |
 | `pnpm --filter @kf/api start:worker` | Queue worker, after `pnpm build`. Export the variables first: `set -a; . ./.env; set +a` |
 | `pnpm verify` | Build, types, unit tests, lint-rule tests, migration and boundary gates |
 | `pnpm exec eslint .` | Lint. CI runs it separately from `verify` |

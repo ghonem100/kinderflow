@@ -53,9 +53,13 @@ test('an unauthorized route is indistinguishable from a missing one', async ({ p
   for (const entry of seen) expect(entry).toEqual(seen[0]);
 });
 
-test('signed out, every surface is a 404', async ({ request }) => {
-  for (const [, surface] of HOMES) {
-    expect((await request.get(`/${surface}`)).status()).toBe(404);
+test('signed out, every surface path leads to sign-in, whether it exists or not', async ({
+  request,
+}) => {
+  for (const path of [...HOMES.map(([, surface]) => `/${surface}`), '/console/nope']) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(307);
+    expect(response.headers().location).toContain(`/login?next=${encodeURIComponent(path)}`);
   }
 });
 

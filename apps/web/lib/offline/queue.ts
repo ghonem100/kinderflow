@@ -29,6 +29,8 @@ export interface QueuedEvent {
   readonly seq: number;
   readonly clientEventId: string;
   readonly deviceRecordedAt: string;
+  /** Who recorded it. A shared tablet holds events of more than one person. */
+  readonly userId: string | null;
   readonly endpoint: SyncEndpoint;
   readonly payload: Readonly<Record<string, unknown>>;
   /** `review` and `rejected` are answered, and kept so that staff see them. */
@@ -85,12 +87,15 @@ export interface WriteQueueOptions {
   /** Names the database, so each surface has its own queue. */
   readonly name: string;
   readonly send: SendBatch;
+  /** The signed-in user. Only their events are sent: the API records the sender as the author. */
+  readonly currentUser: () => string | null;
 }
 
+/** Counts everyone's events, so that work left by a colleague stays visible. */
 export const pendingCount = ({ events }: QueueState): number =>
   events.filter(({ status }) => status === 'queued').length;
 
-export function createWriteQueue({ name, send }: WriteQueueOptions): WriteQueue {
+export function createWriteQueue({ name, send, currentUser }: WriteQueueOptions): WriteQueue {
   const id = `kf-write-queue-${name}`;
   const store = createStore<QueueState>(() => ({ events: [], sync: 'idle' }));
 
@@ -122,6 +127,7 @@ export function createWriteQueue({ name, send }: WriteQueueOptions): WriteQueue 
     const event: Omit<QueuedEvent, 'seq'> = {
       clientEventId: uuidv7(),
       deviceRecordedAt: new Date().toISOString(),
+      userId: currentUser(),
       endpoint,
       payload,
       status: 'queued',
@@ -139,8 +145,11 @@ export function createWriteQueue({ name, send }: WriteQueueOptions): WriteQueue 
 
   /** The batch to send next: an unanswered one unchanged, else a new one. */
   async function claim(): Promise<SyncRequest | null> {
+    const user = currentUser();
     const tx = await write();
-    const queued = (await tx.store.getAll()).filter(({ status }) => status === 'queued');
+    const queued = (await tx.store.getAll()).filter(
+      ({ status, userId }) => status === 'queued' && userId === user,
+    );
     const head = queued.find(({ batch }) => batch) ?? queued[0];
     if (!head) return null;
 

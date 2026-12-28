@@ -16,9 +16,11 @@ export default async function TeacherLayout({ children }: { children: ReactNode 
   return (
     <WriteQueueProvider surface="teacher">
       <ServiceWorkerSetup pages={pagesOf(access)} />
-      <AppShell access={access} raised="log" status={<OnlineStatus />} banner={<OfflineBanner />}>
-        <DataProvider surface="teacher">{children}</DataProvider>
-      </AppShell>
+      <DataProvider surface="teacher">
+        <AppShell access={access} raised="log" status={<OnlineStatus />} banner={<OfflineBanner />}>
+          {children}
+        </AppShell>
+      </DataProvider>
     </WriteQueueProvider>
   );
 }

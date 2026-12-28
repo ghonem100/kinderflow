@@ -37,6 +37,7 @@ export const ar = {
     console: 'لوحة الإدارة',
     teacher: 'تطبيق المعلمة',
     parent: 'تطبيق ولي الأمر',
+    gate: 'وضع البوابة',
     platform: 'إدارة المنصة',
   },
   shell: {
@@ -57,8 +58,22 @@ export const ar = {
     empty: 'لا توجد بيانات لعرضها بعد.',
     switchLanguage: 'English',
   },
-  home: {
-    body: 'منصة إدارة الحضانات. تسجيل الدخول غير متاح بعد.',
+  auth: {
+    title: 'تسجيل الدخول',
+    email: 'البريد الإلكتروني',
+    password: 'كلمة المرور',
+    showPassword: 'إظهار كلمة المرور',
+    submit: 'دخول',
+    emailInvalid: 'اكتب بريدًا إلكترونيًا صحيحًا.',
+    passwordMissing: 'اكتب كلمة المرور.',
+    noAccess: 'هذا الحساب ليس له دور مفعّل بعد. تواصل مع إدارة الحضانة.',
+    expiredTitle: 'انتهت الجلسة',
+    expiredBody: 'سجّل الدخول لتكمل من حيث توقفت. ما كتبته في هذه الصفحة ما زال موجودًا.',
+    otherAccount: 'الدخول بحساب آخر',
+    otherAccountWarning: 'ستفقد ما لم تحفظه في هذه الصفحة.',
+    signOut: 'تسجيل الخروج',
+    signOutFailed: 'لم يتم تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.',
+    goTo: 'الانتقال إلى {surface}',
   },
   notFound: {
     title: 'الصفحة غير موجودة',

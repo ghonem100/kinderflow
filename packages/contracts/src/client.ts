@@ -168,8 +168,9 @@ export function createClient(options: ClientOptions) {
       return { ok: false, status: null, problem: null, cause };
     }
 
-    if (response.status === 204) {
-      return { ok: true, status: 204, data: undefined as ResponseBodyOf<P, M> };
+    // 202 and 204 are the contract's answers without a body.
+    if (response.status === 204 || response.status === 202) {
+      return { ok: true, status: response.status, data: undefined as ResponseBodyOf<P, M> };
     }
 
     let payload: unknown;

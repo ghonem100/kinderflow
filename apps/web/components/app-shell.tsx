@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { SectionId, SurfaceAccess } from '@/lib/surfaces';
+import { AccountMenu } from './auth/account-menu';
 import { BottomNav } from './bottom-nav';
 import { LocaleSwitch } from './locale-switch';
 import { MAIN_ID, SkipLink } from './skip-link';
@@ -29,6 +30,7 @@ export function AppShell({ access, raised, status, banner, children }: AppShellP
           <div className="flex items-center gap-2">
             {status}
             <LocaleSwitch />
+            <AccountMenu surface={access.surface} />
           </div>
         </div>
         {banner}

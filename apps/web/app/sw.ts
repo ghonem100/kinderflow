@@ -41,7 +41,8 @@ new Serwist({
             // A page this user may no longer open must not come back offline.
             cacheWillUpdate: async ({ request, response }) => {
               if (response.status === 200) return response;
-              if (response.status === 404) {
+              // `opaqueredirect`: signed out, so the page now leads to sign-in.
+              if (response.status === 404 || response.type === 'opaqueredirect') {
                 await (await caches.open(PAGE_CACHE)).delete(request, { ignoreVary: true });
               }
               return null;
