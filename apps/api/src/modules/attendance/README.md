@@ -17,3 +17,6 @@ before the beta.
   `PickupAlarm` and the unit of work must commit, so return the error and throw it outside.
 - **The server's clock** says when. A day is a calendar day at the branch; a child collected
   before 03:00 leaves the day on which they came.
+- **A day closes** in the worker (`DayClose`), at 03:00 at the branch. Who is still checked in
+  is flagged; a check-out is never invented.
+- **Who is here now** is `PresenceService`, read fresh each time. Nothing caches it.

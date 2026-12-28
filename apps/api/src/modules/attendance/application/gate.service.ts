@@ -6,7 +6,7 @@ import type { Access } from '../../../shared-kernel/auth/access.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { ChildAccess, type ChildRow } from '../../children/index.ts';
-import type { EntryRow } from './entries.ts';
+import { inTheWay } from './entries.ts';
 import { PickupAlarm } from './pickup-alarm.ts';
 import { AttendanceRecorder, type Capture, type Judged } from './recorder.ts';
 
@@ -88,15 +88,6 @@ export class GateService {
     return { child, event, personName: person ? person.fullName : null };
   }
 }
-
-const inTheWay = (entry: EntryRow | null | undefined) =>
-  entry
-    ? {
-        event_id: entry.id,
-        direction: entry.direction,
-        occurred_at: entry.occurredAt.toISOString(),
-      }
-    : undefined;
 
 function refusal({ verdict }: Judged): AppError {
   if (verdict.kind === 'wait')

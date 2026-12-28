@@ -44,3 +44,13 @@ export class AttendanceEntries {
     return (dayId) => byDay.get(dayId) ?? [];
   }
 }
+
+/** For `conflict` of a problem answer. */
+export const inTheWay = (entry: EntryRow | null | undefined) =>
+  entry
+    ? {
+        event_id: entry.id,
+        direction: entry.direction,
+        occurred_at: entry.occurredAt.toISOString(),
+      }
+    : undefined;

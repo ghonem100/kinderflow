@@ -440,7 +440,7 @@ classroomRoster:
     operationId: classroomRosterGet
     summary: Children and assigned staff
     description: >-
-      `children` is empty until Sprint 2 and `ratio` is null until Sprint 3.
+      `ratio` counts the children who are here now, and the staff assigned to the classroom.
     x-permission-code: classroom:read
     x-rate-limit-tier: RL-B
     x-audit-events: []

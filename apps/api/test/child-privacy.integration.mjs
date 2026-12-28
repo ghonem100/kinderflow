@@ -65,6 +65,7 @@ const READS = {
   childMedicalRecordList: ({ child }) => `/children/${child}/medical-records`,
   childConsentsGet: ({ child }) => `/children/${child}/consents`,
   childDocumentList: ({ child }) => `/children/${child}/documents`,
+  childAttendanceDayList: ({ child }) => `/children/${child}/attendance-days`,
   mediaGet: ({ document }) => `/media/${document}`,
   classroomRosterGet: ({ room }) => `/classrooms/${room}/roster`,
 };

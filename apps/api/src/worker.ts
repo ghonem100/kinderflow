@@ -19,6 +19,7 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 
+import { AttendanceWorkerModule } from './modules/attendance/index.ts';
 import { ChildrenWorkerModule } from './modules/children/index.ts';
 import { MediaWorkerModule } from './modules/media/index.ts';
 import { AuditModule } from './shared-kernel/audit/audit.module.ts';
@@ -58,6 +59,7 @@ try {
     MailWorkerModule,
     OutboxWorkerModule,
     MailModule,
+    AttendanceWorkerModule,
     ChildrenWorkerModule,
     MediaWorkerModule,
   ],

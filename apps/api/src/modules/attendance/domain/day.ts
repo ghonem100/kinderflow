@@ -34,6 +34,11 @@ export function clashOf<E extends Entry>(
   return after?.direction === direction ? { with: after } : null;
 }
 
+/** The first entry that is out of turn. */
+export const firstBreak = <E extends Entry>(entries: readonly E[]): E | null =>
+  entries.find((entry, i) => entry.direction === (entries[i - 1]?.direction ?? 'CHECK_OUT')) ??
+  null;
+
 /** Two devices that record the same thing at about the same time. */
 export const DUPLICATE_WINDOW_MS = 2 * 60_000;
 
@@ -87,8 +92,7 @@ export function lateBy(
   day: Date,
   at: Date,
 ): number | null {
-  const daysLater = Math.round((todayIn(timezone, at).getTime() - day.getTime()) / DAY_MS);
-  const late = daysLater * 1440 + minutesIn(timezone, at) - closesAt;
+  const late = daysSince(day, timezone, at) * 1440 + minutesIn(timezone, at) - closesAt;
   return late > graceMinutes ? late : null;
 }
 
@@ -96,3 +100,14 @@ export function lateBy(
 export const DAY_ENDS_AT = 3 * 60;
 export const isSmallHours = (timezone: string, at: Date): boolean =>
   minutesIn(timezone, at) < DAY_ENDS_AT;
+
+const daysSince = (day: Date, timezone: string, at: Date): number =>
+  Math.round((todayIn(timezone, at).getTime() - day.getTime()) / DAY_MS);
+
+/** Whether something at this moment belongs to `day`. */
+export function isWithin(day: Date, timezone: string, at: Date): boolean {
+  const days = daysSince(day, timezone, at);
+  return days === 0 || (days === 1 && isSmallHours(timezone, at));
+}
+export const isOver = (day: Date, timezone: string, now: Date): boolean =>
+  daysSince(day, timezone, now) > 0 && !isWithin(day, timezone, now);

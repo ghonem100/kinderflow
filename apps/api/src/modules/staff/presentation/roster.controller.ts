@@ -13,8 +13,7 @@ export class RosterController {
   constructor(private readonly rosters: RosterService) {}
 
   /**
-   * Today's ratio arrives with Sprint 3. An accountant may open a classroom but not a
-   * child's alerts, so for them the list of children is empty.
+   * An accountant may open a classroom but not a child's alerts, so for them the list of children is empty.
    */
   @Get(':id/roster')
   @ApiContract(fromContract(OPERATIONS, 'classroomRosterGet', { scope: 'classroom' }))
@@ -22,7 +21,7 @@ export class RosterController {
     @Req() req: Request,
     @Param('id', IdParamPipe) id: string,
   ): Promise<{ data: components['schemas']['ClassroomRoster'] }> {
-    const { classroom, staff, children } = await this.rosters.of(
+    const { classroom, staff, children, present } = await this.rosters.of(
       tenantOf(req),
       accessOf(req),
       id,
@@ -38,7 +37,7 @@ export class RosterController {
           role: 'TEACHER',
         })),
         children: children.map(rosterChildView),
-        ratio: null,
+        ratio: { children_present: present, staff_assigned: staff.length },
       },
     };
   }
