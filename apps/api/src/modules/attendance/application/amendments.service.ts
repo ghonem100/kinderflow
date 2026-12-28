@@ -151,7 +151,7 @@ export class AmendmentsService {
         throw new AppError('STATE_TRANSITION_INVALID', {
           detail: 'The entry was corrected in the meantime.',
         });
-      requireOrder(entries, target, row);
+      requireOrder(entries, target, row, id);
     });
   }
 
@@ -301,12 +301,18 @@ export function requireOrder(
   entries: readonly EntryRow[],
   target: EntryRow | undefined,
   { direction, occurredAt }: { direction: AttendanceDirection | null; occurredAt: Date | null },
+  /** Breaks a tie as the database does. A row that is not there yet comes last. */
+  id = 'z',
 ): void {
   const rest: { direction: AttendanceDirection; occurredAt: Date; row: EntryRow | null }[] = entries
     .filter((entry) => entry !== target)
     .map((row) => ({ direction: row.direction, occurredAt: row.occurredAt, row }));
   if (direction && occurredAt) rest.push({ direction, occurredAt, row: null });
-  rest.sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
+  rest.sort(
+    (a, b) =>
+      a.occurredAt.getTime() - b.occurredAt.getTime() ||
+      ((a.row?.id ?? id) < (b.row?.id ?? id) ? -1 : 1),
+  );
   const broken = firstBreak(rest);
   if (!broken) return;
   // The new entry itself may be the one out of turn; then the one before it is in the way.

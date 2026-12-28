@@ -8,7 +8,27 @@ export const noonZone = () => {
   return ahead === 0 ? 'Etc/GMT' : `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}`;
 };
 
+const DEVICE = '0195a5d0-0000-7000-8000-000000000001';
+const HOUR = 3_600_000;
+export const ago = (hours) => new Date(Date.now() - hours * HOUR).toISOString();
+
 export function attendanceKit(kf) {
+  /** An event as a device keeps it while offline. */
+  const offline = (child, direction, hours, more = {}) => ({
+    client_event_id: randomUUID(),
+    child_id: child.id,
+    direction,
+    device_recorded_at: ago(hours),
+    ...more,
+  });
+  const sync = (client, events, { deviceTime, header, key = randomUUID() } = {}) =>
+    client.post(
+      '/attendance-events/sync',
+      { device_id: DEVICE, device_time: deviceTime ?? new Date().toISOString(), events },
+      undefined,
+      { 'idempotency-key': key, ...(header && { 'x-device-time': header }) },
+    );
+
   /** One event, sent while online. `client` is somebody of `nurseryKit`. */
   const gate = (client, child, direction, more = {}, key = randomUUID()) =>
     client.post(
@@ -46,5 +66,5 @@ export function attendanceKit(kf) {
   };
   const eventRows = (child) =>
     kf.sql('SELECT * FROM attendance_events WHERE child_id = $1 ORDER BY id', [child.id]);
-  return { gate, pickupOf, eventRows };
+  return { gate, offline, sync, pickupOf, eventRows };
 }

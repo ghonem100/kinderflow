@@ -46,6 +46,7 @@ export class GateService {
       const judged = await this.recorder.judge(child, capture, now, {
         offline: false,
         clockIsOff: false,
+        mayRecord: true,
       });
       if (judged.verdict.kind !== 'apply') {
         // Returned and not thrown, because the attempt has to stay on record.

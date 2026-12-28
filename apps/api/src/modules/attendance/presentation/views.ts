@@ -7,6 +7,10 @@ import type { AmendmentRead, DayDetail, DayRead, EventRead } from '../applicatio
 import type { EntryRow } from '../application/entries.ts';
 import { stateOf } from '../domain/day.ts';
 import type { Presence } from '../application/presence.service.ts';
+import type { SyncOutcome } from '../application/sync.service.ts';
+import type { SyncState } from '../application/sync-state.service.ts';
+import { inTheWay } from '../application/entries.ts';
+import { fromTimeColumn } from '../../../shared-kernel/time/calendar.ts';
 import type { Receipt } from '../application/gate.service.ts';
 
 type Schemas = components['schemas'];
@@ -142,4 +146,49 @@ export const presenceView = (presence: Presence): Schemas['BranchPresence'] => (
       since: since.toISOString(),
     })),
   })),
+});
+
+export const outcomeView = (outcome: SyncOutcome): Schemas['AttendanceSyncResult'] => ({
+  client_event_id: outcome.clientEventId,
+  result: outcome.result,
+  ...(outcome.eventId !== undefined && { server_event_id: outcome.eventId }),
+  ...(outcome.code !== undefined && { code: outcome.code }),
+  ...(outcome.firstResult !== undefined && { first_result: outcome.firstResult }),
+});
+
+export const syncStateView = (state: SyncState): Schemas['SyncState'] => ({
+  sync_token: state.token,
+  full: state.isFull,
+  generated_at: state.at.toISOString(),
+  pickup_stale_after_minutes: state.staleAfterMinutes,
+  branch: {
+    id: state.branch.id,
+    name: nameOf(state.branch),
+    timezone: state.branch.timezone,
+    closing_time: fromTimeColumn(state.branch.closingTime),
+    late_pickup_grace_minutes: state.branch.latePickupGraceMinutes,
+    phone: state.branch.phone,
+  },
+  classrooms: state.classrooms.map((room) => ({ id: room.id, name: nameOf(room) })),
+  children: state.children.map(({ child, pickups, today }) => ({
+    id: child.id,
+    name: nameOf(child),
+    classroom_id: child.classroomId,
+    alerts: child.medicalRecords.map(({ id, category, summary }) => ({ id, category, summary })),
+    photo_media_id: child.photoMediaId,
+    photo_thumb_url: child.photoThumbUrl,
+    today: { state: today.state, last_event: inTheWay(today.last) ?? null },
+    pickups: pickups.map((row) => ({
+      id: row.id,
+      full_name: row.fullName,
+      relationship: row.relationship,
+      national_id_masked: row.nationalIdMasked,
+      identity_descriptor: row.identityDescriptor,
+      photo_media_id: row.photoMediaId,
+      photo_thumb_url: row.photoThumbUrl,
+      status: row.status,
+      valid_until: row.validUntil && isoDay(row.validUntil),
+    })),
+  })),
+  removed_child_ids: [...state.gone],
 });

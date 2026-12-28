@@ -11,12 +11,16 @@ import { GateService } from './application/gate.service.ts';
 import { PickupAlarm } from './application/pickup-alarm.ts';
 import { PresenceService } from './application/presence.service.ts';
 import { AttendanceRecorder } from './application/recorder.ts';
+import { ReviewsService } from './application/reviews.service.ts';
+import { SyncStateService } from './application/sync-state.service.ts';
+import { SyncService } from './application/sync.service.ts';
 import { AttendanceDaysController } from './presentation/attendance-days.controller.ts';
 import { AttendanceEventsController } from './presentation/attendance-events.controller.ts';
+import { AttendanceSyncController } from './presentation/attendance-sync.controller.ts';
 
 @Module({
   imports: [ChildrenModule, IamModule],
-  controllers: [AttendanceEventsController, AttendanceDaysController],
+  controllers: [AttendanceEventsController, AttendanceSyncController, AttendanceDaysController],
   providers: [
     AmendmentsService,
     AttendanceEntries,
@@ -26,6 +30,9 @@ import { AttendanceEventsController } from './presentation/attendance-events.con
     GateService,
     PickupAlarm,
     PresenceService,
+    ReviewsService,
+    SyncService,
+    SyncStateService,
   ],
   exports: [PresenceService],
 })

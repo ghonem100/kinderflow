@@ -15,7 +15,7 @@
     "test:integration": "node --test --test-concurrency=1 \"test/**/*.integration.mjs\"",
     "migrate": "prisma migrate deploy",
     "seed": "node prisma/seed.mjs",
-    "test:auth": "node --test --test-concurrency=1 test/sessions.integration.mjs test/login.integration.mjs test/password-reset.integration.mjs test/guards.integration.mjs test/tenancy.integration.mjs test/users.integration.mjs test/platform.integration.mjs test/audit-log.integration.mjs test/outbox.integration.mjs test/children.integration.mjs test/pickups.integration.mjs test/media.integration.mjs test/child-privacy.integration.mjs test/rbac-matrix.integration.mjs test/gate.integration.mjs test/attendance-days.integration.mjs",
+    "test:auth": "node --test --test-concurrency=1 test/sessions.integration.mjs test/login.integration.mjs test/password-reset.integration.mjs test/guards.integration.mjs test/tenancy.integration.mjs test/users.integration.mjs test/platform.integration.mjs test/audit-log.integration.mjs test/outbox.integration.mjs test/children.integration.mjs test/pickups.integration.mjs test/media.integration.mjs test/child-privacy.integration.mjs test/rbac-matrix.integration.mjs test/gate.integration.mjs test/attendance-days.integration.mjs test/sync.integration.mjs",
     "test:audit": "node --test --test-concurrency=1 test/audit.integration.mjs",
     "test:schema": "node --test --test-concurrency=1 test/migration-seed.integration.mjs test/tenancy-core.integration.mjs test/identity-schema.integration.mjs test/child-schema.integration.mjs test/attendance-schema.integration.mjs",
     "test:queue": "node --test --test-concurrency=1 test/queue.integration.mjs",

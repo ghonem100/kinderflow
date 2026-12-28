@@ -122,6 +122,10 @@ export const configSchema = z.object({
   /** Days a parent still sees a child after withdrawal. RBAC §2.3 says none. */
   KF_PARENT_WITHDRAWN_DAYS: z.coerce.number().int().min(0).max(3_650).default(0),
 
+  // --- Attendance (KF-S3-SYNC-006) -------------------------------------------
+  /** Minutes after which an offline gate warns that its pickup lists are old. */
+  KF_PICKUP_STALE_MINUTES: z.coerce.number().int().min(1).max(1_440).default(120),
+
   // --- Files (KF-S2-MEDIA-005) -----------------------------------------------
   /** Days until the storage of a deleted file is freed. Until then it can be restored. */
   KF_MEDIA_PURGE_AFTER_DAYS: z.coerce.number().int().min(0).max(3_650).default(30),
@@ -224,6 +228,7 @@ export interface AppConfig {
   /** Undefined only in development and test, where a fixed key is used. */
   readonly fieldKeys: readonly { readonly id: string; readonly key: string }[] | undefined;
   readonly children: { readonly parentWithdrawnDays: number };
+  readonly attendance: { readonly pickupStaleMinutes: number };
   readonly media: { readonly purgeAfterDays: number };
   readonly queue: {
     readonly prefix: string;
@@ -308,6 +313,7 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     }),
     fieldKeys: e.KF_FIELD_KEYS,
     children: Object.freeze({ parentWithdrawnDays: e.KF_PARENT_WITHDRAWN_DAYS }),
+    attendance: Object.freeze({ pickupStaleMinutes: e.KF_PICKUP_STALE_MINUTES }),
     media: Object.freeze({ purgeAfterDays: e.KF_MEDIA_PURGE_AFTER_DAYS }),
     queue: Object.freeze({
       prefix: e.KF_QUEUE_PREFIX,

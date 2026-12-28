@@ -10,20 +10,35 @@ import {
 } from '@kf/contracts';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsIn,
   IsOptional,
   IsString,
   IsUUID,
+  isUUID,
   Length,
   MaxLength,
+  ValidateBy,
 } from 'class-validator';
 
 import { PageQueryDto } from '../../../shared-kernel/http/pagination.ts';
 import { IfPresent, IsDay, IsInstant } from '../../../shared-kernel/http/validators.ts';
 
 const AMENDMENT_KIND = ['ADD', 'CORRECT', 'VOID'] as const;
+const DECISION = ['accept', 'amend', 'reject'] as const;
+
+const isEvent = (it: unknown): boolean =>
+  typeof it === 'object' && it !== null && 'client_event_id' in it && isUUID(it.client_event_id);
+const IsEventList = (): PropertyDecorator =>
+  ValidateBy({
+    name: 'eventList',
+    validator: {
+      validate: (value) => Array.isArray(value) && value.every(isEvent),
+      defaultMessage: () => 'each event needs a client_event_id',
+    },
+  });
 
 export class AttendanceEventCreateDto {
   @IsUUID()
@@ -90,6 +105,13 @@ class ValuesDto {
   readonly reason!: string;
 }
 
+export const valuesOf = (body: ValuesDto) => ({
+  direction: body.direction,
+  occurredAt: body.occurred_at === undefined ? undefined : new Date(body.occurred_at),
+  pickupPersonId: body.pickup_person_id,
+  presentedPerson: body.presented_person,
+});
+
 export class AttendanceAmendmentCreateDto extends ValuesDto {
   @IsIn(AMENDMENT_KIND)
   readonly kind!: (typeof AMENDMENT_KIND)[number];
@@ -97,6 +119,43 @@ export class AttendanceAmendmentCreateDto extends ValuesDto {
   @IfPresent()
   @IsUUID()
   readonly entry_id?: string;
+}
+
+export class AttendanceSyncDto {
+  @IsUUID()
+  readonly device_id!: string;
+
+  @IsInstant()
+  readonly device_time!: string;
+
+  /** The rest of each is checked on its own, so that one does not hold up the others. */
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @IsEventList()
+  readonly events!: { readonly client_event_id: string }[];
+}
+
+export class SyncStateQueryDto {
+  @IfPresent()
+  @IsUUID()
+  readonly branch_id?: string;
+
+  @IfPresent()
+  @IsString()
+  @MaxLength(1000)
+  readonly since?: string;
+}
+
+export class AttendanceReviewDto extends ValuesDto {
+  @IsIn(DECISION)
+  readonly decision!: (typeof DECISION)[number];
+}
+
+export class ReviewListQueryDto extends PageQueryDto {
+  @IfPresent()
+  @IsUUID()
+  readonly 'filter[branch_id]'?: string;
 }
 
 export class AttendanceRejectDto {

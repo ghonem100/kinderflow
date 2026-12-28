@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 import { DayClose } from '../dist/modules/attendance/application/day-close.js';
 import { AttendanceWorkerModule } from '../dist/modules/attendance/index.js';
-import { attendanceKit, noonZone } from './support/attendance.mjs';
+import { ago, attendanceKit, noonZone } from './support/attendance.mjs';
 import { authHarness } from './support/auth-harness.mjs';
 import { nurseryKit, ok, refused } from './support/nursery.mjs';
 
@@ -27,7 +27,6 @@ async function nursery(options) {
   await kf.sql('UPDATE branches SET timezone = $2 WHERE id = $1', [place.branch, noonZone()]);
   return place;
 }
-const ago = (hours) => new Date(Date.now() - hours * HOUR).toISOString();
 const closeTomorrow = () => kf.app.get(DayClose).closeDue(new Date(Date.now() + 24 * HOUR));
 const amend = (client, dayId, body) =>
   client.post(`/attendance-days/${dayId}/amendments`, { reason: 'As the camera shows', ...body });

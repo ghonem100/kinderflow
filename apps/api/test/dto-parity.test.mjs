@@ -28,6 +28,8 @@ import {
   attendanceAmendmentCreateRequestSchema,
   attendanceEventCreateRequestSchema,
   attendanceRejectRequestSchema,
+  attendanceReviewRequestSchema,
+  attendanceSyncRequestSchema,
   pickupCreateRequestSchema,
   pickupUpdateRequestSchema,
   organizationUpdateRequestSchema,
@@ -44,6 +46,8 @@ import {
   AttendanceAmendmentCreateDto,
   AttendanceEventCreateDto,
   AttendanceRejectDto,
+  AttendanceReviewDto,
+  AttendanceSyncDto,
 } from '../dist/modules/attendance/presentation/attendance.dto.js';
 import {
   ChildCreateDto,
@@ -543,6 +547,28 @@ CASES.push(
       ...AMENDED,
       kind: { valid: ['CORRECT', 'VOID'], invalid: ['REVIEW', '', null] },
       entry_id: ID,
+    },
+    optional: [],
+  },
+  {
+    dto: AttendanceReviewDto,
+    schema: attendanceReviewRequestSchema,
+    body: { decision: 'accept', reason: 'x' },
+    fields: { ...AMENDED, decision: { valid: ['amend', 'reject'], invalid: ['ok', '', null] } },
+    optional: [],
+  },
+  {
+    dto: AttendanceSyncDto,
+    schema: attendanceSyncRequestSchema,
+    body: { device_id: BRANCH_ID, device_time: INSTANT.valid[0], events: [ATTENDANCE_EVENT] },
+    fields: {
+      device_id: ID,
+      device_time: INSTANT,
+      events: {
+        // What else is wrong with an event is an answer about that event.
+        valid: [[{ client_event_id: BRANCH_ID, child_id: 1, what: 'ever' }]],
+        invalid: [[], [{}], [null], [{ client_event_id: 'x' }], {}, null],
+      },
     },
     optional: [],
   },
