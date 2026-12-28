@@ -2,7 +2,7 @@
  * The web app's one path to the API (Blueprint §2, API Contract §1).
  *
  * `@kf/contracts` provides the typed call. This adds what the web app decides
- * for itself: a request id, a token when there is none, one refresh after a 401, the idempotency rule from
+ * for itself: a request id, the device's time, a token when there is none, one refresh after a 401, the idempotency rule from
  * the spec, and failures as thrown `ApiError`s.
  */
 import {
@@ -65,6 +65,8 @@ export function createApi({
         fetch: (input, options) => {
           const headers = new Headers(options?.headers);
           headers.set('X-Request-Id', requestId);
+          // Lets the server correct events from a device whose clock is wrong (API Contract §1).
+          headers.set('X-Device-Time', new Date().toISOString());
           return fetch(input, { ...options, headers });
         },
       }).request(method, path, init as Init<M, P>);

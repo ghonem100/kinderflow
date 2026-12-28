@@ -43,7 +43,7 @@ const SIZES = {
   xl: 'size-illustration text-h1',
 } as const;
 
-const initialsOf = (name: string): string =>
+export const initialsOf = (name: string): string =>
   name
     .trim()
     .split(/\s+/)

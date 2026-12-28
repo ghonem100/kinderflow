@@ -11,6 +11,7 @@ import { createApi } from '../api/client';
 import { ApiError } from '../api/error';
 import { clearPersisted } from '../api/persist';
 import { createAccessTokens } from '../api/tokens';
+import { clearRosters } from '../attendance/roster';
 import { forgetGateLock } from '../gate/lock';
 import { PAGE_CACHE } from '../offline/pages';
 import {
@@ -125,7 +126,11 @@ export const tokens = createAccessTokens(async () => (await requestToken()) ?? s
 /** Pages and answers kept for offline use. Unsent events stay: they are somebody's work. */
 async function clearDevice(): Promise<void> {
   forgetGateLock();
-  await Promise.all(['caches' in window ? caches.delete(PAGE_CACHE) : undefined, clearPersisted()]);
+  await Promise.all([
+    'caches' in window ? caches.delete(PAGE_CACHE) : undefined,
+    clearPersisted(),
+    clearRosters(),
+  ]);
 }
 
 /** Records who `/auth/me` says this is. Null when none of the roles can sign in here. */

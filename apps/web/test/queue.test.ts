@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_BATCH,
   createWriteQueue,
+  overdue,
   pendingCount,
   type SendBatch,
   type SyncRequest,
@@ -12,7 +13,7 @@ import { uuidv7 } from '@/lib/offline/uuid';
 
 let online = true;
 let name = '';
-let user = 'user-1';
+let user: string | null = 'user-1';
 
 beforeEach(() => {
   online = true;
@@ -107,19 +108,94 @@ describe('write queue', () => {
     ]);
   });
 
-  it("holds a colleague's events until they sign in again", async () => {
+  it("sends a colleague's events too, each with who recorded it", async () => {
     const { queue, send } = setup();
     const theirs = await enqueueOffline(queue, 1);
     user = 'user-2';
     const mine = await enqueueOffline(queue, 1);
     await queue.drain();
-    expect(send.mock.calls.map(([request]) => ids(request))).toEqual([mine]);
-    expect(pendingCount(queue.store.getState())).toBe(1);
-
-    user = 'user-1';
-    await queue.drain();
-    expect(send.mock.calls.map(([request]) => ids(request))).toEqual([mine, theirs]);
+    expect(send.mock.calls.map(([request]) => ids(request))).toEqual([[...theirs, ...mine]]);
+    expect(send.mock.calls[0]![0].events.map((event) => event.recorded_by)).toEqual([
+      'user-1',
+      'user-2',
+    ]);
     expect(await queue.list()).toEqual([]);
+  });
+
+  it('sends nothing while nobody is signed in', async () => {
+    const { queue, send } = setup();
+    await enqueueOffline(queue, 1);
+    user = null;
+    await queue.drain();
+    expect(send).not.toHaveBeenCalled();
+    expect(await queue.list()).toHaveLength(1);
+  });
+
+  it('keeps an event out of batches while a direct call is under way', async () => {
+    const { queue, send } = setup();
+    const settled = await queue.enqueue('attendance-events', { n: 1 }, { holdMs: 5_000 });
+    const failed = await queue.enqueue('attendance-events', { n: 2 }, { holdMs: 5_000 });
+    await queue.drain();
+    expect(send).not.toHaveBeenCalled();
+    expect(pendingCount(queue.store.getState())).toBe(2);
+    await queue.settle(settled.clientEventId);
+    await queue.release(failed.clientEventId);
+    await vi.waitFor(async () => expect(await queue.list()).toEqual([]));
+    expect(send.mock.calls.map(([request]) => ids(request))).toEqual([[failed.clientEventId]]);
+  });
+
+  it('sends a held event after a crash, once its time is up', async () => {
+    vi.useRealTimers();
+    const first = setup();
+    const { clientEventId } = await first.queue.enqueue('attendance-events', {}, { holdMs: 50 });
+    const second = setup();
+    const stop = second.queue.start();
+    await vi.waitFor(() => expect(second.send).toHaveBeenCalledTimes(1));
+    expect(ids(second.send.mock.calls[0]![0])).toEqual([clientEventId]);
+    stop();
+  });
+
+  it('names what has waited more than a day, and still keeps it', async () => {
+    const { queue } = setup(() => Promise.reject(new Error('503')));
+    online = false;
+    const subject = { id: 'child-1', name: { ar: 'ليلى', en: 'Layla' } };
+    await queue.enqueue('attendance-events', {}, { subject });
+    const hour = 60 * 60_000;
+    expect(overdue(queue.store.getState(), Date.now() + 23 * hour)).toEqual([]);
+    expect(overdue(queue.store.getState(), Date.now() + 25 * hour)).toMatchObject([{ subject }]);
+    expect(await queue.list()).toHaveLength(1);
+  });
+
+  it('retries or dismisses a rejected event, and never dismisses a waiting one', async () => {
+    let result: SyncResult['result'] = 'REJECTED';
+    const { queue, send } = setup((request) => answer(result, 'RESOURCE_NOT_FOUND')(request));
+    const { clientEventId } = await queue.enqueue('attendance-events', {});
+    await vi.waitFor(async () => expect((await queue.list())[0]?.status).toBe('rejected'));
+    result = 'APPLIED';
+    await queue.retry(clientEventId);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(await queue.list()).toEqual([]);
+
+    const [waiting = ''] = await enqueueOffline(queue, 1);
+    await queue.dismiss(waiting);
+    expect(await queue.list()).toHaveLength(1);
+  });
+
+  it('reports each answer before the event leaves the queue', async () => {
+    const seen: [string, string, number][] = [];
+    const queue = createWriteQueue({
+      name,
+      send: answer('APPLIED'),
+      currentUser: () => user,
+      onAnswers: async (answers) => {
+        for (const { event, result } of answers) {
+          seen.push([event.clientEventId, result.result, (await queue.list()).length]);
+        }
+      },
+    });
+    const { clientEventId } = await queue.enqueue('attendance-events', {});
+    await vi.waitFor(async () => expect(await queue.list()).toEqual([]));
+    expect(seen).toEqual([[clientEventId, 'APPLIED', 1]]);
   });
 
   it('retries with growing delays, the same batch each time, and drops nothing', async () => {
@@ -186,6 +262,17 @@ describe('write queue', () => {
       expect(send).toHaveBeenCalledTimes(1);
       expect(pendingCount(queue.store.getState())).toBe(0);
     }
+  });
+
+  it('still shows a pending review when the first answer was lost', async () => {
+    const { queue } = setup(async (request) =>
+      (await answer('DUPLICATE', 'SYNC_DUPLICATE')(request)).map((result) => ({
+        ...result,
+        first_result: 'PENDING_REVIEW',
+      })),
+    );
+    await queue.enqueue('attendance-events', {});
+    await vi.waitFor(async () => expect((await queue.list())[0]?.status).toBe('review'));
   });
 
   it('sends an event again when the server gave it no result', async () => {

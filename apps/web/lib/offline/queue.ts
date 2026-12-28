@@ -4,7 +4,8 @@
  *
  * IndexedDB is the queue. The Zustand store is a copy of it for rendering. An
  * event leaves the queue only when the server says it holds that event, so a
- * failure of any kind leaves it in place to be sent again.
+ * failure of any kind leaves it in place to be sent again. Whoever is signed in
+ * sends everyone's events: each one names the person who recorded it.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { createStore, type StoreApi } from 'zustand/vanilla';
@@ -14,6 +15,8 @@ import { uuidv7 } from './uuid';
 export const MAX_BATCH = 200;
 const FIRST_RETRY_MS = 1_000;
 const MAX_RETRY_MS = 5 * 60 * 1_000;
+/** An event that waits longer than this needs a person (Blueprint §2). It is kept all the same. */
+export const MAX_WAIT_MS = 24 * 60 * 60 * 1_000;
 
 /** The resources with a `/sync` endpoint. */
 export type SyncEndpoint = 'attendance-events' | 'activity-entries';
@@ -38,6 +41,24 @@ export interface QueuedEvent {
   readonly batch: Batch | null;
   /** The server's reason for `review` or `rejected`. */
   readonly code: string | null;
+  /** Whom it is about, for messages on this device. Never sent. */
+  readonly subject?: Subject | null;
+  /** A direct call is under way. Until this time the event stays out of batches. */
+  readonly heldUntil?: number | null;
+}
+
+export interface Subject {
+  readonly id: string;
+  readonly name: { readonly ar: string; readonly en: string };
+}
+
+export interface EnqueueOptions {
+  readonly subject?: Subject;
+  /**
+   * Saves the event and leaves sending to the caller, who calls `settle` or
+   * `release`. If the page dies first, the event joins a batch after this time.
+   */
+  readonly holdMs?: number;
 }
 
 export interface SyncRequest {
@@ -47,12 +68,20 @@ export interface SyncRequest {
   readonly events: readonly Readonly<Record<string, unknown>>[];
 }
 
+type ResultCode = 'APPLIED' | 'DUPLICATE' | 'PENDING_REVIEW' | 'REJECTED';
+
 export interface SyncResult {
   readonly client_event_id: string;
-  readonly result: 'APPLIED' | 'DUPLICATE' | 'PENDING_REVIEW' | 'REJECTED';
+  readonly result: ResultCode;
+  /** For an event the server had already: what became of it the first time. */
+  readonly first_result?: ResultCode;
   readonly server_event_id?: string;
   readonly code?: string;
 }
+
+/** After a lost answer the server says DUPLICATE, which alone would hide a pending review. */
+export const finalResult = ({ result, first_result }: SyncResult): ResultCode =>
+  result === 'DUPLICATE' ? (first_result ?? result) : result;
 
 /** Rejects on any failure. Resolves with one result per event. */
 export type SendBatch = (request: SyncRequest) => Promise<readonly SyncResult[]>;
@@ -69,7 +98,16 @@ export interface WriteQueue {
   enqueue(
     endpoint: SyncEndpoint,
     payload: Readonly<Record<string, unknown>>,
-  ): Promise<{ clientEventId: string }>;
+    options?: EnqueueOptions,
+  ): Promise<QueuedEvent>;
+  /** The server answered a direct call for this event, so it leaves the queue. */
+  settle(clientEventId: string): Promise<void>;
+  /** The direct call failed: the event goes the usual way. */
+  release(clientEventId: string): Promise<void>;
+  /** Sends a rejected event once more. */
+  retry(clientEventId: string): Promise<void>;
+  /** Removes an answered event from the device. An event without an answer stays. */
+  dismiss(clientEventId: string): Promise<void>;
   list(): Promise<readonly QueuedEvent[]>;
   /** Sends every queued event. Never rejects: a failure schedules a retry. */
   drain(): Promise<void>;
@@ -87,15 +125,31 @@ export interface WriteQueueOptions {
   /** Names the database, so each surface has its own queue. */
   readonly name: string;
   readonly send: SendBatch;
-  /** The signed-in user. Only their events are sent: the API records the sender as the author. */
+  /** The signed-in user, or null when nobody is. */
   readonly currentUser: () => string | null;
+  /** Runs before answered events change in the queue, so a screen never shows a gap. */
+  readonly onAnswers?: (
+    answers: readonly { readonly event: QueuedEvent; readonly result: SyncResult }[],
+  ) => Promise<void> | void;
 }
 
 /** Counts everyone's events, so that work left by a colleague stays visible. */
 export const pendingCount = ({ events }: QueueState): number =>
   events.filter(({ status }) => status === 'queued').length;
 
-export function createWriteQueue({ name, send, currentUser }: WriteQueueOptions): WriteQueue {
+/** Events that have waited too long. They stay in the queue until the server answers. */
+export const overdue = ({ events }: QueueState, now: number): QueuedEvent[] =>
+  events.filter(
+    ({ status, deviceRecordedAt }) =>
+      status === 'queued' && now - Date.parse(deviceRecordedAt) > MAX_WAIT_MS,
+  );
+
+export function createWriteQueue({
+  name,
+  send,
+  currentUser,
+  onAnswers,
+}: WriteQueueOptions): WriteQueue {
   const id = `kf-write-queue-${name}`;
   const store = createStore<QueueState>(() => ({ events: [], sync: 'idle' }));
 
@@ -123,7 +177,11 @@ export function createWriteQueue({ name, send, currentUser }: WriteQueueOptions)
 
   const list = async () => (await db()).getAll('events');
 
-  async function enqueue(endpoint: SyncEndpoint, payload: Readonly<Record<string, unknown>>) {
+  async function enqueue(
+    endpoint: SyncEndpoint,
+    payload: Readonly<Record<string, unknown>>,
+    { subject, holdMs }: EnqueueOptions = {},
+  ): Promise<QueuedEvent> {
     const event: Omit<QueuedEvent, 'seq'> = {
       clientEventId: uuidv7(),
       deviceRecordedAt: new Date().toISOString(),
@@ -133,22 +191,76 @@ export function createWriteQueue({ name, send, currentUser }: WriteQueueOptions)
       status: 'queued',
       batch: null,
       code: null,
+      subject: subject ?? null,
+      heldUntil: holdMs === undefined ? null : Date.now() + holdMs,
     };
     const tx = await write();
     // IndexedDB fills in `seq`, which the store's type cannot express.
-    await Promise.all([tx.store.add(event as QueuedEvent), tx.done]);
+    const [seq] = await Promise.all([tx.store.add(event as QueuedEvent), tx.done]);
     await changed();
-    // A scheduled retry keeps its delay; a burst of writes must not cut it short.
+    if (holdMs === undefined) drainUnlessWaiting();
+    else watchHeld();
+    return { ...event, seq };
+  }
+
+  /** A scheduled retry keeps its delay; a burst of writes must not cut it short. */
+  const drainUnlessWaiting = () => {
     if (retryTimer === undefined) void drain();
-    return { clientEventId: event.clientEventId };
+  };
+
+  /** Changes one event, or removes it when `change` returns null. */
+  async function edit(id: string, change: (event: QueuedEvent) => QueuedEvent | null) {
+    const tx = await write();
+    const event = (await tx.store.getAll()).find(({ clientEventId }) => clientEventId === id);
+    if (event) {
+      const next = change(event);
+      await (next ? tx.store.put(next) : tx.store.delete(event.seq));
+    }
+    await tx.done;
+    await changed();
+  }
+
+  const settle = (id: string) => edit(id, () => null);
+
+  async function release(id: string) {
+    await edit(id, (event) => ({ ...event, heldUntil: null }));
+    drainUnlessWaiting();
+  }
+
+  async function retry(id: string) {
+    await edit(id, (event) =>
+      event.status === 'rejected' ? { ...event, status: 'queued', code: null } : event,
+    );
+    await drain();
+  }
+
+  const dismiss = (id: string) => edit(id, (event) => (event.status === 'queued' ? event : null));
+
+  let heldTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Sends an event whose direct call never came back, once its time is up. */
+  function watchHeld() {
+    clearTimeout(heldTimer);
+    const times = store
+      .getState()
+      .events.flatMap(({ heldUntil }) => (heldUntil ? [heldUntil] : []))
+      .filter((time) => time > Date.now());
+    if (times.length === 0) return;
+    heldTimer = setTimeout(
+      () => {
+        void drain();
+        watchHeld();
+      },
+      Math.min(...times) - Date.now() + 1,
+    );
   }
 
   /** The batch to send next: an unanswered one unchanged, else a new one. */
   async function claim(): Promise<SyncRequest | null> {
-    const user = currentUser();
+    if (currentUser() === null) return null;
     const tx = await write();
+    const now = Date.now();
     const queued = (await tx.store.getAll()).filter(
-      ({ status, userId }) => status === 'queued' && userId === user,
+      ({ status, heldUntil }) => status === 'queued' && !(heldUntil && heldUntil > now),
     );
     const head = queued.find(({ batch }) => batch) ?? queued[0];
     if (!head) return null;
@@ -164,8 +276,10 @@ export function createWriteQueue({ name, send, currentUser }: WriteQueueOptions)
       endpoint: head.endpoint,
       idempotencyKey: batch.key,
       deviceTime: batch.deviceTime,
-      events: members.map(({ payload, clientEventId, deviceRecordedAt }) => ({
+      events: members.map(({ payload, clientEventId, deviceRecordedAt, userId }) => ({
         ...payload,
+        // Always there, so a batch stays the same when a colleague sends it again.
+        ...(userId ? { recorded_by: userId } : {}),
         client_event_id: clientEventId,
         device_recorded_at: deviceRecordedAt,
       })),
@@ -174,6 +288,13 @@ export function createWriteQueue({ name, send, currentUser }: WriteQueueOptions)
 
   async function reconcile(idempotencyKey: string, results: readonly SyncResult[]) {
     const byId = new Map(results.map((result) => [result.client_event_id, result]));
+    // Before the transaction: IndexedDB closes one that waits for anything else.
+    await onAnswers?.(
+      (await list()).flatMap((event) => {
+        const result = event.batch?.key === idempotencyKey && byId.get(event.clientEventId);
+        return result ? [{ event, result }] : [];
+      }),
+    );
     const tx = await write();
     const members = (await tx.store.getAll()).filter(({ batch }) => batch?.key === idempotencyKey);
     let settled = 0;
@@ -181,7 +302,8 @@ export function createWriteQueue({ name, send, currentUser }: WriteQueueOptions)
       members.map((event) => {
         const answer = byId.get(event.clientEventId);
         if (answer) settled += 1;
-        switch (answer?.result) {
+        const result = answer && finalResult(answer);
+        switch (result) {
           case 'APPLIED':
           case 'DUPLICATE':
             return tx.store.delete(event.seq);
@@ -189,9 +311,9 @@ export function createWriteQueue({ name, send, currentUser }: WriteQueueOptions)
           case 'REJECTED':
             return tx.store.put({
               ...event,
-              status: answer.result === 'REJECTED' ? 'rejected' : 'review',
+              status: result === 'REJECTED' ? 'rejected' : 'review',
               batch: null,
-              code: answer.code ?? null,
+              code: answer?.code ?? null,
             });
           default:
             // No answer for this event: it goes into a later batch.
@@ -268,16 +390,20 @@ export function createWriteQueue({ name, send, currentUser }: WriteQueueOptions)
     };
     window.addEventListener('online', resume);
     document.addEventListener('visibilitychange', wake);
-    void refresh().then(resume);
+    void refresh().then(() => {
+      resume();
+      watchHeld();
+    });
 
     return () => {
       window.removeEventListener('online', resume);
       document.removeEventListener('visibilitychange', wake);
       cancelRetry();
+      clearTimeout(heldTimer);
       peers?.close();
       peers = undefined;
     };
   }
 
-  return { store, enqueue, list, drain, reconcile, start };
+  return { store, enqueue, settle, release, retry, dismiss, list, drain, reconcile, start };
 }
