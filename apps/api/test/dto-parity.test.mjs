@@ -17,6 +17,7 @@ import {
   organizationUpdateRequestSchema,
   passwordForgotRequestSchema,
   passwordResetRequestSchema,
+  platformTenantCreateRequestSchema,
   roleGrantRequestSchema,
   tenantSettingsUpdateRequestSchema,
   userInviteRequestSchema,
@@ -34,6 +35,7 @@ import {
   UserInviteDto,
   UserUpdateDto,
 } from '../dist/modules/iam/presentation/users.dto.js';
+import { TenantCreateDto } from '../dist/modules/platform/presentation/tenant.dto.js';
 import {
   BranchCreateDto,
   BranchUpdateDto,
@@ -224,6 +226,38 @@ const CASES = [
     schema: classroomUpdateRequestSchema,
     body: {},
     fields: { ...CLASSROOM, status: { valid: ['ACTIVE'], invalid: ['DRAFT', 'ARCHIVED', null] } },
+    optional: [],
+  },
+  {
+    dto: TenantCreateDto,
+    schema: platformTenantCreateRequestSchema,
+    body: {
+      slug: 'al-nour',
+      name: NAME.valid[0],
+      plan: 'SMALL',
+      owner: { email: 'mona@example.test', display_name: 'Mona' },
+    },
+    fields: {
+      slug: {
+        valid: ['ab', 'al-nour-2', 'a'.repeat(63)],
+        invalid: ['a', 'a'.repeat(64), 'Al', 'a-', '-a', 'a--b', 'a b', '', null, 5],
+      },
+      name: NAME,
+      plan: { valid: ['SMALL', 'LARGE'], invalid: ['small', '', null] },
+      owner: {
+        valid: [{ email: 'a@example.test', display_name: 'م'.repeat(120) }],
+        invalid: [
+          { email: 'nobody', display_name: 'Mona' },
+          { email: 'a@example.test', display_name: '' },
+          { email: 'a@example.test', display_name: 'a'.repeat(121) },
+          { email: 'a@example.test' },
+          {},
+          [],
+          null,
+        ],
+      },
+      contact_phone: { valid: ['+20 100 000 0000'], invalid: ['x', '', null] },
+    },
     optional: [],
   },
 ];

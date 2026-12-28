@@ -30,8 +30,8 @@ const sha256 = (value: string): string => createHash('sha256').update(value).dig
 
 export interface IssuedInvitation {
   readonly expiresAt: Date;
-  /** Call it after the unit of work commits. */
-  readonly send: () => void;
+  /** Call it after the unit of work commits. Resolves to whether the email was queued. */
+  readonly send: () => Promise<boolean>;
 }
 
 @Injectable()

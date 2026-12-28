@@ -2,6 +2,7 @@ import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
 
 import { GrantScopeResolver, IamModule, SessionPrincipalResolver } from './modules/iam/index.ts';
+import { PlatformModule } from './modules/platform/index.ts';
 import { StaffModule } from './modules/staff/index.ts';
 import { TenancyModule } from './modules/tenancy/index.ts';
 import { AuditContextInterceptor } from './shared-kernel/audit/audit-context.interceptor.ts';
@@ -53,6 +54,7 @@ export class AppModule {
         AuditModule,
         TenancyModule,
         StaffModule,
+        PlatformModule,
         MailModule,
         HealthModule,
         ...(options.extraModules ?? []),

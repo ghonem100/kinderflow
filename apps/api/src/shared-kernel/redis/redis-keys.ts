@@ -23,7 +23,7 @@
 export const KEY_ROOT = 'kf';
 
 /** Namespaces in use. Add one here before using it, so they stay discoverable. */
-export const KEY_NAMESPACES = ['system', 'cache', 'session', 'ratelimit'] as const;
+export const KEY_NAMESPACES = ['system', 'cache', 'session', 'ratelimit', 'idempotency'] as const;
 export type KeyNamespace = (typeof KEY_NAMESPACES)[number];
 
 const SEGMENT = /^[A-Za-z0-9_.@-]+$/;
