@@ -14,8 +14,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 export interface TenantStore {
-  /** The tenant this unit of work is authorised for. */
-  readonly tenantId: string;
+  /**
+   * The tenant this unit of work is authorised for, or null for a PLATFORM unit
+   * of work, which reaches only rows that belong to no tenant (`withPlatform`).
+   */
+  readonly tenantId: string | null;
   /**
    * The interactive transaction that issued `SET LOCAL app.tenant_id`.
    * Typed loosely on purpose — the shared kernel must not depend on generated
@@ -41,7 +44,7 @@ export function getTenantStore(): TenantStore | undefined {
  * enforcement point is easier to audit than many.
  */
 export function getTenantId(): string | undefined {
-  return storage.getStore()?.tenantId;
+  return storage.getStore()?.tenantId ?? undefined;
 }
 
 export function runWithTenantStore<T>(store: TenantStore, fn: () => Promise<T>): Promise<T> {

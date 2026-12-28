@@ -283,6 +283,16 @@ test('the spec reader finds exactly the operations openapi-typescript found', ()
 // The map itself — the assertions that stop AC2 passing vacuously
 // ===========================================================================
 
+test('every operation in the manifest is mounted at a path the real parser also found', () => {
+  const types = fs.readFileSync(path.join(pkgRoot, 'src', 'generated', 'api-types.ts'), 'utf8');
+  for (const op of OPERATIONS) {
+    const start = types.indexOf(`  "${op.path}": {`);
+    assert.notEqual(start, -1, `${op.operationId}: ${op.path} is not in the generated paths`);
+    const entry = types.slice(start, types.indexOf('\n  };', start) + 1 || undefined);
+    assert.ok(entry.includes(`${op.method}: operations["${op.operationId}"]`), op.operationId);
+  }
+});
+
 test('the permission map is non-empty and matches the derivation table', () => {
   const doc = fs.readFileSync(path.join(pkgRoot, 'PERMISSIONS_DERIVATION.md'), 'utf8');
 

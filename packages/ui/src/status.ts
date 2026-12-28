@@ -1,0 +1,172 @@
+import {
+  Archive,
+  Baby,
+  Ban,
+  Banknote,
+  Bell,
+  BookOpen,
+  CheckCheck,
+  Circle,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  CirclePause,
+  CircleX,
+  Clock,
+  CloudUpload,
+  Ellipsis,
+  Eye,
+  FilePen,
+  Hourglass,
+  Image,
+  Images,
+  Landmark,
+  LoaderCircle,
+  Lock,
+  LogIn,
+  LogOut,
+  Moon,
+  OctagonAlert,
+  Package,
+  Pill,
+  ReceiptText,
+  Search,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  Smile,
+  StickyNote,
+  Trash2,
+  TriangleAlert,
+  Undo2,
+  UserPlus,
+  Utensils,
+  type LucideIcon,
+} from 'lucide-react';
+import type { ENUMS } from '@kf/contracts';
+
+/**
+ * The single table of status presentation (Design §05): one color, icon and
+ * label per domain enum value. `satisfies` makes a new or renamed value in
+ * `@kf/contracts` a compile error here, and the test repeats the check at run
+ * time. SyncStatus and NotificationChannel have no members yet (DISC-017).
+ *
+ * Categories, such as a payment method, are neutral: color means state.
+ */
+export type StatusTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'ai';
+
+export interface StatusPresentation {
+  readonly tone: StatusTone;
+  readonly icon: LucideIcon;
+  readonly ar: string;
+  readonly en: string;
+}
+
+export type StatusEnum = keyof typeof ENUMS;
+export type StatusValue<E extends StatusEnum> = (typeof ENUMS)[E][number];
+
+const as = (tone: StatusTone, icon: LucideIcon, ar: string, en: string): StatusPresentation => ({
+  tone,
+  icon,
+  ar,
+  en,
+});
+
+export const STATUS = {
+  LifecycleStatus: {
+    PROVISIONING: as('info', LoaderCircle, 'قيد التجهيز', 'Provisioning'),
+    ACTIVE: as('success', CircleCheck, 'نشط', 'Active'),
+    PAST_DUE: as('warning', Clock, 'متأخر السداد', 'Past due'),
+    SUSPENDED: as('danger', Ban, 'موقوف', 'Suspended'),
+    PENDING_DELETION: as('danger', Hourglass, 'بانتظار الحذف', 'Pending deletion'),
+    DELETED: as('neutral', Trash2, 'محذوف', 'Deleted'),
+  },
+  ChildStatus: {
+    ADMITTED: as('info', UserPlus, 'مقبول', 'Admitted'),
+    ENROLLED: as('success', CircleCheck, 'مسجّل', 'Enrolled'),
+    PAUSED: as('warning', CirclePause, 'متوقف مؤقتًا', 'Paused'),
+    WITHDRAWN: as('neutral', LogOut, 'منسحب', 'Withdrawn'),
+    ARCHIVED_RETENTION: as('neutral', Archive, 'مؤرشف', 'Archived'),
+    PURGED: as('neutral', Trash2, 'محذوف نهائيًا', 'Purged'),
+  },
+  InvoiceStatus: {
+    DRAFT: as('neutral', FilePen, 'مسودة', 'Draft'),
+    ISSUED: as('info', Send, 'صادرة', 'Issued'),
+    PARTIALLY_PAID: as('warning', CircleDashed, 'مدفوعة جزئيًا', 'Partially paid'),
+    PAID: as('success', CircleCheck, 'مدفوعة', 'Paid'),
+    OVERDUE: as('danger', CircleAlert, 'متأخرة', 'Overdue'),
+    CREDIT_ADJUSTED: as('info', Undo2, 'معدّلة بإشعار دائن', 'Credit adjusted'),
+    CLOSED: as('neutral', Lock, 'مغلقة', 'Closed'),
+  },
+  PaymentMethod: {
+    CASH: as('neutral', Banknote, 'نقدي', 'Cash'),
+    BANK_TRANSFER: as('neutral', Landmark, 'تحويل بنكي', 'Bank transfer'),
+    CHEQUE: as('neutral', ReceiptText, 'شيك', 'Cheque'),
+    OTHER: as('neutral', Ellipsis, 'أخرى', 'Other'),
+  },
+  ActivityType: {
+    MEAL: as('neutral', Utensils, 'وجبة', 'Meal'),
+    NAP: as('neutral', Moon, 'نوم', 'Nap'),
+    DIAPER: as('neutral', Baby, 'تغيير حفاض', 'Diaper'),
+    MOOD: as('neutral', Smile, 'المزاج', 'Mood'),
+    LEARNING: as('neutral', BookOpen, 'تعلّم', 'Learning'),
+    NOTE: as('neutral', StickyNote, 'ملاحظة', 'Note'),
+    MEDICATION_ADMIN: as('neutral', Pill, 'إعطاء دواء', 'Medication given'),
+  },
+  IncidentSeverity: {
+    MINOR: as('warning', TriangleAlert, 'بسيط', 'Minor'),
+    SERIOUS: as('danger', OctagonAlert, 'خطير', 'Serious'),
+  },
+  IncidentStatus: {
+    FILED: as('warning', FilePen, 'مُبلَّغ عنه', 'Filed'),
+    UNDER_REVIEW: as('warning', Search, 'قيد المراجعة', 'Under review'),
+    APPROVED: as('success', CircleCheck, 'معتمد', 'Approved'),
+    NOTIFIED: as('info', Bell, 'تم إبلاغ ولي الأمر', 'Guardian notified'),
+    ACKNOWLEDGED: as('success', CheckCheck, 'تم الاطلاع', 'Acknowledged'),
+    CLOSED: as('neutral', Lock, 'مغلق', 'Closed'),
+  },
+  ReportStatus: {
+    EMPTY: as('neutral', Circle, 'فارغ', 'Empty'),
+    DRAFTING: as('ai', LoaderCircle, 'جارٍ إعداد المسودة', 'Drafting'),
+    PENDING_REVIEW: as('ai', Eye, 'بانتظار المراجعة', 'Pending review'),
+    APPROVED: as('success', CircleCheck, 'معتمد', 'Approved'),
+    PUBLISHED: as('success', Send, 'منشور', 'Published'),
+  },
+  AttendanceDirection: {
+    CHECK_IN: as('success', LogIn, 'وصول', 'Check-in'),
+    CHECK_OUT: as('neutral', LogOut, 'انصراف', 'Check-out'),
+  },
+  SyncStatus: {},
+  NotificationChannel: {},
+  NotificationStatus: {
+    PENDING: as('warning', Clock, 'بانتظار الإرسال', 'Pending'),
+    SENT: as('info', Send, 'أُرسل', 'Sent'),
+    DELIVERED: as('success', CheckCheck, 'تم التسليم', 'Delivered'),
+    FAILED: as('danger', CircleX, 'تعذّر الإرسال', 'Failed'),
+  },
+  ConsentType: {
+    PHOTO_INTERNAL: as('neutral', Image, 'صور داخل الحضانة', 'Internal photos'),
+    PHOTO_GROUP: as('neutral', Images, 'صور جماعية', 'Group photos'),
+    DATA_PROCESSING: as('neutral', ShieldCheck, 'معالجة البيانات', 'Data processing'),
+  },
+  EmploymentStatus: {
+    ONBOARDED: as('info', UserPlus, 'تم التعيين', 'Onboarded'),
+    ACTIVE: as('success', CircleCheck, 'على رأس العمل', 'Active'),
+    SUSPENDED: as('warning', CirclePause, 'موقوف', 'Suspended'),
+    TERMINATED: as('neutral', LogOut, 'انتهت الخدمة', 'Terminated'),
+  },
+  MediaStatus: {
+    UPLOADING: as('info', CloudUpload, 'جارٍ الرفع', 'Uploading'),
+    PROCESSING: as('info', LoaderCircle, 'قيد المعالجة', 'Processing'),
+    READY: as('success', CircleCheck, 'جاهز', 'Ready'),
+    QUARANTINED: as('danger', ShieldAlert, 'محجوز للفحص', 'Quarantined'),
+    PURGED: as('neutral', Trash2, 'محذوف نهائيًا', 'Purged'),
+  },
+  PlanCode: {
+    SMALL: as('neutral', Package, 'صغيرة', 'Small'),
+    MEDIUM: as('neutral', Package, 'متوسطة', 'Medium'),
+    LARGE: as('neutral', Package, 'كبيرة', 'Large'),
+  },
+} as const satisfies {
+  readonly [E in StatusEnum]: Readonly<Record<StatusValue<E>, StatusPresentation>>;
+};

@@ -1,10 +1,10 @@
 'use client';
 
 import { clsx } from 'clsx';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { SECTION_LABEL } from '@/lib/labels';
 import { hrefFor, type SectionId, type SurfaceAccess } from '@/lib/surfaces';
 import { SectionIcon } from './section-icon';
 
@@ -22,10 +22,11 @@ export const bottomNavItem =
   'focus-ring flex min-h-touch-lg flex-1 flex-col items-center justify-center gap-1 px-1 text-caption font-medium';
 
 export function BottomNav({ access, sections, raised, className, children }: BottomNavProps) {
+  const t = useTranslations();
   const pathname = usePathname();
   return (
     <nav
-      aria-label="التنقل الرئيسي"
+      aria-label={t('shell.mainNavigation')}
       className={clsx(
         'sticky bottom-0 z-sticky border-t border-default bg-surface pb-[env(safe-area-inset-bottom)]',
         className,
@@ -50,7 +51,7 @@ export function BottomNav({ access, sections, raised, className, children }: Bot
                 )}
               >
                 <SectionIcon section={section} />
-                {SECTION_LABEL[section]}
+                {t(`sections.${section}`)}
               </Link>
             </li>
           );

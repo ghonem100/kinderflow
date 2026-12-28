@@ -31,6 +31,7 @@ const content = (chainSeq, over = {}) => ({
   id: `00000000-0000-7000-8000-00000000000${chainSeq}`,
   tenantId: TENANT,
   chainSeq,
+  branchId: null,
   actorId: USER,
   action: 'SEC-DATA-003',
   entityType: 'children',
@@ -60,7 +61,7 @@ test('the hash format is pinned: changing it would orphan every stored row', () 
   // Computed independently: Python hashlib over json.dumps(sort_keys=True).
   assert.equal(
     computeRowHash(GENESIS_HASH, content(1)),
-    '3e611d2aad14d1ccda58edb5ce4c32830bcd3a42a33e5f56eede00e3fc527738',
+    '4bb39f61fd925545f4eb8e56902d606225699e2dc208d072e9ea732774bb16a8',
   );
 });
 
@@ -78,6 +79,7 @@ test('AC1 — altering any field of entry 2 fails and names entry 2', async () =
   const altered = {
     id: '00000000-0000-7000-8000-0000000000ff',
     tenantId: 'b0000000-0000-7000-8000-00000000000b',
+    branchId: USER,
     actorId: null,
     action: 'SEC-DATA-001',
     entityType: null,

@@ -1,6 +1,8 @@
+@import './fonts.css';
 @import 'tailwindcss';
 @import '@kf/tokens/tokens.css';
 @import '@kf/tokens/preset.css';
+@import '@kf/ui/styles.css';
 
 @layer base {
   html {

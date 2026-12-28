@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -15,4 +16,4 @@ const config: NextConfig = {
   outputFileTracingRoot: repoRoot,
 };
 
-export default config;
+export default createNextIntlPlugin('./i18n/request.ts')(config);

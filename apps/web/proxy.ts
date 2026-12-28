@@ -9,7 +9,19 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { roleFrom } from './lib/session';
 import { canOpen, homeFor } from './lib/surfaces';
 
+/**
+ * The browser calls the API on this origin, so the refresh cookie is
+ * first-party and CORS never applies. Read per request, not at build time: one
+ * image serves every environment.
+ */
+function forwardToApi({ nextUrl }: NextRequest): NextResponse {
+  const target = process.env.KF_API_URL ?? 'http://localhost:3000';
+  return NextResponse.rewrite(new URL(nextUrl.pathname + nextUrl.search, target));
+}
+
 export function proxy(request: NextRequest): NextResponse {
+  if (request.nextUrl.pathname.startsWith('/api/v1/')) return forwardToApi(request);
+
   const role = roleFrom(request.cookies);
   const { pathname } = request.nextUrl;
 
@@ -23,5 +35,5 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ['/', '/(console|teacher|parent|gate|platform)/:path*'],
+  matcher: ['/', '/api/v1/:path*', '/(console|teacher|parent|gate|platform)/:path*'],
 };

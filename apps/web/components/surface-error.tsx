@@ -1,5 +1,7 @@
 'use client';
 
+import { Button } from '@kf/ui';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { traceIdOf } from '@/lib/trace';
 
@@ -10,6 +12,7 @@ export interface ErrorBoundaryProps {
 
 /** Design §16: persistent failure shows an error card with the trace id. */
 export function SurfaceError({ error, reset }: ErrorBoundaryProps) {
+  const t = useTranslations('error');
   const [traceId] = useState(() => traceIdOf(error));
   useEffect(() => {
     console.error(`[${traceId}]`, error);
@@ -20,10 +23,8 @@ export function SurfaceError({ error, reset }: ErrorBoundaryProps) {
       role="alert"
       className="mx-auto w-full max-w-form rounded-md border border-default bg-surface p-6 shadow-1"
     >
-      <h1 className="text-h2 font-semibold">حدث خطأ غير متوقع</h1>
-      <p className="mt-2 text-secondary">
-        حاول مرة أخرى. إذا تكرر الخطأ، أرسل هذا الرمز إلى الدعم:
-      </p>
+      <h1 className="text-h2 font-semibold">{t('title')}</h1>
+      <p className="mt-2 text-secondary">{t('body')}</p>
       <p className="mt-3">
         <code
           dir="ltr"
@@ -33,13 +34,9 @@ export function SurfaceError({ error, reset }: ErrorBoundaryProps) {
           {traceId}
         </code>
       </p>
-      <button
-        type="button"
-        onClick={reset}
-        className="focus-ring mt-6 min-h-touch rounded-md bg-primary-600 px-5 font-medium text-inverse hover:bg-primary-700"
-      >
-        إعادة المحاولة
-      </button>
+      <Button onClick={reset} className="mt-6">
+        {t('retry')}
+      </Button>
     </section>
   );
 }
