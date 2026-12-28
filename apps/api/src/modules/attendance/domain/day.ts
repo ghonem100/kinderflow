@@ -42,15 +42,17 @@ export const firstBreak = <E extends Entry>(entries: readonly E[]): E | null =>
 /** Two devices that record the same thing at about the same time. */
 export const DUPLICATE_WINDOW_MS = 2 * 60_000;
 
-export const repeatedBy = <E extends Entry>(
-  entries: readonly E[],
-  { direction, occurredAt }: Entry,
-): E | null =>
-  entries.find(
-    (entry) =>
-      entry.direction === direction &&
-      Math.abs(entry.occurredAt.getTime() - occurredAt.getTime()) <= DUPLICATE_WINDOW_MS,
-  ) ?? null;
+/**
+ * Only an entry that the event would clash with can be the same thing. A child who left in
+ * between and came back within the window is no repeat.
+ */
+export function repeatedBy<E extends Entry>(entries: readonly E[], event: Entry): E | null {
+  const entry = clashOf(entries, event)?.with;
+  return entry &&
+    Math.abs(entry.occurredAt.getTime() - event.occurredAt.getTime()) <= DUPLICATE_WINDOW_MS
+    ? entry
+    : null;
+}
 
 export type Verdict<E extends Entry> =
   | { readonly kind: 'apply' }
