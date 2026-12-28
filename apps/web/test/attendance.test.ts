@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearRosters, createRoster, isStale, type RosterOptions } from '@/lib/attendance/roster';
 import { childIdFrom, searchChildren } from '@/lib/attendance/search';
 import type { RosterChild, SyncState } from '@/lib/attendance/types';
-import { childNow, mayCollect } from '@/lib/attendance/view';
+import { childNow, fromLocalInput, mayCollect, toLocalInput } from '@/lib/attendance/view';
 import type { QueuedEvent } from '@/lib/offline/queue';
 
 const NOON = Date.parse('2026-12-28T10:00:00Z');
@@ -209,4 +209,14 @@ describe('search', () => {
     expect(childIdFrom(ID)).toBeNull();
     expect(childIdFrom('https://example.com')).toBeNull();
   });
+});
+
+it('a time on the nursery clock survives the way to a moment and back', () => {
+  expect(toLocalInput('2026-12-20T12:05:00Z', 'Africa/Cairo')).toBe('2026-12-20T14:05');
+  expect(fromLocalInput('2026-12-20T14:05', 'Africa/Cairo')).toBe('2026-12-20T12:05:00.000Z');
+  // Summer time in Egypt is an hour further ahead.
+  expect(fromLocalInput('2026-07-01T14:05', 'Africa/Cairo')).toBe('2026-07-01T11:05:00.000Z');
+  // The morning after the clocks changed: the first guess is still on the old offset.
+  expect(fromLocalInput('2026-04-24T01:30', 'Africa/Cairo')).toBe('2026-04-23T22:30:00.000Z');
+  expect(fromLocalInput('', 'Africa/Cairo')).toBe('');
 });

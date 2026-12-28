@@ -1,4 +1,5 @@
 import { Admission } from '@/components/admission/admission';
+import { ManagerAttendance } from '@/components/attendance/manager/manager';
 import { ApprovalQueue, Children } from '@/components/children/children';
 import { SectionPage } from '@/components/section-page';
 import { requirePage } from '@/lib/require-access';
@@ -6,6 +7,7 @@ import { requirePage } from '@/lib/require-access';
 export default async function Page({ params }: { params: Promise<{ section?: string[] }> }) {
   const { section, record } = await requirePage('console', params);
   if (section === 'admissions') return <Admission />;
+  if (section === 'attendance') return <ManagerAttendance />;
   if (section === 'approvals') return <ApprovalQueue />;
   return section === 'children' ? (
     <Children surface="console" record={record} />

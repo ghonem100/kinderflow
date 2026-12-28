@@ -149,6 +149,9 @@ const BY_FIELD: Readonly<Record<string, keyof Messages['fields']['invalid']>> = 
   expires_on: 'date',
   withdrawn_on: 'date',
   media_id: 'file',
+  occurred_at: 'time',
+  pickup_person_id: 'person',
+  presented_person: 'person',
 };
 
 export const problemsAt = (pointers: readonly string[]): Problems =>
@@ -163,6 +166,7 @@ export const problemsAt = (pointers: readonly string[]): Problems =>
 const CODE_FIELD = {
   CLASSROOM_CAPACITY_EXCEEDED: ['/classroom_id', 'errors.classroom_capacity_exceeded'],
   AGE_RANGE_VIOLATION: ['/classroom_id', 'errors.age_range_violation'],
+  VAL_PICKUP_PERSON_REQUIRED: ['/presented_person', 'errors.val_pickup_person_required'],
 } as const;
 
 export function problemsFrom(error: unknown): Problems {

@@ -11,6 +11,8 @@ import { RosterPhoto } from './photo';
 
 interface CheckInCardProps {
   readonly child: RosterChild;
+  /** `card` where the button must stay within reach on a phone. */
+  readonly photo?: 'giant' | 'card';
   /** The event is recorded, here or on the server. */
   readonly onDone: (outcome: Extract<Outcome, { kind: 'recorded' | 'waiting' }>) => void;
 }
@@ -19,7 +21,7 @@ const unread = ({ receipt }: Extract<Outcome, { kind: 'recorded' }>) =>
   receipt.alerts.filter(({ acknowledged }) => !acknowledged);
 
 /** One child, the health alerts, one button. The gate and the classroom share the rule (BR-05). */
-export function CheckInCard({ child, onDone }: CheckInCardProps) {
+export function CheckInCard({ child, photo = 'giant', onDone }: CheckInCardProps) {
   const t = useTranslations('attendance');
   const locale = useLocale();
   const classroom = useClassroomName();
@@ -53,7 +55,7 @@ export function CheckInCard({ child, onDone }: CheckInCardProps) {
   if (news) {
     return (
       <div role="alert" className="flex w-full flex-col gap-6">
-        <h1 className="text-h1 font-semibold">{t('newAlerts', { name })}</h1>
+        <h2 className="text-h1 font-semibold">{t('newAlerts', { name })}</h2>
         <Acknowledge alerts={unread(news)} value={read} onChange={setRead} />
         <Button
           variant="kiosk"
@@ -70,11 +72,11 @@ export function CheckInCard({ child, onDone }: CheckInCardProps) {
   return (
     <div className="flex w-full flex-col gap-6">
       <div className="flex items-center gap-6">
-        <RosterPhoto mediaId={child.photo_media_id} name={name} size="giant" />
+        <RosterPhoto mediaId={child.photo_media_id} name={name} size={photo} />
         <div className="flex min-w-0 flex-col items-start gap-2">
-          <h1 className="line-clamp-2 text-display font-bold">
+          <h2 className="line-clamp-2 text-display font-bold">
             <bdi>{name}</bdi>
-          </h1>
+          </h2>
           <p className="text-h2 text-secondary">{classroom(child.classroom_id)}</p>
           <PresenceBadge now={presence} />
         </div>
