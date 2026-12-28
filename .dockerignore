@@ -1,0 +1,20 @@
+# Build context is the repository root (the api image needs the workspace
+# lockfile and @kf/contracts). Keep it small and keep secrets out of it.
+**/node_modules
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+.git
+.github
+.husky
+.env
+.env.*
+!.local-ca.crt
+!.env.example
+docs
+designs
+mobile-parent
+mobile-teacher
+**/__fixtures__
+**/test
+coverage

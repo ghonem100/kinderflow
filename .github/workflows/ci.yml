@@ -363,3 +363,80 @@ jobs:
       - name: Stack logs on failure
         if: failure()
         run: docker compose --env-file .env -f infrastructure/compose/dev.yml logs --tail 80
+
+  # KF-S0-OPS-003 — production images. Both build, run as non-root, run
+  # against the compose services, and pass trivy (HIGH/CRITICAL with a fix
+  # available = fail; Blueprint §10 "image CVE scan; high CVE = block").
+  images:
+    name: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # aquasec/trivy 0.77.0, pinned by digest (ADR-006).
+      TRIVY_IMAGE: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build the api image (runtime and migrate targets) and the web image
+        run: |
+          docker build -f apps/api/Dockerfile -t kinderflow-api:ci .
+          docker build -f apps/api/Dockerfile --target migrate -t kinderflow-api-migrate:ci .
+          docker build -f apps/web/Dockerfile -t kinderflow-web:ci .
+
+      - name: Images run as non-root
+        run: |
+          for image in kinderflow-api:ci kinderflow-api-migrate:ci kinderflow-web:ci; do
+            uid="$(docker run --rm --entrypoint id "$image" -u)"
+            user="$(docker inspect --format '{{.Config.User}}' "$image")"
+            echo "$image: USER=$user uid=$uid"
+            [ "$uid" != "0" ] && [ -n "$user" ] && [ "$user" != "root" ] && [ "$user" != "0" ] \
+              || { echo "$image runs as root"; exit 1; }
+          done
+
+      - name: Start the compose services
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres redis storage
+
+      - name: Migrate job runs against the database
+        run: docker run --rm --network host --env-file .env kinderflow-api-migrate:ci
+
+      - name: API and worker run from the same image and go healthy
+        run: |
+          docker run -d --name kf-api --network host --env-file .env kinderflow-api:ci
+          docker run -d --name kf-worker --network host --env-file .env kinderflow-api:ci node dist/worker.js
+          for i in $(seq 1 40); do
+            api="$(docker inspect --format '{{.State.Health.Status}}' kf-api)"
+            worker="$(docker inspect --format '{{.State.Health.Status}}' kf-worker)"
+            [ "$api" = healthy ] && [ "$worker" = healthy ] && break
+            sleep 3
+          done
+          echo "api=$api worker=$worker"
+          [ "$api" = healthy ] && [ "$worker" = healthy ]
+          curl -fsS "http://localhost:3000/api/v1/health/ready"; echo
+
+      - name: Web runs from its image and goes healthy
+        run: |
+          docker run -d --name kf-web -p 3001:3001 kinderflow-web:ci
+          for i in $(seq 1 30); do
+            web="$(docker inspect --format '{{.State.Health.Status}}' kf-web)"
+            [ "$web" = healthy ] && break
+            sleep 3
+          done
+          echo "web=$web"
+          [ "$web" = healthy ]
+          curl -fsS -o /dev/null -w 'GET / -> %{http_code}\n' http://localhost:3001/
+
+      - name: trivy image scan
+        run: |
+          for image in kinderflow-api:ci kinderflow-api-migrate:ci kinderflow-web:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
+              --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$image"
+          done
+
+      - name: Container logs on failure
+        if: failure()
+        run: |
+          docker logs kf-api || true
+          docker logs kf-worker || true
+          docker logs kf-web || true
