@@ -10,6 +10,9 @@ export const TENANT_FIELD = 'tenantId' as const;
 
 /** Models the extension scopes, and that require an RLS policy. */
 export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set([
+  'AttendanceAmendment',
+  'AttendanceDay',
+  'AttendanceEvent',
   'AuditLog',
   'AuthorizedPickup',
   'Branch',
@@ -53,6 +56,9 @@ export const GLOBAL_MODELS: ReadonlySet<string> = new Set([
  * tables, and `Child` ↔ `children` survives no string normalisation.
  */
 export const TENANT_SCOPED_TABLES: ReadonlySet<string> = new Set([
+  'attendance_amendments',
+  'attendance_days',
+  'attendance_events',
   'audit_log',
   'authorized_pickups',
   'branches',

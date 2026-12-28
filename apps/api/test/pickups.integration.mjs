@@ -30,13 +30,14 @@ const PERSON = {
   identity_descriptor: 'Tall, glasses',
 };
 const listOf = (child) => `/children/${child.id}/authorized-pickups`;
-const allows = (tenantId, childId, pickupId) =>
-  kf.inTenant(tenantId, () => kf.app.get(PickupAuthorization).allows(childId, pickupId));
+const decide = (tenantId, childId, pickupId) =>
+  kf.inTenant(tenantId, () => kf.app.get(PickupAuthorization).decide(childId, pickupId));
+const allows = async (...question) => (await decide(...question)).refusal === null;
 
 test('BR-01 — only an approved, active entry of this child authorizes anyone', async () => {
   const { id, admit } = await nursery();
   const sibling = await admit();
-  for (const { name, columns, child: state, asked, allowed } of PICKUP_CASES) {
+  for (const { name, columns, child: state, asked, refusal } of PICKUP_CASES) {
     const child = await admit();
     const entry = {
       tenant_id: id,
@@ -59,9 +60,12 @@ test('BR-01 — only an approved, active entry of this child authorizes anyone',
         [child.id, state.status],
       );
     const childId = asked === 'sibling' ? sibling.id : child.id;
-    assert.equal(await allows(id, childId, row.id), allowed, name);
+    const decision = await decide(id, childId, row.id);
+    assert.deepEqual(decision, { refusal, person: { id: row.id, fullName: 'Samir' } }, name);
   }
-  assert.equal(await allows(id, sibling.id, randomUUID()), false);
+  const nobody = (refusal) => ({ refusal, person: null });
+  assert.deepEqual(await decide(id, sibling.id, randomUUID()), nobody('NOT_ON_LIST'));
+  assert.deepEqual(await decide(id, sibling.id, null), nobody('NO_PERSON'));
 });
 
 test('AC1 — a parent’s entry waits, and again after each change of theirs', async () => {
@@ -224,4 +228,18 @@ test('an entry is reached only through its own child', async () => {
   refused(await parent.delete(through), 404, 'RESOURCE_NOT_FOUND');
   refused(await manager.post(`${through}/approve`, undefined, 1), 404, 'RESOURCE_NOT_FOUND');
   refused(await parent.get(listOf(other)), 404, 'RESOURCE_NOT_FOUND');
+});
+
+test('KF-S3-ATT-002 — a person may be let in until a day, and no longer', async () => {
+  const { id, manager, admit } = await nursery();
+  const child = await admit();
+  const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const added = ok(await manager.post(listOf(child), { ...PERSON, valid_until: day(7) }), 201);
+  assert.equal(added.valid_until, day(7));
+  assert.equal(await allows(id, child.id, added.id), true);
+  const entry = `${listOf(child)}/${added.id}`;
+  ok(await manager.patch(entry, { valid_until: day(-2) }, 1));
+  assert.equal((await decide(id, child.id, added.id)).refusal, 'EXPIRED');
+  assert.equal(ok(await manager.patch(entry, { valid_until: null }, 2)).valid_until, null);
+  assert.equal(await allows(id, child.id, added.id), true);
 });

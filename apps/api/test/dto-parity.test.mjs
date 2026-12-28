@@ -184,6 +184,7 @@ const PICKUP = {
   national_id: nullable(NATIONAL_ID),
   identity_descriptor: nullable(text(0, 300)),
   photo_media_id: ID_OR_NULL,
+  valid_until: nullable(DAY),
 };
 const ANSWERS = {
   valid: [[{ type: 'PHOTO_GROUP', granted: false }]],

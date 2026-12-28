@@ -8,21 +8,6 @@
  * traces to a document line.
  *
  * ---------------------------------------------------------------------------
- * TWO ENUMS SHIP WITH NO MEMBERS, ON PURPOSE.
- *
- * `SyncStatus` and `NotificationChannel` have no usable member set in any
- * approved document. Inventing one here is the worst available option:
- * KF-S0-API-003 creates real PostgreSQL enums from this file (its Testing
- * Requirements assert parity against it), and a wrong member set
- * becomes an expand-contract migration — Part 8's own words — rather than an
- * edit. Each is registered as a documentation gap under DISC-017.
- *
- * They are declared with an empty member tuple, which makes their type
- * `never`. That is deliberate: the name exists so the inventory is complete
- * and the gap is visible in the file that should hold the answer, and any
- * attempt to USE one fails to compile rather than silently accepting a string.
- * Fail closed, at build time, in the file that caused it.
- * ---------------------------------------------------------------------------
  * `MediaStatus` — Part 8 writes "Media Status", with a space, which is not a
  * valid identifier in TypeScript, Prisma or PostgreSQL. Corrected to
  * `MediaStatus` here and registered as DISC-018; the approved document is not
@@ -214,34 +199,34 @@ export const CHILD_DOCUMENT_TYPE = [
 export type ChildDocumentType = (typeof CHILD_DOCUMENT_TYPE)[number];
 
 // ---------------------------------------------------------------------------
-// The two with no approved member set. See the header. DISC-017.
+// Settled on 2026-12-28 (DISC-017), and what attendance needs besides (DISC-038).
 // ---------------------------------------------------------------------------
 
 /**
- * PENDING — DISC-017. `attendance_events.sync_status` (Domain Part 3 row 25).
- *
- * API Contract §5 enumerates `APPLIED | DUPLICATE | PENDING_REVIEW | REJECTED`,
- * but that is the per-event RESULT in the sync RESPONSE, not the domain of the
- * stored column — a duplicate is rejected at the door and never becomes a
- * stored row with `sync_status=DUPLICATE`. §5 confirms exactly one stored
- * value, `pending_review`. One member is not a member set.
+ * What became of an attendance event (API Contract §5; Domain Part 3 row 25). The first
+ * three are stored. REJECTED is only ever an answer to the device: an event for a child
+ * it may not touch leaves no row, and what a manager refused is an amendment.
  */
-export const SYNC_STATUS = [] as const;
+export const SYNC_STATUS = ['APPLIED', 'DUPLICATE', 'PENDING_REVIEW', 'REJECTED'] as const;
 export type SyncStatus = (typeof SYNC_STATUS)[number];
 
-/**
- * PENDING — DISC-017. `notifications.channel` (Domain Part 3 row 47),
- * `notification_preferences` unique(user_id, channel, category) (row 48).
- *
- * Not simply absent — ambiguous, which is worse to guess at. SAD §10 describes
- * the `notifications` worker as "Push/email/SMS dispatch", giving three; SAD
- * §2 says iOS push limits are covered by "in-app + fallback channels", which
- * reads as a fourth. Three or four is exactly the kind of difference that is
- * cheap to settle now and an expand-contract migration later, so the question
- * is asked rather than answered here.
- */
-export const NOTIFICATION_CHANNEL = [] as const;
+/** `notifications.channel` (Domain Part 3 row 47): SAD §10 names three, SAD §2 in-app. */
+export const NOTIFICATION_CHANNEL = ['IN_APP', 'PUSH', 'EMAIL', 'SMS'] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNEL)[number];
+
+/** Domain Model §2.4 L. Whether a day needs review is a flag beside it. */
+export const ATTENDANCE_DAY_STATUS = ['OPEN', 'CLOSED'] as const;
+export type AttendanceDayStatus = (typeof ATTENDANCE_DAY_STATUS)[number];
+
+/**
+ * BR-12: a missing entry, a wrong one, one that never happened. REVIEW is a manager's
+ * decision on an event that waited (API Contract §5.3).
+ */
+export const ATTENDANCE_AMENDMENT_KIND = ['ADD', 'CORRECT', 'VOID', 'REVIEW'] as const;
+export type AttendanceAmendmentKind = (typeof ATTENDANCE_AMENDMENT_KIND)[number];
+
+export const ATTENDANCE_AMENDMENT_STATUS = ['PENDING', 'APPROVED', 'REJECTED'] as const;
+export type AttendanceAmendmentStatus = (typeof ATTENDANCE_AMENDMENT_STATUS)[number];
 
 /**
  * Domain Model §1.4 value objects: `ConsentSet {photo_internal, photo_group,
@@ -269,8 +254,7 @@ export type PlanCode = (typeof PLAN_CODE)[number];
 
 /**
  * Every Part 8 enum by its Part 8 name, for the parity test KF-S0-API-003 runs
- * against the PostgreSQL enums it creates. An enum with an empty member list is
- * one still awaiting DISC-017.
+ * against the PostgreSQL enums it creates.
  */
 export const ENUMS = Object.freeze({
   LifecycleStatus: LIFECYCLE_STATUS,
@@ -298,11 +282,7 @@ export const ENUMS = Object.freeze({
   MedicalRecordCategory: MEDICAL_RECORD_CATEGORY,
   MedicationAuthorizationStatus: MEDICATION_AUTHORIZATION_STATUS,
   ChildDocumentType: CHILD_DOCUMENT_TYPE,
+  AttendanceDayStatus: ATTENDANCE_DAY_STATUS,
+  AttendanceAmendmentKind: ATTENDANCE_AMENDMENT_KIND,
+  AttendanceAmendmentStatus: ATTENDANCE_AMENDMENT_STATUS,
 }) satisfies Record<string, readonly string[]>;
-
-/** Enum names still waiting on DISC-017 — asserted by the contracts test. */
-export const ENUMS_PENDING_DEFINITION: readonly string[] = Object.freeze(
-  Object.entries(ENUMS)
-    .filter(([, members]) => members.length === 0)
-    .map(([name]) => name),
-);

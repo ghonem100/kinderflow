@@ -18,7 +18,7 @@ import process from 'node:process';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { ALL_PERMISSIONS, ENUMS, ENUMS_PENDING_DEFINITION } from '@kf/contracts';
+import { ALL_PERMISSIONS, ENUMS } from '@kf/contracts';
 
 import { MATRIX, ROLE_CODES, derivePairs } from '../prisma/seed-data/role-permission-matrix.mjs';
 
@@ -295,26 +295,11 @@ test('every enum in schema.prisma matches @kf/contracts exactly', () => {
   }
 });
 
-test('the two enums awaiting DISC-017 are absent from the schema', () => {
+test('every Part 8 enum IS in the schema — Blueprint §4 says "all"', () => {
   const schemaEnums = parseSchemaEnums(schemaText);
 
-  assert.deepEqual([...ENUMS_PENDING_DEFINITION].sort(), ['NotificationChannel', 'SyncStatus']);
-  for (const pending of ENUMS_PENDING_DEFINITION) {
-    assert.equal(
-      pending in schemaEnums,
-      false,
-      `${pending} has no approved member set; PostgreSQL cannot hold a valueless enum`,
-    );
-  }
-});
-
-test('every other Part 8 enum IS in the schema — Blueprint §4 says "all"', () => {
-  const schemaEnums = parseSchemaEnums(schemaText);
-  const pending = new Set(ENUMS_PENDING_DEFINITION);
-  const expected = Object.keys(ENUMS).filter((n) => !pending.has(n));
-
-  assert.equal(expected.length, 23);
-  for (const name of expected) {
+  assert.equal(Object.keys(ENUMS).length, 28);
+  for (const name of Object.keys(ENUMS)) {
     assert.ok(name in schemaEnums, `${name} is missing from schema.prisma`);
   }
 });

@@ -258,6 +258,43 @@ export const TABLE_FIXTURES = Object.freeze([
     }),
   },
   {
+    table: 'attendance_days',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      branch_id: refs.branches.id,
+      date: '2026-09-01',
+    }),
+  },
+  {
+    table: 'attendance_events',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      attendance_day_id: refs.attendance_days.id,
+      child_id: refs.children.id,
+      branch_id: refs.branches.id,
+      direction: 'CHECK_IN',
+      occurred_at: '2026-09-01T06:00:00Z',
+      device_recorded_at: '2026-09-01T06:00:00Z',
+      client_event_id: crypto.randomUUID(),
+      sync_status: 'PENDING_REVIEW',
+      review_code: 'SYNC_CLOCK_SKEW',
+      recorded_by: refs.users.id,
+    }),
+  },
+  {
+    table: 'attendance_amendments',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      attendance_day_id: refs.attendance_days.id,
+      kind: 'ADD',
+      direction: 'CHECK_IN',
+      occurred_at: '2026-09-01T06:00:00Z',
+      reason: 'Forgotten',
+      requested_by: refs.users.id,
+    }),
+  },
+  {
     table: 'outbox_events',
     row: (tenantId) => ({
       tenant_id: tenantId,

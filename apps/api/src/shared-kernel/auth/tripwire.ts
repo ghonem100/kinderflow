@@ -16,7 +16,7 @@ import { PrismaService } from '../database/prisma.service.ts';
 import { AppError } from '../errors/app-error.ts';
 import { getTenantStore } from '../tenancy/tenant-context.ts';
 
-/** The tables `belongs_to_another_tenant` knows (migrations M-003b, M-004 and M-004d). */
+/** The tables `belongs_to_another_tenant` knows (migrations M-003b, M-004, M-004d and M-005a). */
 export type TripwireTable =
   | 'users'
   | 'branches'
@@ -28,7 +28,10 @@ export type TripwireTable =
   | 'authorized_pickups'
   | 'medical_records'
   | 'child_documents'
-  | 'media_assets';
+  | 'media_assets'
+  | 'attendance_days'
+  | 'attendance_events'
+  | 'attendance_amendments';
 
 @Injectable()
 export class CrossTenantTripwire {

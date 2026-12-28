@@ -540,6 +540,7 @@ AuthorizedPickup:
     - photo_media_id
     - photo_thumb_url
     - status
+    - valid_until
     - approved_at
     - version
     - created_at
@@ -575,6 +576,10 @@ AuthorizedPickup:
       type: string
       enum: [pending_approval, active, inactive]
       description: Only an active person may collect the child (BR-01).
+    valid_until:
+      type: [string, 'null']
+      format: date
+      description: The last day the person may collect the child. Null is without an end.
     approved_at:
       type: [string, 'null']
       format: date-time
@@ -627,6 +632,10 @@ PickupCreateRequest:
         - $ref: './common.yaml#/Uuid'
         - type: 'null'
       description: An uploaded `pickup_photo` of this child.
+    valid_until:
+      type: [string, 'null']
+      format: date
+      description: The last day the person may collect the child. Null is without an end.
   additionalProperties: false
 
 PickupUpdateRequest:
@@ -655,6 +664,10 @@ PickupUpdateRequest:
         - $ref: './common.yaml#/Uuid'
         - type: 'null'
       description: An uploaded `pickup_photo` of this child.
+    valid_until:
+      type: [string, 'null']
+      format: date
+      description: The last day the person may collect the child. Null is without an end.
     is_active:
       type: boolean
       description: Suspends an approved person, or lets them collect again. Not for parents.

@@ -1755,6 +1755,11 @@ export interface components {
              * @enum {string}
              */
             status: "pending_approval" | "active" | "inactive";
+            /**
+             * Format: date
+             * @description The last day the person may collect the child. Null is without an end.
+             */
+            valid_until: string | null;
             /** Format: date-time */
             approved_at: string | null;
             version: number;
@@ -1772,6 +1777,11 @@ export interface components {
             identity_descriptor?: string | null;
             /** @description An uploaded `pickup_photo` of this child. */
             photo_media_id?: components["schemas"]["Uuid"] | null;
+            /**
+             * Format: date
+             * @description The last day the person may collect the child. Null is without an end.
+             */
+            valid_until?: string | null;
         };
         PickupUpdateRequest: {
             full_name?: string;
@@ -1782,6 +1792,11 @@ export interface components {
             identity_descriptor?: string | null;
             /** @description An uploaded `pickup_photo` of this child. */
             photo_media_id?: components["schemas"]["Uuid"] | null;
+            /**
+             * Format: date
+             * @description The last day the person may collect the child. Null is without an end.
+             */
+            valid_until?: string | null;
             /** @description Suspends an approved person, or lets them collect again. Not for parents. */
             is_active?: boolean;
         };

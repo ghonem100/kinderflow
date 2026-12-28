@@ -87,6 +87,7 @@ export const pickup = (
   photo_media_id: null,
   photo_thumb_url: null,
   status,
+  valid_until: null,
   approved_at: status === 'active' ? at : null,
   ...stamps,
   ...more,

@@ -236,6 +236,10 @@ class PickupOptionalDto {
   @IsOptional()
   @IsUUID()
   readonly photo_media_id?: string | null;
+
+  @IsOptional()
+  @IsDay()
+  readonly valid_until?: string | null;
 }
 
 export class PickupCreateDto extends PickupOptionalDto {

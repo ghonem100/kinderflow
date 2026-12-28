@@ -15,6 +15,7 @@ import {
   todayIn,
   yearsAfter,
 } from '../dist/modules/children/domain/rules.js';
+import { refusalOf } from '../dist/modules/children/domain/pickups.js';
 import {
   childViewFor,
   guardianViewFor,
@@ -156,4 +157,49 @@ test('bad field keys are refused without being printed', () => {
         error.message.includes('KF_FIELD_KEYS') &&
         !error.message.includes(bad),
     );
+});
+
+test('BR-01 — every way in which a person may not collect a child', () => {
+  const today = dayOf('2026-09-01');
+  const good = {
+    childId: 'c',
+    isActive: true,
+    approvedAt: today,
+    deletedAt: null,
+    validUntil: null,
+  };
+  const ask = (entry, inCare = true) => refusalOf({ child: { id: 'c', inCare }, entry, today });
+  const cases = [
+    [good, null],
+    [{ ...good, validUntil: today }, null],
+    [undefined, 'NO_PERSON'],
+    [null, 'NOT_ON_LIST'],
+    [{ ...good, childId: 'd' }, 'OTHER_CHILD'],
+    [{ ...good, deletedAt: today }, 'REMOVED'],
+    [{ ...good, approvedAt: null }, 'PENDING_APPROVAL'],
+    [{ ...good, isActive: false }, 'SWITCHED_OFF'],
+    [{ ...good, validUntil: dayOf('2026-08-31') }, 'EXPIRED'],
+  ];
+  for (const [entry, refusal] of cases) assert.equal(ask(entry), refusal, String(refusal));
+  assert.equal(ask(good, false), 'CHILD_NOT_IN_CARE');
+
+  // Of all combinations, exactly the good ones pass.
+  const flags = [true, false];
+  for (const inCare of flags)
+    for (const own of flags)
+      for (const isActive of flags)
+        for (const approved of flags)
+          for (const removed of flags)
+            for (const validUntil of [null, today, dayOf('2026-08-31')]) {
+              const entry = {
+                childId: own ? 'c' : 'd',
+                isActive,
+                approvedAt: approved ? today : null,
+                deletedAt: removed ? today : null,
+                validUntil,
+              };
+              const fine = inCare && own && isActive && approved && !removed;
+              const inTime = validUntil === null || validUntil >= today;
+              assert.equal(ask(entry, inCare) === null, fine && inTime);
+            }
 });

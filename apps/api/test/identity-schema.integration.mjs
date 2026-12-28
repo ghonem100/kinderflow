@@ -158,6 +158,13 @@ test('kf_resolver reads the named columns and nothing else, and nobody can becom
   assert.deepEqual(
     rows.map((r) => r.p),
     [
+      'attendance_amendments.id:SELECT',
+      'attendance_amendments.tenant_id:SELECT',
+      'attendance_days.id:SELECT',
+      'attendance_days.status:SELECT',
+      'attendance_days.tenant_id:SELECT',
+      'attendance_events.id:SELECT',
+      'attendance_events.tenant_id:SELECT',
       'authorized_pickups.id:SELECT',
       'authorized_pickups.tenant_id:SELECT',
       'branches.id:SELECT',
