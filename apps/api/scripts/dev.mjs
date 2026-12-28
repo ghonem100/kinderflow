@@ -8,14 +8,21 @@
  * The repo-root `.env` is passed with `--env-file-if-exists`.
  */
 import { spawn, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const apiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = path.resolve(apiRoot, '..', '..', '.env');
-const bin = (name) =>
-  path.join(apiRoot, 'node_modules', '.bin', process.platform === 'win32' ? `${name}.cmd` : name);
+// `prisma` is linked in this package's own .bin; `tsc` only in the workspace
+// root's, because `typescript` is a root devDependency.
+const bin = (name) => {
+  const file = process.platform === 'win32' ? `${name}.cmd` : name;
+  const dirs = [apiRoot, path.resolve(apiRoot, '..', '..')];
+  const candidates = dirs.map((dir) => path.join(dir, 'node_modules', '.bin', file));
+  return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0];
+};
 const opts = { cwd: apiRoot, stdio: 'inherit', shell: process.platform === 'win32' };
 
 for (const step of [
