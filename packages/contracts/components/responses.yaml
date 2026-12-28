@@ -51,6 +51,13 @@ responses:
         schema:
           $ref: './schemas/common.yaml#/ProblemDetails'
 
+  Conflict:
+    description: '`VERSION_CONFLICT` — the record changed since it was read. Read it again.'
+    content:
+      application/problem+json:
+        schema:
+          $ref: './schemas/common.yaml#/ProblemDetails'
+
   UnprocessableEntity:
     description: '`VALIDATION_FAILED` with `errors[]` JSON Pointers, or a business-rule code.'
     content:

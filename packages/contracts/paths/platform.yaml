@@ -1,0 +1,128 @@
+# §2.17 Platform plane, for platform staff only.
+# These carry no tenant's operational data; reaching that takes break-glass.
+
+tenants:
+  get:
+    tags: [platform]
+    operationId: platformTenantList
+    summary: Tenant registry
+    x-permission-code: platform:tenant:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[status]
+        in: query
+        required: false
+        description: Only tenants in this state.
+        schema:
+          $ref: '../components/schemas/tenancy.yaml#/LifecycleStatus'
+    responses:
+      '200':
+        description: A page of tenants, oldest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/platform.yaml#/PlatformTenant'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [platform]
+    operationId: platformTenantCreate
+    summary: Provision a tenant
+    description: >-
+      Creates the organization with its default settings and its subscription, and emails
+      the owner an invitation. All of it happens or none of it does. The same
+      Idempotency-Key returns the first response.
+    x-permission-code: platform:tenant:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [TENANT-PROVISIONED]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/platform.yaml#/PlatformTenantCreateRequest'
+    responses:
+      '201':
+        description: Provisioned. A replay returns the first response.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformTenantProvisioned'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        description: DUPLICATE_RESOURCE. The slug is taken, or the key was used for a different request.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+tenant:
+  get:
+    tags: [platform]
+    operationId: platformTenantGet
+    summary: One tenant
+    x-permission-code: platform:tenant:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The tenant.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformTenant'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

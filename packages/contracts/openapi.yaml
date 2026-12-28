@@ -105,6 +105,33 @@ paths:
   /auth/mfa/verify:
     $ref: './paths/auth.yaml#/mfaVerify'
 
+  /organization:
+    $ref: './paths/organization.yaml#/organization'
+  /settings:
+    $ref: './paths/organization.yaml#/settings'
+  /branches:
+    $ref: './paths/structure.yaml#/branches'
+  /branches/{id}:
+    $ref: './paths/structure.yaml#/branch'
+  /branches/{id}/archive:
+    $ref: './paths/structure.yaml#/branchArchive'
+  /classrooms:
+    $ref: './paths/structure.yaml#/classrooms'
+  /classrooms/{id}:
+    $ref: './paths/structure.yaml#/classroom'
+  /classrooms/{id}/archive:
+    $ref: './paths/structure.yaml#/classroomArchive'
+  /classrooms/{id}/roster:
+    $ref: './paths/structure.yaml#/classroomRoster'
+  /subscription:
+    $ref: './paths/organization.yaml#/subscription'
+  /feature-flags:
+    $ref: './paths/organization.yaml#/featureFlags'
+  /platform/tenants:
+    $ref: './paths/platform.yaml#/tenants'
+  /platform/tenants/{id}:
+    $ref: './paths/platform.yaml#/tenant'
+
 components:
   securitySchemes:
     bearerJwt:
@@ -119,6 +146,12 @@ components:
       $ref: './components/parameters.yaml#/IdempotencyKeyHeader'
     IfMatchHeader:
       $ref: './components/parameters.yaml#/IfMatchHeader'
+    IfMatchRequiredHeader:
+      $ref: './components/parameters.yaml#/IfMatchRequiredHeader'
+    IdempotencyKeyRequiredHeader:
+      $ref: './components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    IdParam:
+      $ref: './components/parameters.yaml#/IdParam'
     AcceptLanguageHeader:
       $ref: './components/parameters.yaml#/AcceptLanguageHeader'
 
@@ -139,6 +172,8 @@ components:
       $ref: './components/responses.yaml#/responses/Forbidden'
     NotFound:
       $ref: './components/responses.yaml#/responses/NotFound'
+    Conflict:
+      $ref: './components/responses.yaml#/responses/Conflict'
     UnprocessableEntity:
       $ref: './components/responses.yaml#/responses/UnprocessableEntity'
     TooManyRequests:
@@ -179,3 +214,57 @@ components:
       $ref: './components/schemas/health.yaml#/HealthResponse'
     ReadinessResponse:
       $ref: './components/schemas/health.yaml#/ReadinessResponse'
+    LifecycleStatus:
+      $ref: './components/schemas/tenancy.yaml#/LifecycleStatus'
+    BranchStatus:
+      $ref: './components/schemas/tenancy.yaml#/BranchStatus'
+    ClassroomStatus:
+      $ref: './components/schemas/tenancy.yaml#/ClassroomStatus'
+    PlanCode:
+      $ref: './components/schemas/tenancy.yaml#/PlanCode'
+    NameInput:
+      $ref: './components/schemas/tenancy.yaml#/NameInput'
+    TimeOfDay:
+      $ref: './components/schemas/tenancy.yaml#/TimeOfDay'
+    Timezone:
+      $ref: './components/schemas/tenancy.yaml#/Timezone'
+    Phone:
+      $ref: './components/schemas/tenancy.yaml#/Phone'
+    Organization:
+      $ref: './components/schemas/tenancy.yaml#/Organization'
+    OrganizationUpdateRequest:
+      $ref: './components/schemas/tenancy.yaml#/OrganizationUpdateRequest'
+    QuietHours:
+      $ref: './components/schemas/tenancy.yaml#/QuietHours'
+    TenantSettings:
+      $ref: './components/schemas/tenancy.yaml#/TenantSettings'
+    TenantSettingsUpdateRequest:
+      $ref: './components/schemas/tenancy.yaml#/TenantSettingsUpdateRequest'
+    GeoPoint:
+      $ref: './components/schemas/tenancy.yaml#/GeoPoint'
+    Branch:
+      $ref: './components/schemas/tenancy.yaml#/Branch'
+    BranchCreateRequest:
+      $ref: './components/schemas/tenancy.yaml#/BranchCreateRequest'
+    BranchUpdateRequest:
+      $ref: './components/schemas/tenancy.yaml#/BranchUpdateRequest'
+    AgeRange:
+      $ref: './components/schemas/tenancy.yaml#/AgeRange'
+    Classroom:
+      $ref: './components/schemas/tenancy.yaml#/Classroom'
+    ClassroomCreateRequest:
+      $ref: './components/schemas/tenancy.yaml#/ClassroomCreateRequest'
+    ClassroomUpdateRequest:
+      $ref: './components/schemas/tenancy.yaml#/ClassroomUpdateRequest'
+    ClassroomRoster:
+      $ref: './components/schemas/tenancy.yaml#/ClassroomRoster'
+    Subscription:
+      $ref: './components/schemas/tenancy.yaml#/Subscription'
+    FeatureFlags:
+      $ref: './components/schemas/tenancy.yaml#/FeatureFlags'
+    PlatformTenant:
+      $ref: './components/schemas/platform.yaml#/PlatformTenant'
+    PlatformTenantCreateRequest:
+      $ref: './components/schemas/platform.yaml#/PlatformTenantCreateRequest'
+    PlatformTenantProvisioned:
+      $ref: './components/schemas/platform.yaml#/PlatformTenantProvisioned'
