@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { ClassroomTeachers } from './application/classroom-teachers.ts';
 import { GrantScopeResolver } from './application/grant-scope.resolver.ts';
 import { LoginService } from './application/login.service.ts';
 import { MeService } from './application/me.service.ts';
@@ -18,6 +19,7 @@ import { AuthController } from './presentation/auth.controller.ts';
   controllers: [AuthController],
   providers: [
     AccountRepository,
+    ClassroomTeachers,
     GrantScopeResolver,
     LoginAttempts,
     LoginService,
@@ -30,6 +32,6 @@ import { AuthController } from './presentation/auth.controller.ts';
     SessionService,
     TokenService,
   ],
-  exports: [GrantScopeResolver, SessionPrincipalResolver, SessionService],
+  exports: [ClassroomTeachers, GrantScopeResolver, SessionPrincipalResolver, SessionService],
 })
 export class IamModule {}

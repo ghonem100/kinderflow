@@ -78,7 +78,8 @@ function permissionViolations(operations) {
 
 /** AC3: an error code written into the spec that the catalog does not define. */
 function errorCodeViolations(referenced) {
-  const known = new Set(ALL_ERROR_CODES);
+  // Enum members are written the same way as codes.
+  const known = new Set([...ALL_ERROR_CODES, ...Object.values(ENUMS).flat()]);
   return [...referenced.entries()]
     .filter(([code]) => !known.has(code))
     .map(([code, where]) => `${where} — "${code}" is not in errors.ts`);
@@ -460,9 +461,8 @@ test('every operation carries all four contract extensions', () => {
   }
 });
 
-test('the seeded scope is health plus §2.1 auth, and nothing else', () => {
-  // Requirement 2 is definitions only. An operation appearing here that is not
-  // health or auth means someone started Sprint 1 inside this task.
+test('the operations are the ones listed here, and nothing else', () => {
+  // An endpoint enters the contract on purpose, so adding one means editing this list.
   const ids = OPERATIONS.map((op) => op.operationId).sort();
   assert.deepEqual(ids, [
     'authInvitationsAccept',
@@ -474,7 +474,27 @@ test('the seeded scope is health plus §2.1 auth, and nothing else', () => {
     'authPasswordForgot',
     'authPasswordReset',
     'authRefresh',
+    'branchArchive',
+    'branchCreate',
+    'branchGet',
+    'branchList',
+    'branchUpdate',
+    'classroomArchive',
+    'classroomCreate',
+    'classroomGet',
+    'classroomList',
+    'classroomRosterGet',
+    'classroomUpdate',
+    'featureFlagsGet',
     'healthLive',
     'healthReady',
+    'organizationGet',
+    'organizationUpdate',
+    'platformTenantCreate',
+    'platformTenantGet',
+    'platformTenantList',
+    'settingsGet',
+    'settingsUpdate',
+    'subscriptionGet',
   ]);
 });

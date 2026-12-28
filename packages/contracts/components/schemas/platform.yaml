@@ -1,0 +1,80 @@
+# §2.17 Platform plane.
+
+PlatformTenant:
+  type: object
+  required: [id, slug, name, status, contact_email, contact_phone, version, created_at, updated_at]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    slug:
+      type: string
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    status:
+      $ref: './tenancy.yaml#/LifecycleStatus'
+    contact_email:
+      type: [string, 'null']
+    contact_phone:
+      type: [string, 'null']
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+PlatformTenantCreateRequest:
+  type: object
+  required: [slug, name, plan, owner]
+  properties:
+    slug:
+      type: string
+      minLength: 2
+      maxLength: 63
+      pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+      description: Unique, and permanent.
+    name:
+      $ref: './tenancy.yaml#/NameInput'
+    plan:
+      $ref: './tenancy.yaml#/PlanCode'
+    owner:
+      type: object
+      required: [email, display_name]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+      additionalProperties: false
+    contact_phone:
+      $ref: './tenancy.yaml#/Phone'
+  additionalProperties: false
+
+PlatformTenantProvisioned:
+  type: object
+  required: [tenant, plan, owner]
+  properties:
+    tenant:
+      $ref: '#/PlatformTenant'
+    plan:
+      $ref: './tenancy.yaml#/PlanCode'
+    owner:
+      type: object
+      required: [user_id, email, invitation_expires_at]
+      properties:
+        user_id:
+          $ref: './common.yaml#/Uuid'
+        email:
+          type: string
+        invitation_expires_at:
+          type: string
+          format: date-time
+      additionalProperties: false
+  additionalProperties: false

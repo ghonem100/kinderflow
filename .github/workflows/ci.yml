@@ -148,10 +148,10 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Start PostgreSQL (dev compose stack)
+      - name: Start PostgreSQL and Redis (dev compose stack)
         run: |
           cp .env.example .env
-          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres
+          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres redis
 
       - name: Run the isolation harness
         if: matrix.verify_leak == '0'

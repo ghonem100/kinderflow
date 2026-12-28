@@ -1,0 +1,205 @@
+# §2.2 Organization and settings, §2.16 subscription and feature flags — RL-B.
+
+organization:
+  get:
+    tags: [organization]
+    operationId: organizationGet
+    summary: The nursery itself
+    x-permission-code: organization:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: The organization.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/tenancy.yaml#/Organization'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [organization]
+    operationId: organizationUpdate
+    summary: Update the profile
+    description: >-
+      The slug and the lifecycle status are not editable here.
+    x-permission-code: organization:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ORGANIZATION-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/tenancy.yaml#/OrganizationUpdateRequest'
+    responses:
+      '200':
+        description: Updated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/tenancy.yaml#/Organization'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+settings:
+  get:
+    tags: [organization]
+    operationId: settingsGet
+    summary: Tenant settings
+    x-permission-code: settings:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: The settings.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/tenancy.yaml#/TenantSettings'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [organization]
+    operationId: settingsUpdate
+    summary: Update tenant settings
+    x-permission-code: settings:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SETTINGS-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/tenancy.yaml#/TenantSettingsUpdateRequest'
+    responses:
+      '200':
+        description: Updated.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/tenancy.yaml#/TenantSettings'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+subscription:
+  get:
+    tags: [subscription]
+    operationId: subscriptionGet
+    summary: Plan, limits and usage
+    x-permission-code: subscription:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: The active subscription.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/tenancy.yaml#/Subscription'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        description: RESOURCE_NOT_FOUND. The nursery has no active subscription.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+featureFlags:
+  get:
+    tags: [subscription]
+    operationId: featureFlagsGet
+    summary: Feature flags as resolved for this tenant
+    description: >-
+      A tenant override wins over the global value. A change is visible within a minute.
+    x-permission-code: organization:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: Every flag with its value.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/tenancy.yaml#/FeatureFlags'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

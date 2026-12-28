@@ -2,6 +2,8 @@ import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
 
 import { GrantScopeResolver, IamModule, SessionPrincipalResolver } from './modules/iam/index.ts';
+import { StaffModule } from './modules/staff/index.ts';
+import { TenancyModule } from './modules/tenancy/index.ts';
 import { AuditContextInterceptor } from './shared-kernel/audit/audit-context.interceptor.ts';
 import { AuditModule } from './shared-kernel/audit/audit.module.ts';
 import { AuthModule, type AuthModuleOptions } from './shared-kernel/auth/auth.module.ts';
@@ -10,6 +12,7 @@ import { ConfigModule } from './shared-kernel/config/config.module.ts';
 import { DatabaseModule } from './shared-kernel/database/database.module.ts';
 import { ProblemDetailsFilter } from './shared-kernel/errors/problem-details.filter.ts';
 import { HealthModule } from './shared-kernel/health/health.module.ts';
+import { HttpModule } from './shared-kernel/http/http.module.ts';
 import { LoggingModule, type LoggingOptions } from './shared-kernel/logging/logging.module.ts';
 import { MailModule } from './shared-kernel/mail/mail.module.ts';
 import { RedisModule } from './shared-kernel/redis/redis.module.ts';
@@ -38,6 +41,7 @@ export class AppModule {
         DiscoveryModule,
         DatabaseModule,
         RedisModule,
+        HttpModule,
         IamModule,
         AuthModule.forRoot(
           options.auth ?? {
@@ -47,6 +51,8 @@ export class AppModule {
           },
         ),
         AuditModule,
+        TenancyModule,
+        StaffModule,
         MailModule,
         HealthModule,
         ...(options.extraModules ?? []),

@@ -61,8 +61,9 @@ function jarOf(res) {
   return jar;
 }
 
-export function authHarness() {
-  const db = scratchDatabase('kf_auth');
+/** `database`: one the caller made and will drop, instead of a scratch one. */
+export function authHarness({ database } = {}) {
+  const db = database ?? scratchDatabase('kf_auth');
   const redis = new Redis(REDIS_URL, { lazyConnect: true });
   const kf = {
     app: undefined,
@@ -71,8 +72,10 @@ export function authHarness() {
     redis,
 
     async start(extraModules = [], env = {}) {
-      await db.create();
-      db.migrateAndSeed();
+      if (!database) {
+        await db.create();
+        db.migrateAndSeed();
+      }
       await redis.connect();
       await redis.flushdb();
       Object.assign(
@@ -95,7 +98,7 @@ export function authHarness() {
       await kf.app?.close();
       if (redis.status === 'ready') await redis.flushdb();
       redis.disconnect();
-      await db.drop();
+      if (!database) await db.drop();
     },
 
     /** As the superuser: for arranging a state and for looking, never for proving access. */
@@ -121,6 +124,14 @@ export function authHarness() {
         [id, slug, status],
       );
       return { id, slug };
+    },
+    async settings(tenantId) {
+      await kf.sql(
+        `INSERT INTO tenant_settings (tenant_id, locale, timezone, quiet_hours_start, quiet_hours_end,
+                                      billing_cycle_day, retention_years, updated_at)
+         VALUES ($1, 'ar-EG', 'Africa/Cairo', '20:00', '08:00', 1, 5, now())`,
+        [tenantId],
+      );
     },
     /** `tenantId: null` makes platform staff; leaving it out makes a tenant. */
     async user({ tenantId, role = 'OWNER', status = 'ACTIVE', email, passwordHash } = {}) {

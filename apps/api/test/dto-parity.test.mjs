@@ -8,9 +8,15 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  branchCreateRequestSchema,
+  branchUpdateRequestSchema,
+  classroomCreateRequestSchema,
+  classroomUpdateRequestSchema,
   loginRequestSchema,
+  organizationUpdateRequestSchema,
   passwordForgotRequestSchema,
   passwordResetRequestSchema,
+  tenantSettingsUpdateRequestSchema,
 } from '@kf/contracts';
 
 import {
@@ -18,6 +24,14 @@ import {
   PasswordForgotDto,
   PasswordResetDto,
 } from '../dist/modules/iam/presentation/auth.dto.js';
+import {
+  BranchCreateDto,
+  BranchUpdateDto,
+  ClassroomCreateDto,
+  ClassroomUpdateDto,
+  OrganizationUpdateDto,
+  SettingsUpdateDto,
+} from '../dist/modules/tenancy/presentation/tenancy.dto.js';
 import { createValidationPipe } from '../dist/shared-kernel/http/validation.pipe.js';
 
 const EMAILS = {
@@ -28,6 +42,62 @@ const text = (min, max) => ({
   valid: ['x'.repeat(Math.max(min, 1)), 'ك'.repeat(max), 'x'.repeat(max)],
   invalid: ['x'.repeat(max + 1), 7, null, ...(min > 0 ? ['x'.repeat(min - 1)] : [])],
 });
+
+const integer = (min, max) => ({
+  valid: [min, max],
+  invalid: [min - 1, max + 1, min + 0.5, String(min), null],
+});
+const nullable = ({ valid, invalid }) => ({
+  valid: [...valid, null],
+  invalid: invalid.filter((value) => value !== null),
+});
+const TIMES = ['00:00', '23:59'];
+const NOT_TIMES = ['24:00', '9:00', '09:60', '09:00:00', '', 900, null];
+const NAME = {
+  valid: [{ ar: 'ف', en: 'x'.repeat(200) }],
+  invalid: [
+    { ar: 'ف' },
+    { ar: '', en: 'x' },
+    { ar: 'ف', en: 'x'.repeat(201) },
+    [{ ar: 'ف', en: 'x' }],
+    [],
+    'x',
+    null,
+  ],
+};
+const PHONE = {
+  valid: ['+20 100 123 4567', '19123', '02 (1234) 56'],
+  invalid: ['', '+', 'phone', '1'.repeat(21), 19123, null],
+};
+const ZONE = {
+  valid: ['Africa/Cairo', 'UTC'],
+  invalid: ['', 'Mars/Base', 'x'.repeat(65), 2, null],
+};
+const TIME = { valid: TIMES, invalid: NOT_TIMES };
+const POINT = {
+  valid: [{ latitude: -90, longitude: 180 }],
+  invalid: [{ latitude: 91, longitude: 0 }, { latitude: 0 }, { latitude: '0', longitude: 0 }, 'x'],
+};
+const AGES = {
+  valid: [{ min_months: 0, max_months: 216 }],
+  invalid: [
+    { min_months: 0 },
+    { min_months: -1, max_months: 5 },
+    { min_months: 1.5, max_months: 5 },
+    null,
+  ],
+};
+const BRANCH = {
+  name: NAME,
+  address: nullable(text(0, 500)),
+  phone: nullable(PHONE),
+  location: nullable(POINT),
+  timezone: ZONE,
+  closing_time: TIME,
+  late_pickup_grace_minutes: integer(0, 240),
+};
+const CLASSROOM = { name: NAME, capacity: integer(1, 500), age_range: AGES };
+const BRANCH_ID = '01890a5d-ac96-774b-bcce-b302099a8057';
 
 /** One valid body per DTO; each field is then replaced by each of its values. */
 const CASES = [
@@ -50,6 +120,60 @@ const CASES = [
     schema: passwordResetRequestSchema,
     body: { token: 't', password: 'long enough' },
     fields: { token: { valid: ['x'], invalid: ['', 1, null] }, password: text(10, 256) },
+    optional: [],
+  },
+  {
+    dto: OrganizationUpdateDto,
+    schema: organizationUpdateRequestSchema,
+    body: {},
+    fields: { name: NAME, contact_email: nullable(EMAILS), contact_phone: nullable(PHONE) },
+    optional: [],
+  },
+  {
+    dto: SettingsUpdateDto,
+    schema: tenantSettingsUpdateRequestSchema,
+    body: {},
+    fields: {
+      locale: { valid: ['ar', 'en', 'ar-EG'], invalid: ['fr', 'ar-eg', '', 1, null] },
+      timezone: ZONE,
+      quiet_hours: {
+        valid: [{ start: '20:00', end: '08:00' }],
+        invalid: [{ start: '20:00' }, { start: '20:00', end: '8' }, null],
+      },
+      billing_cycle_day: integer(1, 28),
+    },
+    optional: [],
+  },
+  {
+    dto: BranchCreateDto,
+    schema: branchCreateRequestSchema,
+    body: { name: NAME.valid[0], closing_time: '16:00' },
+    fields: BRANCH,
+    optional: [],
+  },
+  {
+    dto: BranchUpdateDto,
+    schema: branchUpdateRequestSchema,
+    body: {},
+    fields: BRANCH,
+    optional: [],
+  },
+  {
+    dto: ClassroomCreateDto,
+    schema: classroomCreateRequestSchema,
+    body: { branch_id: BRANCH_ID, name: NAME.valid[0], capacity: 5, age_range: AGES.valid[0] },
+    fields: {
+      ...CLASSROOM,
+      branch_id: { valid: [BRANCH_ID], invalid: ['x', '', 1, null] },
+      status: { valid: ['DRAFT', 'ACTIVE'], invalid: ['ARCHIVED', '', null] },
+    },
+    optional: [],
+  },
+  {
+    dto: ClassroomUpdateDto,
+    schema: classroomUpdateRequestSchema,
+    body: {},
+    fields: { ...CLASSROOM, status: { valid: ['ACTIVE'], invalid: ['DRAFT', 'ARCHIVED', null] } },
     optional: [],
   },
 ];

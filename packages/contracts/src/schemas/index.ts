@@ -3,4 +3,5 @@
  * and version with the OpenAPI spec, so they live here and not in @kf/shared.
  */
 export * from './common.js';
+export * from './tenancy.js';
 export * from './auth.js';

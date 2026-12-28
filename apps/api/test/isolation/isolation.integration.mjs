@@ -1,5 +1,5 @@
 /**
- * KF-S0-RLS-003 — the PR-blocking tenant isolation run. NEEDS POSTGRESQL.
+ * KF-S0-RLS-003 — the PR-blocking tenant isolation run. NEEDS POSTGRESQL AND REDIS.
  *
  * Builds a scratch database exactly as production is built (bootstrap.sql,
  * `prisma migrate deploy`, seed), then runs the harness over the REAL schema
@@ -8,6 +8,7 @@
  * write that succeeds.
  *
  * Like the API-003 suite, it fails rather than skips when PostgreSQL is not
+ * or Redis is not
  * reachable: a gate that goes green by not running is no gate.
  *
  * The report is printed, and also written to $KF_ISOLATION_REPORT when set (CI
@@ -26,7 +27,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import process from 'node:process';
 
-import { OPERATIONS } from '@kf/contracts';
+import { ALL_PERMISSIONS, OPERATIONS } from '@kf/contracts';
 
 import {
   GLOBAL_TABLES,
@@ -39,10 +40,26 @@ import {
   TWO_TIER_FIXTURES,
 } from './coverage.mjs';
 import { scratchDatabase, withClient } from './db.mjs';
+import { derivePairs } from '../../prisma/seed-data/role-permission-matrix.mjs';
+import { authHarness } from '../support/auth-harness.mjs';
+import { endpointProbe, PLATFORM_ROLES } from './endpoint-probe.mjs';
 import { formatReport, runHarness } from './harness.mjs';
 import { TENANT_A, TENANT_B } from './tenants.mjs';
 
 const db = scratchDatabase('kf_iso');
+
+const api = authHarness({ database: db });
+const PROBES = Object.fromEntries(
+  Object.entries(ENDPOINT_PROBES).map(([id, request]) => [id, endpointProbe(api, request)]),
+);
+const GRANTED = new Set(
+  derivePairs(ALL_PERMISSIONS).pairs.map(({ role, code }) => `${role} ${code}`),
+);
+
+const expected = (role, permission) => {
+  if (PLATFORM_ROLES.has(role)) return [401, undefined];
+  return GRANTED.has(`${role} ${permission}`) ? [404, 'SEC-PERM-003'] : [403, undefined];
+};
 
 let globalRefs = {};
 
@@ -53,7 +70,8 @@ const harness = (overrides = {}) =>
     globalTables: GLOBAL_TABLES,
     fixtures: TABLE_FIXTURES,
     operations: OPERATIONS,
-    endpointProbes: ENDPOINT_PROBES,
+    endpointProbes: PROBES,
+    expected,
     endpointExemptions: ENDPOINT_EXEMPTIONS,
     twoTierFixtures: TWO_TIER_FIXTURES,
     globalRefs,
@@ -76,9 +94,13 @@ before(async () => {
     const role = await c.query(`SELECT * FROM roles WHERE code = 'BRANCH_MANAGER'`);
     globalRefs = { subscription_plans: plan.rows[0], roles: role.rows[0] };
   });
+  await api.start();
 });
 
-after(() => db.drop());
+after(async () => {
+  await api.stop();
+  await db.drop();
+});
 
 test('AC1 — the clean schema passes with every tenant table and operation covered', async () => {
   const report = await harness();
