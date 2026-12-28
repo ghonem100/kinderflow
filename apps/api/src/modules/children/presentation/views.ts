@@ -10,6 +10,8 @@ import type { ConsentSet } from '../application/consent.service.ts';
 import type { FoundGuardian, GuardianRow, LinkRow, Seen } from '../application/guardian.service.ts';
 import type { FullRecord, MedicalList } from '../application/medical.service.ts';
 import { masked } from '../application/national-id.ts';
+import type { ListedPickup, PickupRow } from '../application/pickup.service.ts';
+import { pickupStatus } from '../domain/pickups.ts';
 import { isoDay } from '../domain/rules.ts';
 import { childViewFor, guardianViewFor } from '../domain/views.ts';
 
@@ -133,6 +135,28 @@ export const medicalListView = (list: MedicalList): Schemas['MedicalRecord'][] =
         category: row.category,
         summary: row.summary,
       }));
+
+export const pickupView = (row: PickupRow): Schemas['AuthorizedPickup'] => ({
+  id: row.id,
+  child_id: row.childId,
+  full_name: row.fullName,
+  relationship: row.relationship,
+  phone: row.phone,
+  national_id_masked: masked(row),
+  national_id: row.nationalId ?? null,
+  identity_descriptor: row.identityDescriptor,
+  // Photos arrive with KF-S2-MEDIA-002.
+  photo_media_id: null,
+  status: pickupStatus(row),
+  approved_at: row.approvedAt?.toISOString() ?? null,
+  ...stamps(row),
+});
+
+export const listedPickupView = ({ child, ...row }: ListedPickup): Schemas['PickupListItem'] => ({
+  pickup: pickupView(row),
+  child: { id: child.id, name: nameOf(child) },
+  branch_id: child.branchId,
+});
 
 export const consentSetView = ({ answers, version }: ConsentSet): Schemas['ConsentSet'] => ({
   consents: answers.map(({ type, row }) => ({

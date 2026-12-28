@@ -23,6 +23,8 @@ import {
   loginRequestSchema,
   medicalRecordCreateRequestSchema,
   medicalRecordUpdateRequestSchema,
+  pickupCreateRequestSchema,
+  pickupUpdateRequestSchema,
   organizationUpdateRequestSchema,
   passwordForgotRequestSchema,
   passwordResetRequestSchema,
@@ -43,6 +45,8 @@ import {
   GuardianUpdateDto,
   MedicalRecordCreateDto,
   MedicalRecordUpdateDto,
+  PickupCreateDto,
+  PickupUpdateDto,
 } from '../dist/modules/children/presentation/children.dto.js';
 import {
   InvitationAcceptDto,
@@ -168,6 +172,14 @@ const GUARDIAN = {
   phone: MOBILE,
   email: nullable(EMAILS),
   national_id: nullable(NATIONAL_ID),
+};
+const PICKUP = {
+  full_name: text(1, 200),
+  relationship: text(1, 100),
+  phone: MOBILE,
+  national_id: nullable(NATIONAL_ID),
+  identity_descriptor: nullable(text(0, 300)),
+  photo_media_id: ID_OR_NULL,
 };
 const ANSWERS = {
   valid: [[{ type: 'PHOTO_GROUP', granted: false }]],
@@ -414,6 +426,20 @@ const CASES = [
     schema: medicalRecordUpdateRequestSchema,
     body: {},
     fields: MEDICAL,
+    optional: [],
+  },
+  {
+    dto: PickupCreateDto,
+    schema: pickupCreateRequestSchema,
+    body: { full_name: 'x', relationship: 'x', phone: '+201001234567' },
+    fields: PICKUP,
+    optional: [],
+  },
+  {
+    dto: PickupUpdateDto,
+    schema: pickupUpdateRequestSchema,
+    body: {},
+    fields: { ...PICKUP, is_active: FLAG },
     optional: [],
   },
   {

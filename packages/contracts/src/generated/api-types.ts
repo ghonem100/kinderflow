@@ -893,7 +893,7 @@ export interface paths {
         };
         /**
          * Pickup entries of all children in the caller’s scope
-         * @description Oldest first. With `filter[status]` pending_approval it is the approval queue. Always read fresh.
+         * @description Of the children in care, oldest first. With `filter[status]` pending_approval it is the approval queue. Always read fresh.
          */
         get: operations["pickupList"];
         put?: never;

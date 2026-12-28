@@ -38,6 +38,7 @@ import {
   IsNested,
   NameDto,
 } from '../../../shared-kernel/http/validators.ts';
+import { PICKUP_STATUS, type PickupStatus } from '../domain/pickups.ts';
 
 const IsListOf = (type: () => new () => object, max: number): PropertyDecorator =>
   applyDecorators(IsArray(), ArrayMaxSize(max), ValidateNested({ each: true }), Type(type));
@@ -218,6 +219,66 @@ export class ChildWithdrawDto {
   @IfPresent()
   @IsDay()
   readonly withdrawn_on?: string;
+}
+
+class PickupOptionalDto {
+  @IsOptional()
+  @IsNationalId()
+  readonly national_id?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  readonly identity_descriptor?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  readonly photo_media_id?: string | null;
+}
+
+export class PickupCreateDto extends PickupOptionalDto {
+  @IsString()
+  @Length(1, 200)
+  readonly full_name!: string;
+
+  @IsString()
+  @Length(1, 100)
+  readonly relationship!: string;
+
+  @IsMobilePhone()
+  readonly phone!: string;
+}
+
+export class PickupUpdateDto extends PickupOptionalDto {
+  @IfPresent()
+  @IsString()
+  @Length(1, 200)
+  readonly full_name?: string;
+
+  @IfPresent()
+  @IsString()
+  @Length(1, 100)
+  readonly relationship?: string;
+
+  @IfPresent()
+  @IsMobilePhone()
+  readonly phone?: string;
+
+  @IfPresent()
+  @IsBoolean()
+  readonly is_active?: boolean;
+}
+
+export class PickupIncludeQueryDto {
+  @IfPresent()
+  @IsIn(['national_id'])
+  readonly include?: 'national_id';
+}
+
+export class PickupListQueryDto extends PageQueryDto {
+  @IfPresent()
+  @IsIn(PICKUP_STATUS)
+  readonly 'filter[status]'?: PickupStatus;
 }
 
 class SearchQueryDto extends PageQueryDto {

@@ -328,6 +328,21 @@ export const ENDPOINT_PROBES = Object.freeze({
   guardianGet: byId('guardians', 'GET', '/guardians/{id}'),
   guardianUpdate: byId('guardians', 'PATCH', '/guardians/{id}', { full_name: 'x' }),
   guardianInvite: byId('guardians', 'POST', '/guardians/{id}/invite'),
+  childPickupList: byId('children', 'GET', '/children/{id}/authorized-pickups'),
+  childPickupCreate: byId('children', 'POST', '/children/{id}/authorized-pickups', {
+    full_name: 'x',
+    relationship: 'x',
+    phone: '+201001234567',
+  }),
+  childPickupUpdate: byId('children', 'PATCH', `/children/{id}/authorized-pickups/${SOME_ID}`, {
+    full_name: 'x',
+  }),
+  childPickupRemove: byId('children', 'DELETE', `/children/{id}/authorized-pickups/${SOME_ID}`),
+  childPickupApprove: byId(
+    'children',
+    'POST',
+    `/children/{id}/authorized-pickups/${SOME_ID}/approve`,
+  ),
   childMedicalRecordList: byId('children', 'GET', '/children/{id}/medical-records'),
   childMedicalRecordCreate: byId('children', 'POST', '/children/{id}/medical-records', {
     category: 'ALLERGY',
@@ -350,12 +365,6 @@ export const ENDPOINT_PROBES = Object.freeze({
 export const NOT_SERVED = Object.freeze([
   'authMfaEnroll',
   'authMfaVerify',
-  'pickupList',
-  'childPickupList',
-  'childPickupCreate',
-  'childPickupUpdate',
-  'childPickupRemove',
-  'childPickupApprove',
   'childDocumentList',
   'childDocumentCreate',
   'childDocumentRemove',
@@ -391,6 +400,7 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   childCreate:
     'a foreign branch, classroom or guardian in the body is refused; children.integration.mjs',
   guardianList: OWN_TENANT,
+  pickupList: OWN_TENANT,
   roleList: 'reference data',
   auditLogList: 'a foreign user in the filter gives an empty list; audit-log.integration.mjs',
   platformTenantList: PLATFORM,
