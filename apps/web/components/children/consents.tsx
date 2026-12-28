@@ -109,7 +109,7 @@ export const answersFrom = (values: unknown): { type: ConsentType; granted: bool
 export function ConsentQuestion({ type, answer }: { type: ConsentType; answer?: boolean | null }) {
   const t = useTranslations();
   return (
-    <fieldset className="rounded-md border border-default p-4">
+    <fieldset className="min-w-0 rounded-md border border-default p-4">
       <legend className="px-1 font-medium">{t(`consents.${type}.question`)}</legend>
       {([true, false] as const).map((value) => (
         <label key={String(value)} className="flex min-h-touch items-start gap-3 py-2">

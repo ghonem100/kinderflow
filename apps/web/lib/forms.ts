@@ -55,6 +55,43 @@ const isControl = (element: Element): element is Control =>
 export const controlsOf = (form: HTMLFormElement): Control[] =>
   [...form.elements].filter(isControl).filter(({ name }) => name.startsWith('/'));
 
+/** Controls, and groups that a message is about: `<fieldset data-pointer="/guardians">`. */
+export const targetsOf = (form: HTMLFormElement): { name: string; element: HTMLElement }[] =>
+  [...form.querySelectorAll<HTMLElement>('[name^="/"], [data-pointer]')].map((element) => ({
+    name: element.dataset.pointer ?? element.getAttribute('name') ?? '',
+    element,
+  }));
+
+/** What a person typed and ticked, by control. For drafts; the body is `bodyOf`. */
+export function answersOf(form: HTMLFormElement): Record<string, string | boolean> {
+  const answers: Record<string, string | boolean> = {};
+  for (const control of controlsOf(form)) {
+    if (control instanceof HTMLInputElement && control.type === 'checkbox') {
+      answers[control.name] = control.checked;
+    } else if (!(control instanceof HTMLInputElement && control.type === 'radio')) {
+      answers[control.name] = control.value;
+    } else if (control.checked) {
+      answers[control.name] = control.value;
+    }
+  }
+  return answers;
+}
+
+/** Puts `answersOf` back into a form that has the same controls. */
+export function fillIn(
+  form: HTMLFormElement,
+  answers: Readonly<Record<string, string | boolean>>,
+): void {
+  for (const control of controlsOf(form)) {
+    const answer = answers[control.name];
+    if (answer === undefined) continue;
+    if (typeof answer === 'boolean') (control as HTMLInputElement).checked = answer;
+    else if (control.type === 'radio') {
+      (control as HTMLInputElement).checked = control.value === answer;
+    } else control.value = answer;
+  }
+}
+
 function valueOf(control: Control): Json | undefined {
   if (control instanceof HTMLInputElement) {
     if (control.type === 'file') return undefined;
