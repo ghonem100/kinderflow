@@ -198,7 +198,7 @@ test('AC1 — the migration linter passes against the applied chain', () => {
   assert.match(result.stdout, /cross-check ACTIVE/);
 });
 
-test('the nineteen enums exist as PostgreSQL types', async () => {
+test('the twenty-three enums exist as PostgreSQL types', async () => {
   await withClient(migratorUrl(SCRATCH_DB), async (client) => {
     const { rows } = await client.query(
       `SELECT t.typname FROM pg_type t
@@ -207,7 +207,7 @@ test('the nineteen enums exist as PostgreSQL types', async () => {
         ORDER BY t.typname`,
     );
     const types = rows.map((r) => r.typname);
-    assert.equal(types.length, 19, `expected 19 enum types, found ${types.length}: ${types}`);
+    assert.equal(types.length, 23, `expected 23 enum types, found ${types.length}: ${types}`);
     for (const expected of ['plan_code', 'invoice_status', 'media_status', 'consent_type']) {
       assert.ok(types.includes(expected), `${expected} is missing`);
     }

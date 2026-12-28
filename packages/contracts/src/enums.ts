@@ -176,6 +176,44 @@ export const MFA_TYPE = ['TOTP'] as const;
 export type MfaType = (typeof MFA_TYPE)[number];
 
 // ---------------------------------------------------------------------------
+// Categories the child record needs and no document lists (DISC-032).
+// ---------------------------------------------------------------------------
+
+/** How a guardian is related to a child. */
+export const GUARDIAN_RELATIONSHIP = [
+  'MOTHER',
+  'FATHER',
+  'GRANDPARENT',
+  'SIBLING',
+  'RELATIVE',
+  'LEGAL_GUARDIAN',
+  'OTHER',
+] as const;
+export type GuardianRelationship = (typeof GUARDIAN_RELATIONSHIP)[number];
+
+/** What a medical record is about. BR-05 names allergies and conditions. */
+export const MEDICAL_RECORD_CATEGORY = ['ALLERGY', 'CONDITION', 'DIET', 'OTHER'] as const;
+export type MedicalRecordCategory = (typeof MEDICAL_RECORD_CATEGORY)[number];
+
+/**
+ * Domain Part 3 row 20; approval is API Contract §2.8. There is no EXPIRED: the window
+ * on the row says so, and a stored copy could disagree with it.
+ */
+export const MEDICATION_AUTHORIZATION_STATUS = ['PENDING', 'APPROVED', 'REVOKED'] as const;
+export type MedicationAuthorizationStatus = (typeof MEDICATION_AUTHORIZATION_STATUS)[number];
+
+/** Papers a nursery keeps about a child. Domain Part 3 row 23. */
+export const CHILD_DOCUMENT_TYPE = [
+  'BIRTH_CERTIFICATE',
+  'VACCINATION_RECORD',
+  'IDENTITY',
+  'MEDICAL_REPORT',
+  'CONTRACT',
+  'OTHER',
+] as const;
+export type ChildDocumentType = (typeof CHILD_DOCUMENT_TYPE)[number];
+
+// ---------------------------------------------------------------------------
 // The two with no approved member set. See the header. DISC-017.
 // ---------------------------------------------------------------------------
 
@@ -256,6 +294,10 @@ export const ENUMS = Object.freeze({
   SubscriptionStatus: SUBSCRIPTION_STATUS,
   UserStatus: USER_STATUS,
   MfaType: MFA_TYPE,
+  GuardianRelationship: GUARDIAN_RELATIONSHIP,
+  MedicalRecordCategory: MEDICAL_RECORD_CATEGORY,
+  MedicationAuthorizationStatus: MEDICATION_AUTHORIZATION_STATUS,
+  ChildDocumentType: CHILD_DOCUMENT_TYPE,
 }) satisfies Record<string, readonly string[]>;
 
 /** Enum names still waiting on DISC-017 — asserted by the contracts test. */
