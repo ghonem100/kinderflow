@@ -466,6 +466,7 @@ test('the operations are the ones listed here, and nothing else', () => {
   // An endpoint enters the contract on purpose, so adding one means editing this list.
   const ids = OPERATIONS.map((op) => op.operationId).sort();
   assert.deepEqual(ids, [
+    'auditLogList',
     'authInvitationsAccept',
     'authLogin',
     'authLogout',

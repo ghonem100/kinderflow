@@ -13,6 +13,7 @@ import { RoleGrants } from './application/role-grants.ts';
 import { SessionPrincipalResolver } from './application/session-principal.resolver.ts';
 import { SessionService } from './application/session.service.ts';
 import { TokenService } from './application/token.service.ts';
+import { UserNames } from './application/user-names.ts';
 import { UserService } from './application/user.service.ts';
 import { AccountRepository } from './infrastructure/account.repository.ts';
 import { LoginAttempts } from './infrastructure/login-attempts.ts';
@@ -43,6 +44,7 @@ import { UsersController } from './presentation/users.controller.ts';
     SessionRegistry,
     SessionService,
     TokenService,
+    UserNames,
     UserRepository,
     UserService,
   ],
@@ -54,6 +56,7 @@ import { UsersController } from './presentation/users.controller.ts';
     GrantScopeResolver,
     SessionPrincipalResolver,
     SessionService,
+    UserNames,
   ],
 })
 export class IamModule {}

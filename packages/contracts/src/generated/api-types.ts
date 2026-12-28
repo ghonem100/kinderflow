@@ -626,6 +626,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who did what
+         * @description Owners see everything, branch managers what concerns their branches except money, and accountants money only. A filter for something the caller may not see gives an empty list. Reading the log is itself recorded.
+         */
+        get: operations["auditLogList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform/tenants": {
         parameters: {
             query?: never;
@@ -1083,6 +1103,35 @@ export interface components {
                 /** Format: date-time */
                 invitation_expires_at: string;
             };
+        };
+        AuditFieldChange: {
+            before: string | number | boolean | null;
+            after: string | number | boolean | null;
+        } | {
+            /** @constant */
+            changed: true;
+        };
+        AuditEntry: {
+            id: components["schemas"]["Uuid"];
+            /** Format: date-time */
+            occurred_at: string;
+            /** @description A stable code, such as SEC-PERM-001 or BRANCH-CREATED. */
+            action: string;
+            /** @description Null when nobody was signed in, or the system acted. */
+            actor: {
+                id: components["schemas"]["Uuid"];
+                /** @description Null for platform staff. */
+                display_name: string | null;
+            } | null;
+            entity_type: string | null;
+            entity_id: components["schemas"]["Uuid"] | null;
+            branch_id: components["schemas"]["Uuid"] | null;
+            /** @description The fields that changed. Most are named without their values, because the log is kept for five years and cannot be edited. */
+            changes: {
+                [key: string]: components["schemas"]["AuditFieldChange"];
+            };
+            ip: string | null;
+            trace_id: string;
         };
     };
     responses: {
@@ -2480,6 +2529,45 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    auditLogList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only entries about this kind of record, such as `branches`. */
+                "filter[entity_type]"?: string;
+                /** @description Only what this user did. */
+                "filter[actor_id]"?: string;
+                /** @description Two UTC times with a slash between them. The first is included, the second is not. */
+                "filter[range]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of entries, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AuditEntry"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };
     };

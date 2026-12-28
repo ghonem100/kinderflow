@@ -21,6 +21,15 @@ export interface OperationContract {
 /** Every operation in the spec. Sorted by operation id. */
 export const OPERATIONS: readonly OperationContract[] = [
   {
+    operationId: 'auditLogList',
+    method: 'get',
+    path: '/audit-log',
+    permissionCode: 'audit:read',
+    rateLimitTier: 'RL-C',
+    auditEvents: ['AUDIT-LOG-READ'],
+    idempotency: 'optional',
+  },
+  {
     operationId: 'authInvitationsAccept',
     method: 'post',
     path: '/auth/invitations/accept',

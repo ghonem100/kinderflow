@@ -63,6 +63,7 @@ Run turbo only through pnpm scripts. `npx turbo` makes each task download pnpm a
 | API against its spec | `pnpm --filter @kf/api openapi:check` | A build |
 | Generated contract files | `pnpm --filter @kf/contracts generate:check` | Nothing |
 | Tenant isolation | `pnpm test:isolation` | A build, PostgreSQL |
+| Auth, tenancy, platform and every role against every endpoint, over HTTP | `pnpm --filter @kf/api test:auth` | A build, PostgreSQL, Redis, Mailpit |
 | Queues | `pnpm --filter @kf/api test:queue` | A build, PostgreSQL, Redis |
 | Audit chain | `pnpm --filter @kf/api test:audit` | A build, PostgreSQL |
 | Browser, with accessibility checks | `pnpm --filter @kf/web test:e2e` | A build, Chromium (`pnpm --filter @kf/web exec playwright install chromium`) |
