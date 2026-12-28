@@ -841,6 +841,7 @@ model Guardian {
   children                 ChildGuardian[]
   consents                 Consent[]
   medicationAuthorizations MedicationAuthorization[]
+  pickupEntries            AuthorizedPickup[]
 
   @@unique([tenantId, id])
   @@index([tenantId, phone])
@@ -874,6 +875,8 @@ model AuthorizedPickup {
   id                   String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
   tenantId             String    @map("tenant_id") @db.Uuid
   childId              String    @map("child_id") @db.Uuid
+  /// Set when the person is a primary guardian of the child, who is on the list as such.
+  guardianId           String?   @map("guardian_id") @db.Uuid
   fullName             String    @map("full_name") @db.VarChar(200)
   relationship         String    @db.VarChar(100)
   phone                String    @db.VarChar(20)
@@ -896,6 +899,7 @@ model AuthorizedPickup {
   deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   child                Child                 @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardian             Guardian?             @relation(fields: [tenantId, guardianId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   photo                MediaAsset?           @relation(fields: [tenantId, photoMediaId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   attendanceEvents     AttendanceEvent[]
   attendanceAmendments AttendanceAmendment[]

@@ -12,7 +12,7 @@ import { DayClose } from '../dist/modules/attendance/application/day-close.js';
 import { AttendanceWorkerModule } from '../dist/modules/attendance/index.js';
 import { ago, attendanceKit, noonZone } from './support/attendance.mjs';
 import { authHarness } from './support/auth-harness.mjs';
-import { nurseryKit, ok, refused } from './support/nursery.mjs';
+import { nurseryKit, ok, others, refused } from './support/nursery.mjs';
 
 const HOUR = 3_600_000;
 const kf = authHarness();
@@ -361,7 +361,7 @@ test('SYNC-006 — everything a gate needs, and afterwards only what changed', a
     last_event: { event_id: arrived.id, direction: 'CHECK_IN', occurred_at: arrived.occurred_at },
   });
   assert.deepEqual(
-    seen.pickups.map(({ status, national_id_masked: masked }) => [status, masked]),
+    others(seen.pickups).map(({ status, national_id_masked: masked }) => [status, masked]),
     [
       ['active', '••••4567'],
       ['pending_approval', null],
@@ -399,7 +399,7 @@ test('SYNC-006 — everything a gate needs, and afterwards only what changed', a
     delta.children.map((it) => it.id),
     [child.id],
   );
-  assert.equal(childIn(delta, child).pickups.length, 1);
+  assert.equal(others(childIn(delta, child).pickups).length, 1);
 
   await rewind(6);
   ok(await gate(desk, other, 'CHECK_IN'), 201);

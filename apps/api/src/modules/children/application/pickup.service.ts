@@ -5,9 +5,14 @@
  * here is cached, and every change is audited and told to the primary guardian.
  */
 import { Injectable } from '@nestjs/common';
-import type { DomainEventPayloads } from '@kf/contracts';
+import type { DomainEventPayloads, GuardianRelationship } from '@kf/contracts';
 
-import type { AuthorizedPickup, Prisma } from '../../../generated/prisma/client.ts';
+import type {
+  AuthorizedPickup,
+  Child,
+  Guardian,
+  Prisma,
+} from '../../../generated/prisma/client.ts';
 import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import type { Access } from '../../../shared-kernel/auth/access.ts';
 import { CrossTenantTripwire } from '../../../shared-kernel/auth/tripwire.ts';
@@ -20,6 +25,8 @@ import {
 } from '../../../shared-kernel/database/versioned.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
+import type { Bilingual } from '../../../shared-kernel/mail/mail-templates.ts';
+import { mailLocale } from '../../../shared-kernel/mail/mailer.ts';
 import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
 import { MediaFiles } from '../../media/index.ts';
 import { pickupStatus, type PickupStatus } from '../domain/pickups.ts';
@@ -53,6 +60,17 @@ const WITH_CHILD = {
 } satisfies Prisma.AuthorizedPickupInclude;
 export type ListedPickup = PickupRow &
   Prisma.AuthorizedPickupGetPayload<{ include: typeof WITH_CHILD }>;
+
+/** The relationship on a pickup list is free text, so it is written like a person would. */
+const RELATIONSHIPS: Readonly<Record<GuardianRelationship, Bilingual>> = {
+  MOTHER: { ar: 'الأم', en: 'Mother' },
+  FATHER: { ar: 'الأب', en: 'Father' },
+  GRANDPARENT: { ar: 'الجد أو الجدة', en: 'Grandparent' },
+  SIBLING: { ar: 'الأخ أو الأخت', en: 'Sibling' },
+  RELATIVE: { ar: 'قريب', en: 'Relative' },
+  LEGAL_GUARDIAN: { ar: 'الوصي القانوني', en: 'Legal guardian' },
+  OTHER: { ar: 'ولي أمر', en: 'Guardian' },
+};
 
 const FIELD = 'authorized_pickups.national_id';
 const WITH_STATUS: Readonly<Record<PickupStatus, Prisma.AuthorizedPickupWhereInput>> = {
@@ -154,6 +172,57 @@ export class PickupService {
       });
       await this.changed('added', child, null, row);
       return this.withPhoto(row);
+    });
+  }
+
+  /**
+   * Inside a unit of work, with the child locked or new: a primary guardian is on the
+   * list too (DISC-042). BR-01 holds for them as for everyone: a manager approves, and
+   * does so at once when it is the manager who links them. `announce`: the guardians
+   * hear of it, which at admission is no news.
+   */
+  async addGuardian(
+    access: Access,
+    child: Child,
+    guardian: Guardian,
+    relationship: GuardianRelationship,
+    { announce }: { readonly announce: boolean },
+  ): Promise<void> {
+    if (await this.ofGuardian(child.id, guardian.id)) return;
+    const { settings } = await this.prisma.client.organization.findFirstOrThrow({
+      where: { id: child.tenantId },
+      select: { settings: { select: { locale: true } } },
+    });
+    const row = await this.prisma.client.authorizedPickup.create({
+      data: {
+        tenantId: child.tenantId,
+        childId: child.id,
+        guardianId: guardian.id,
+        fullName: guardian.fullName,
+        relationship: RELATIONSHIPS[relationship][mailLocale(settings?.locale)],
+        phone: guardian.phone,
+        // Enough to compare with their papers. Nobody reads a guardian's id in full (FL-06).
+        nationalIdLast4: guardian.nationalIdLast4,
+        submittedBy: access.userId,
+        ...(mayApprovePickup(access.rolesAt(child))
+          ? { isActive: true, ...this.approval(access) }
+          : {}),
+      },
+    });
+    await this.changed('added', child, null, row, announce);
+  }
+
+  /** Inside a unit of work, with the child locked: no longer a primary guardian. */
+  async removeGuardian(child: Child, guardianId: string): Promise<void> {
+    const before = await this.ofGuardian(child.id, guardianId);
+    if (!before) return;
+    const row = await this.write(before, { isActive: false, deletedAt: new Date() });
+    await this.changed('removed', child, before, row);
+  }
+
+  private ofGuardian(childId: string, guardianId: string): Promise<AuthorizedPickup | null> {
+    return this.prisma.client.authorizedPickup.findFirst({
+      where: { childId, guardianId, deletedAt: null },
     });
   }
 
@@ -286,15 +355,17 @@ export class PickupService {
 
   private async changed(
     change: DomainEventPayloads['PickupListChanged']['change'],
-    child: ChildRow,
+    child: Child,
     before: AuthorizedPickup | null,
     after: AuthorizedPickup,
+    announce = true,
   ): Promise<void> {
-    await this.outbox.publish('PickupListChanged', {
-      child_id: child.id,
-      pickup_id: after.id,
-      change,
-    });
+    if (announce)
+      await this.outbox.publish('PickupListChanged', {
+        child_id: child.id,
+        pickup_id: after.id,
+        change,
+      });
     await this.audit.write({
       action: 'SEC-SAFE-003',
       entityType: 'authorized_pickups',

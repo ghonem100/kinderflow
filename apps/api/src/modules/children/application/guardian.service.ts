@@ -22,6 +22,7 @@ import { checkLink } from '../domain/rules.ts';
 import { ChildAccess, type ChildRow } from './child-access.ts';
 import { inOrder, pageOf, ranked, searchKey } from './name-search.ts';
 import { nationalIdColumns } from './national-id.ts';
+import { PickupService } from './pickup.service.ts';
 
 export interface GuardianProfile {
   readonly full_name: string;
@@ -77,6 +78,7 @@ export class GuardianService {
     private readonly prisma: PrismaService,
     private readonly children: ChildAccess,
     private readonly accounts: ParentAccounts,
+    private readonly pickups: PickupService,
     private readonly cipher: FieldCipher,
     private readonly outbox: Outbox,
     private readonly tripwire: CrossTenantTripwire,
@@ -169,7 +171,10 @@ export class GuardianService {
     });
   }
 
-  /** Inside a unit of work, for a child that the caller may change. Writes no audit entry. */
+  /**
+   * Inside a unit of work, for a child that the caller may change. The caller audits the
+   * link. `pointer`: where it is in the form of an admission.
+   */
   async link(access: Access, child: Child, link: GuardianLink, pointer = ''): Promise<LinkRow> {
     const guardianId = link.profile
       ? (await this.create(child.tenantId, link.profile)).id
@@ -193,6 +198,10 @@ export class GuardianService {
       guardian_id: guardianId,
       is_primary: row.isPrimary,
     });
+    if (row.isPrimary)
+      await this.pickups.addGuardian(access, child, row.guardian, row.relationship, {
+        announce: pointer === '',
+      });
     return row;
   }
 
@@ -215,6 +224,11 @@ export class GuardianService {
         data,
         include: LINKED,
       });
+      if (row.isPrimary && !before.isPrimary)
+        await this.pickups.addGuardian(access, child, row.guardian, row.relationship, {
+          announce: true,
+        });
+      if (before.isPrimary && !row.isPrimary) await this.pickups.removeGuardian(child, guardianId);
       await this.audited(child, before, row);
       return { row, roles: access.rolesAt(child) };
     });
@@ -226,6 +240,7 @@ export class GuardianService {
       const { child, before } = await this.linkOf(access, childId, guardianId);
       if (before.isPrimary) await this.requireOther(before);
       await this.prisma.client.childGuardian.deleteMany({ where: { id: before.id } });
+      await this.pickups.removeGuardian(child, guardianId);
       await this.audited(child, before, null);
     });
   }
