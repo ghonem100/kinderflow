@@ -96,14 +96,15 @@ async function startWorker() {
     async () => {
       const exit = proc.exitCode;
       if (exit !== null) throw new Error(`worker exited early (${exit}):\n${lines.join('\n')}`);
-      // Both lines: they are written by different code paths, so "scheduled" can
-      // arrive a chunk before "started as" and leave the handle without a name.
+      // Both lines, not just the first: the heartbeat is scheduled while the
+      // module tree boots, and worker.ts logs its name only after that
+      // returns, so on a slow runner the name line can arrive later.
       return (
         lines.some((l) => l.includes('heartbeat scheduled')) &&
         lines.some((l) => l.includes('worker started as '))
       );
     },
-    { timeout: 20_000, what: 'worker to start consuming' },
+    { timeout: 20_000, what: 'worker to start consuming and report its name' },
   );
   const started = lines.find((l) => l.includes('worker started as '));
   handle.name = started?.match(/worker started as ([^"\s]+)/)?.[1];
