@@ -48,7 +48,7 @@ import { ChildPickupsController, PickupsController } from './presentation/pickup
     PickupService,
     Placement,
   ],
-  exports: [ClassroomChildren, PickupAuthorization],
+  exports: [ChildAccess, ClassroomChildren, PickupAuthorization],
 })
 export class ChildrenModule {}
 

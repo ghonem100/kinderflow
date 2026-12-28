@@ -17,7 +17,7 @@ import { randomUUID } from 'node:crypto';
 
 import { OPERATIONS } from '@kf/contracts';
 
-import { ENDPOINT_PROBES, NOT_SERVED } from './isolation/coverage.mjs';
+import { ENDPOINT_PROBES, named, NOT_SERVED } from './isolation/coverage.mjs';
 import { authHarness } from './support/auth-harness.mjs';
 import { keysOf, nurseryKit, ok } from './support/nursery.mjs';
 
@@ -213,7 +213,9 @@ test('another family, another classroom and another branch get nothing, and it i
     for (const [operation, { table, method, path, body }] of probes) {
       const before = await refusals();
       const call = stranger[method.toLowerCase()];
-      const res = await call(path.replace('{id}', ids[table]), body, 1);
+      const res = await call(path.replace('{id}', ids[table]), named(body, ids[table]), 1, {
+        'idempotency-key': randomUUID(),
+      });
       const { permissionCode } = OPERATIONS.find(({ operationId }) => operationId === operation);
       const answer = `${role} ${operation}: ${res.status} ${res.body?.code}`;
       if (res.status === 403) assert.equal(res.body.code, 'PERMISSION_DENIED', answer);

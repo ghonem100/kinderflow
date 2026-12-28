@@ -352,11 +352,13 @@ export const TWO_TIER_FIXTURES = Object.freeze([
 ]);
 
 const SOME_ID = '01890a5d-ac96-774b-bcce-b302099a8057';
+/** A body that names the record itself. */
+export const named = (body, id) => body && JSON.parse(JSON.stringify(body).replace('{id}', id));
 const byId = (table, method, path, body) => ({ table, method, path, body });
 
 /**
  * Operations that name one record: the request, with the victim's id from `table` put
- * in place of `{id}`. `endpoint-probe.mjs` sends it as every role.
+ * in place of `{id}`, in the path or the body. `endpoint-probe.mjs` sends it as every role.
  */
 export const ENDPOINT_PROBES = Object.freeze({
   branchGet: byId('branches', 'GET', '/branches/{id}'),
@@ -405,6 +407,12 @@ export const ENDPOINT_PROBES = Object.freeze({
     'POST',
     `/children/{id}/authorized-pickups/${SOME_ID}/approve`,
   ),
+  attendanceEventCreate: byId('children', 'POST', '/attendance-events', {
+    child_id: '{id}',
+    client_event_id: SOME_ID,
+    direction: 'CHECK_IN',
+    device_recorded_at: '2026-09-01T06:00:00Z',
+  }),
   childDocumentList: byId('children', 'GET', '/children/{id}/documents'),
   childDocumentCreate: byId('children', 'POST', '/children/{id}/documents', {
     type: 'OTHER',
@@ -442,7 +450,6 @@ export const NOT_SERVED = Object.freeze([
   'attendanceAmendmentReject',
   'attendanceDayGet',
   'attendanceDayList',
-  'attendanceEventCreate',
   'attendanceEventReview',
   'attendanceEventSync',
   'attendanceReviewList',

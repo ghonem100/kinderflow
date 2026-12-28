@@ -39,6 +39,16 @@ export const IsNationalId = (): PropertyDecorator =>
 export const IsDay = (): PropertyDecorator =>
   applyDecorators(Matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/), IsISO8601({ strict: true }));
 
+/** An instant: a date, a time and an offset, as zod's `iso.datetime` reads them. */
+export const IsInstant = (): PropertyDecorator =>
+  applyDecorators(
+    IsString(),
+    Matches(
+      /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$/,
+    ),
+    IsISO8601({ strict: true }),
+  );
+
 export const IsTimeOfDay = (): PropertyDecorator =>
   applyDecorators(IsString(), Matches(/^([01][0-9]|2[0-3]):[0-5][0-9]$/));
 

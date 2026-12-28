@@ -3,6 +3,10 @@
  * whether the tripwire fired. The caller is a real user with a real session, whose
  * role is granted on the caller's OWN branch or classroom.
  */
+import { randomUUID } from 'node:crypto';
+
+import { named } from './coverage.mjs';
+
 const SCOPE = {
   BRANCH_MANAGER: 'branch',
   RECEPTIONIST: 'branch',
@@ -51,9 +55,9 @@ export const endpointProbe =
         .length;
     const before = await alarms();
     const res = await kf.request(method, path.replace('{id}', id), {
-      body,
+      body: named(body, id),
       token: await tokenOf(kf, caller),
-      headers: { 'if-match': '"1"' },
+      headers: { 'if-match': '"1"', 'idempotency-key': randomUUID() },
     });
     const raised = (await alarms()) - before;
     return {
