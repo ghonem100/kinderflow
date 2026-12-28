@@ -94,6 +94,34 @@ export const configSchema = z.object({
     .transform((value) => value.split(',').filter((part) => part.trim() !== ''))
     .pipe(z.array(pem(createPublicKey, 'an RSA public key in PEM'))),
 
+  // --- Field encryption (KF-S2-CHILD-004; SAD §5.3) --------------------------
+  /**
+   * `id:key` pairs, comma separated, each key 32 bytes in base64. The first one
+   * encrypts, all of them decrypt. Losing a key loses what it encrypted: national
+   * ids and medical notes. Required in staging and production.
+   */
+  KF_FIELD_KEYS: optional(
+    z
+      .string()
+      .transform((value) => value.split(',').map((pair) => pair.trim().split(':')))
+      .refine(
+        (pairs) =>
+          new Set(pairs.map(([id]) => id)).size === pairs.length &&
+          pairs.every(
+            ([id, key, ...rest]) =>
+              /^[a-z0-9]{1,16}$/.test(id ?? '') &&
+              rest.length === 0 &&
+              Buffer.from(key ?? '', 'base64').length === 32,
+          ),
+        { error: 'must be id:key pairs, each key 32 bytes in base64' },
+      )
+      .transform((pairs) => pairs.map(([id, key]) => ({ id: id!, key: key! }))),
+  ),
+
+  // --- Children (KF-S2-CHILD-010) --------------------------------------------
+  /** Days a parent still sees a child after withdrawal. RBAC §2.3 says none. */
+  KF_PARENT_WITHDRAWN_DAYS: z.coerce.number().int().min(0).max(3_650).default(0),
+
   // --- Email (KF-S1-AUTH-009) ------------------------------------------------
   /** Where the web app is served. Emailed links start with it. */
   KF_WEB_ORIGIN: z
@@ -149,6 +177,7 @@ export const configSchema = z.object({
 /** The defaults of these suit a developer's machine and nothing else. */
 const REQUIRED_WHEN_DEPLOYED = [
   'KF_JWT_PRIVATE_KEY',
+  'KF_FIELD_KEYS',
   'KF_WEB_ORIGIN',
   'KF_SMTP_HOST',
   'KF_SMTP_FROM',
@@ -188,6 +217,9 @@ export interface AppConfig {
     readonly privateKeyPem: string | undefined;
     readonly retiredPublicKeyPems: readonly string[];
   };
+  /** Undefined only in development and test, where a fixed key is used. */
+  readonly fieldKeys: readonly { readonly id: string; readonly key: string }[] | undefined;
+  readonly children: { readonly parentWithdrawnDays: number };
   readonly queue: {
     readonly prefix: string;
     readonly backoffMs: number;
@@ -269,6 +301,8 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
       privateKeyPem: e.KF_JWT_PRIVATE_KEY,
       retiredPublicKeyPems: Object.freeze(e.KF_JWT_RETIRED_PUBLIC_KEYS),
     }),
+    fieldKeys: e.KF_FIELD_KEYS,
+    children: Object.freeze({ parentWithdrawnDays: e.KF_PARENT_WITHDRAWN_DAYS }),
     queue: Object.freeze({
       prefix: e.KF_QUEUE_PREFIX,
       backoffMs: e.KF_QUEUE_BACKOFF_MS,

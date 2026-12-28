@@ -1,7 +1,9 @@
 /** Where a branch or a classroom is, for modules that bind something to it. */
 import { Injectable } from '@nestjs/common';
 
+import type { Branch, Classroom } from '../../../generated/prisma/client.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { lockBranch, lockClassroom } from '../infrastructure/row-lock.ts';
 
 export interface Place {
   readonly branchId: string;
@@ -29,5 +31,20 @@ export class Places {
         archived: found.status === 'ARCHIVED',
       }
     );
+  }
+
+  /**
+   * Inside a unit of work: the branch, which cannot be archived until the transaction
+   * ends. Lock the branch before one of its classrooms.
+   */
+  async holdBranch(id: string): Promise<Branch | null> {
+    await lockBranch(id);
+    return this.prisma.client.branch.findFirst({ where: { id } });
+  }
+
+  /** The same for a classroom. Whoever holds it is the only one giving out its seats. */
+  async holdClassroom(id: string): Promise<Classroom | null> {
+    await lockClassroom(id);
+    return this.prisma.client.classroom.findFirst({ where: { id } });
   }
 }

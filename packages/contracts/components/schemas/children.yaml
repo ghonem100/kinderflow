@@ -197,6 +197,8 @@ ChildFamily:
     - status
     - branch_id
     - classroom_id
+    - branch_name
+    - classroom_name
     - enrolled_on
     - photo_media_id
     - alerts
@@ -218,6 +220,12 @@ ChildFamily:
     classroom_id:
       oneOf:
         - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    branch_name:
+      $ref: './common.yaml#/LocalizedText'
+    classroom_name:
+      oneOf:
+        - $ref: './common.yaml#/LocalizedText'
         - type: 'null'
     enrolled_on:
       type: [string, 'null']
@@ -424,6 +432,29 @@ GuardianContact:
       type: [string, 'null']
   additionalProperties: false
 
+GuardianListItem:
+  type: object
+  required: [guardian, children]
+  properties:
+    guardian:
+      $ref: '#/Guardian'
+    children:
+      type: array
+      description: Their children whom the caller may see, to tell two people of one name apart.
+      items:
+        $ref: '#/ChildReference'
+  additionalProperties: false
+
+ChildReference:
+  type: object
+  required: [id, name]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    name:
+      $ref: './common.yaml#/LocalizedText'
+  additionalProperties: false
+
 ChildGuardian:
   type: object
   required: [relationship, is_primary, guardian]
@@ -521,6 +552,18 @@ AuthorizedPickup:
     updated_at:
       type: string
       format: date-time
+  additionalProperties: false
+
+PickupListItem:
+  type: object
+  required: [pickup, child, branch_id]
+  properties:
+    pickup:
+      $ref: '#/AuthorizedPickup'
+    child:
+      $ref: '#/ChildReference'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
   additionalProperties: false
 
 PickupCreateRequest:

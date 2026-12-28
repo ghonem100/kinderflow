@@ -302,7 +302,7 @@ test('TENANT-006 AC1 — the plan’s limits, with the tenant’s overrides on t
   const { plan, limits, usage } = ok(await owner.get('/subscription'));
   assert.equal(plan, 'MEDIUM');
   assert.deepEqual(limits, { max_children: 40, storage_gb: null, ai_tokens_daily: null });
-  assert.deepEqual(usage, { children: null, storage_bytes: null, ai_tokens_today: null });
+  assert.deepEqual(usage, { children: 0, storage_bytes: null, ai_tokens_today: null });
   await within(id, 'max_children', 40);
   await assert.rejects(within(id, 'max_children', 41), { code: 'SUBSCRIPTION_LIMIT_REACHED' });
   await within(id, 'storage_gb', 10_000);

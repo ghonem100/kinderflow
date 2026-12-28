@@ -110,6 +110,12 @@ children:
         $ref: '../components/responses.yaml#/responses/BadRequest'
       '401':
         $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '402':
+        description: SUBSCRIPTION_LIMIT_REACHED. The plan has no room for another child.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
       '403':
         $ref: '../components/responses.yaml#/responses/Forbidden'
       '409':
@@ -123,7 +129,6 @@ children:
           CLASSROOM_CAPACITY_EXCEEDED or AGE_RANGE_VIOLATION, unless the owner sent
           `placement_override`. VALIDATION_FAILED otherwise, with a pointer to each
           field. Without a primary guardian the pointer is `/guardians`.
-          SUBSCRIPTION_LIMIT_REACHED at the plan’s number of children.
         content:
           application/problem+json:
             schema:
@@ -1080,5 +1085,104 @@ childDocument:
         $ref: '../components/responses.yaml#/responses/Forbidden'
       '404':
         $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+guardians:
+  get:
+    tags: [children]
+    operationId: guardianList
+    summary: Guardians in the caller’s scope
+    description: >-
+      Search matches part of a name or of a phone number, the closest first. Without `q`,
+      oldest record first. A parent finds only themself.
+    x-permission-code: guardian:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: q
+        in: query
+        required: false
+        description: Part of a name or phone number, at least two characters.
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+    responses:
+      '200':
+        description: A page of the list.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/children.yaml#/GuardianListItem'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+pickups:
+  get:
+    tags: [children]
+    operationId: pickupList
+    summary: Pickup entries of all children in the caller’s scope
+    description: >-
+      Oldest first. With `filter[status]` pending_approval it is the approval queue.
+      Always read fresh.
+    x-permission-code: pickup:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[status]
+        in: query
+        required: false
+        description: Only entries with this status.
+        schema:
+          type: string
+          enum: [pending_approval, active, inactive]
+    responses:
+      '200':
+        description: A page of the list.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/children.yaml#/PickupListItem'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
       '429':
         $ref: '../components/responses.yaml#/responses/TooManyRequests'

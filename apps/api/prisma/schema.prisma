@@ -717,9 +717,6 @@ model UserRole {
 // ---------------------------------------------------------------------------
 
 /// Domain Part 3 row 15 — SD, AU, OL. The root of everything about one child.
-///
-/// The generated `search_ar` and `search_en` columns are in the migration only:
-/// name search reads them with raw SQL.
 /// @kf-tenancy tenant-scoped
 model Child {
   id                      String      @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
@@ -743,6 +740,9 @@ model Child {
   createdAt               DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt               DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt               DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  /// Written by the database from the names; see `name_search_key` (KF-S2-CHILD-011).
+  searchAr                String?     @default(dbgenerated("name_search_key((name_ar)::text)")) @map("search_ar")
+  searchEn                String?     @default(dbgenerated("name_search_key((name_en)::text)")) @map("search_en")
 
   branch                   Branch                    @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   /// Through the branch, so that a child cannot sit in another branch's classroom.
@@ -778,6 +778,8 @@ model Guardian {
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
+  /// Written by the database from the name.
+  searchName           String?   @default(dbgenerated("name_search_key((full_name)::text)")) @map("search_name")
 
   user                     User?                     @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   children                 ChildGuardian[]

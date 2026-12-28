@@ -10,10 +10,19 @@ import assert from 'node:assert/strict';
 import {
   branchCreateRequestSchema,
   branchUpdateRequestSchema,
+  childCreateRequestSchema,
+  childUpdateRequestSchema,
+  childWithdrawRequestSchema,
   classroomCreateRequestSchema,
   classroomUpdateRequestSchema,
+  consentUpdateRequestSchema,
+  guardianLinkRequestSchema,
+  guardianLinkUpdateRequestSchema,
+  guardianUpdateRequestSchema,
   invitationAcceptRequestSchema,
   loginRequestSchema,
+  medicalRecordCreateRequestSchema,
+  medicalRecordUpdateRequestSchema,
   organizationUpdateRequestSchema,
   passwordForgotRequestSchema,
   passwordResetRequestSchema,
@@ -24,6 +33,17 @@ import {
   userUpdateRequestSchema,
 } from '@kf/contracts';
 
+import {
+  ChildCreateDto,
+  ChildUpdateDto,
+  ChildWithdrawDto,
+  ConsentUpdateDto,
+  GuardianLinkDto,
+  GuardianLinkUpdateDto,
+  GuardianUpdateDto,
+  MedicalRecordCreateDto,
+  MedicalRecordUpdateDto,
+} from '../dist/modules/children/presentation/children.dto.js';
 import {
   InvitationAcceptDto,
   LoginDto,
@@ -117,6 +137,58 @@ const GRANT = {
   role: { valid: ['OWNER', 'TEACHER'], invalid: ['PARENT', 'SUPER_ADMIN', '', null] },
   branch_id: ID,
   classroom_id: ID,
+};
+
+const ID_OR_NULL = { valid: [BRANCH_ID, null], invalid: ['x', '', 1] };
+const FLAG = { valid: [true, false], invalid: ['true', 1, null] };
+const DAY = {
+  valid: ['2024-02-29'],
+  invalid: ['2023-02-29', '2024-2-9', '2024-01-01T00:00:00Z', '', 20240101, null],
+};
+const MOBILE = {
+  valid: ['+201001234567', '+20223456789', '+966501234567', '+97450123456', '+4915112345678'],
+  invalid: ['01001234567', '+201301234567', '+20100123456', '+9665', '+0100', '', 1, null],
+};
+const NATIONAL_ID = {
+  valid: ['29001011234567', 'A-12345'],
+  invalid: ['1234', 'x'.repeat(21), '٢٩٠٠١٠١', 'a b c d', 5],
+};
+const RELATIONSHIP = { valid: ['MOTHER', 'OTHER'], invalid: ['AUNT', '', null] };
+const PROFILE = { full_name: 'Mona', phone: '+201001234567' };
+const LINK = { guardian_id: BRANCH_ID, relationship: 'MOTHER', is_primary: true };
+const RECORD = { category: 'ALLERGY', summary: 'Peanuts' };
+const MEDICAL = {
+  category: { valid: ['DIET'], invalid: ['FEVER', '', null] },
+  summary: text(1, 200),
+  notes: nullable(text(0, 4000)),
+  is_alert: FLAG,
+};
+const GUARDIAN = {
+  full_name: text(1, 200),
+  phone: MOBILE,
+  email: nullable(EMAILS),
+  national_id: nullable(NATIONAL_ID),
+};
+const ANSWERS = {
+  valid: [[{ type: 'PHOTO_GROUP', granted: false }]],
+  invalid: [
+    [{ type: 'PHOTO', granted: false }],
+    [{ type: 'PHOTO_GROUP' }],
+    Array(4).fill({ type: 'PHOTO_GROUP', granted: true }),
+    'x',
+    null,
+  ],
+};
+const OVERRIDE = {
+  valid: [{ reason: 'x' }],
+  invalid: [{}, { reason: '' }, { reason: 'x'.repeat(501) }, [], null],
+};
+const CHILD = {
+  name: NAME,
+  date_of_birth: DAY,
+  branch_id: ID,
+  classroom_id: ID_OR_NULL,
+  placement_override: OVERRIDE,
 };
 
 /** One valid body per DTO; each field is then replaced by each of its values. */
@@ -258,6 +330,97 @@ const CASES = [
       },
       contact_phone: { valid: ['+20 100 000 0000'], invalid: ['x', '', null] },
     },
+    optional: [],
+  },
+  {
+    dto: ChildCreateDto,
+    schema: childCreateRequestSchema,
+    body: {
+      name: { ar: 'س', en: 'x' },
+      date_of_birth: '2024-01-01',
+      branch_id: BRANCH_ID,
+      guardians: [LINK],
+    },
+    fields: {
+      ...CHILD,
+      guardians: {
+        valid: [[], [LINK, { profile: PROFILE, relationship: 'FATHER', is_primary: false }]],
+        invalid: [
+          [{ ...LINK, relationship: 'AUNT' }],
+          [{ ...LINK, is_primary: undefined }],
+          [{ ...LINK, profile: { full_name: 'Mona' } }],
+          Array(11).fill(LINK),
+          LINK,
+          null,
+        ],
+      },
+      medical_records: { valid: [[], [RECORD]], invalid: [[{}], Array(31).fill(RECORD), null] },
+      consents: { ...ANSWERS, valid: [[], ...ANSWERS.valid] },
+    },
+    optional: [],
+  },
+  {
+    dto: ChildUpdateDto,
+    schema: childUpdateRequestSchema,
+    body: {},
+    fields: { ...CHILD, photo_media_id: ID_OR_NULL },
+    optional: [],
+  },
+  {
+    dto: ChildWithdrawDto,
+    schema: childWithdrawRequestSchema,
+    body: { reason: 'moved' },
+    fields: { reason: text(1, 500), withdrawn_on: DAY },
+    optional: [],
+  },
+  {
+    dto: GuardianLinkDto,
+    schema: guardianLinkRequestSchema,
+    body: LINK,
+    fields: {
+      guardian_id: ID,
+      profile: {
+        valid: [PROFILE],
+        invalid: [{}, { ...PROFILE, phone: '1' }, { ...PROFILE, email: 'x' }, [], null],
+      },
+      relationship: RELATIONSHIP,
+      is_primary: FLAG,
+    },
+    optional: [],
+  },
+  {
+    dto: GuardianLinkUpdateDto,
+    schema: guardianLinkUpdateRequestSchema,
+    body: {},
+    fields: { relationship: RELATIONSHIP, is_primary: FLAG },
+    optional: [],
+  },
+  {
+    dto: GuardianUpdateDto,
+    schema: guardianUpdateRequestSchema,
+    body: {},
+    fields: GUARDIAN,
+    optional: [],
+  },
+  {
+    dto: MedicalRecordCreateDto,
+    schema: medicalRecordCreateRequestSchema,
+    body: RECORD,
+    fields: MEDICAL,
+    optional: [],
+  },
+  {
+    dto: MedicalRecordUpdateDto,
+    schema: medicalRecordUpdateRequestSchema,
+    body: {},
+    fields: MEDICAL,
+    optional: [],
+  },
+  {
+    dto: ConsentUpdateDto,
+    schema: consentUpdateRequestSchema,
+    body: { consents: ANSWERS.valid[0] },
+    fields: { guardian_id: ID, consents: { ...ANSWERS, invalid: [[], ...ANSWERS.invalid] } },
     optional: [],
   },
 ];

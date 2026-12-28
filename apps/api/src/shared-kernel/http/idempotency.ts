@@ -30,6 +30,10 @@ export function idempotencyKeyOf(req: Request): string {
   return key.toLowerCase();
 }
 
+/** For an operation that also works without a key. */
+export const hasIdempotencyKey = (req: Request): boolean =>
+  req.header('idempotency-key') !== undefined;
+
 export interface KeyedRequest {
   readonly operation: string;
   /** Two people who pick the same key do not share it. */

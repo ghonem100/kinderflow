@@ -251,6 +251,7 @@ export function authHarness({ database } = {}) {
     get: (path, options) => kf.request('GET', path, options),
     post: (path, options) => kf.request('POST', path, options),
     patch: (path, options) => kf.request('PATCH', path, options),
+    put: (path, options) => kf.request('PUT', path, options),
     delete: (path, options) => kf.request('DELETE', path, options),
   };
   return kf;

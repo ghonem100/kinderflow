@@ -431,6 +431,18 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-035 — What the Sprint 2 screens read is not all in the API Contract
+
+| Field | Content |
+|---|---|
+| Document | API Contract §2.5 and §2.10 vs. Design System §07 and `KF-S2-FE-CON-003`, `KF-S2-FE-PAR-001` |
+| Current implementation | Three additions: `GET /authorized-pickups` (`pickup:read`), the branch manager's approval queue over all children; `GET /guardians?q=` (`guardian:read`), which §1 names as searchable and §2.5 leaves out; and the names of the branch and the classroom in a parent's child, because a parent may read neither. Opening a file and confirming an upload are RL-B, 120 a minute, while §2.10 puts all of media in RL-C, 10 a minute |
+| Approved design | **Silent** on the first three. RL-C is meant for heavy work (§1), and a profile with five photos would use half of it |
+| Impact | Without them the approval queue, linking a sibling's guardian and the parent's profile cannot be built, and two profiles in a minute end in 429 |
+| Recommended resolution | Add the rows to API Contract §2.5, and move the two media rows to RL-B in §2.10. Asking for an upload stays RL-C |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -440,7 +452,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
 | P2 | 8 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033 (plus items contained within DISC-006/007) |
-| P3 | 13 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034 |
+| P3 | 14 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035 |
 | Resolved | 9 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031 |
 
 **No discrepancy requires reversing an approved architectural decision.**

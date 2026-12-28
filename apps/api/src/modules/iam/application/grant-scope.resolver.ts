@@ -8,7 +8,7 @@ import { Injectable } from '@nestjs/common';
 import type { PermissionCode } from '@kf/contracts';
 
 import { ScopeResolver, type Principal } from '../../../shared-kernel/auth/principal.ts';
-import type { ScopeBinding } from '../../../shared-kernel/auth/scope.ts';
+import type { RoleScope } from '../../../shared-kernel/auth/scope.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { scopesOf, type RoleGrant } from '../domain/session-policy.ts';
 import { AccountRepository } from '../infrastructure/account.repository.ts';
@@ -28,9 +28,11 @@ export class GrantScopeResolver extends ScopeResolver {
     super();
   }
 
-  async scopes(principal: Principal, permission: PermissionCode): Promise<ScopeBinding[]> {
-    const grants = await this.grantsOf(principal);
-    return scopesOf(await this.permissions.holding(grants, permission));
+  async scopes(principal: Principal, permission: PermissionCode): Promise<RoleScope[]> {
+    const grants = await this.permissions.holding(await this.grantsOf(principal), permission);
+    return grants.flatMap((grant) =>
+      scopesOf([grant]).map((scope) => ({ ...scope, role: grant.role })),
+    );
   }
 
   private async grantsOf(principal: Principal): Promise<readonly RoleGrant[]> {

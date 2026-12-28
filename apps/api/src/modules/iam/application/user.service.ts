@@ -246,7 +246,7 @@ export class UserService {
    * `user:update`, so its scope is the reach.
    */
   private async reachOf(caller: Principal): Promise<Access> {
-    return new Access(await this.scopes.scopes(caller, 'user:update'));
+    return new Access(await this.scopes.scopes(caller, 'user:update'), caller.userId);
   }
 
   private async visible(caller: Principal, reach: Access, id: string): Promise<UserRow> {

@@ -2,6 +2,7 @@ import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
 
 import { AuditLogModule } from './modules/audit/index.ts';
+import { ChildrenModule } from './modules/children/index.ts';
 import { GrantScopeResolver, IamModule, SessionPrincipalResolver } from './modules/iam/index.ts';
 import { PlatformModule } from './modules/platform/index.ts';
 import { StaffModule } from './modules/staff/index.ts';
@@ -11,6 +12,7 @@ import { AuditModule } from './shared-kernel/audit/audit.module.ts';
 import { AuthModule, type AuthModuleOptions } from './shared-kernel/auth/auth.module.ts';
 import type { AppConfig } from './shared-kernel/config/config.schema.ts';
 import { ConfigModule } from './shared-kernel/config/config.module.ts';
+import { CryptoModule } from './shared-kernel/crypto/field-cipher.ts';
 import { DatabaseModule } from './shared-kernel/database/database.module.ts';
 import { ProblemDetailsFilter } from './shared-kernel/errors/problem-details.filter.ts';
 import { HealthModule } from './shared-kernel/health/health.module.ts';
@@ -54,8 +56,10 @@ export class AppModule {
           },
         ),
         AuditModule,
+        CryptoModule,
         OutboxModule,
         TenancyModule,
+        ChildrenModule,
         StaffModule,
         PlatformModule,
         AuditLogModule,

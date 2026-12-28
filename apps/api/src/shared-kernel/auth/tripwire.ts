@@ -49,6 +49,23 @@ export class CrossTenantTripwire {
     return new AppError('RESOURCE_NOT_FOUND');
   }
 
+  /**
+   * The record exists in this tenant, outside what the caller may see. The same answer
+   * as for a missing one, and a refusal in the audit log (RBAC §7 SEC-PERM-002).
+   */
+  async outOfScope(table: TripwireTable, id: string): Promise<AppError> {
+    await this.prisma.unitOfWork(getTenantStore()!.tenantId, () =>
+      this.audit.write({
+        action: 'SEC-PERM-002',
+        entityType: table,
+        entityId: id,
+        after: { reason: 'SCOPE_DENIED' },
+        recordValues: ['reason'],
+      }),
+    );
+    return new AppError('RESOURCE_NOT_FOUND');
+  }
+
   private async check(table: TripwireTable, id: string): Promise<void> {
     const tx = getTenantStore()!.tx as unknown as Pick<PrismaService['base'], '$queryRaw'>;
     const [row] = await tx.$queryRaw<{ elsewhere: boolean }[]>`

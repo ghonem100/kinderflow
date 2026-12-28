@@ -6,3 +6,8 @@ export interface ScopeBinding {
   /** The branch or classroom; absent for the levels that name nothing. */
   readonly id?: string | undefined;
 }
+
+/** A scope, and the role that gives it. The same place can come from two roles. */
+export interface RoleScope extends ScopeBinding {
+  readonly role: string;
+}

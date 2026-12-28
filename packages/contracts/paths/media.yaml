@@ -80,7 +80,7 @@ mediaUploadComplete:
       Only the person who asked for the upload. The file is then checked; read it
       again until it is READY or QUARANTINED. Confirming twice changes nothing.
     x-permission-code: authenticated
-    x-rate-limit-tier: RL-C
+    x-rate-limit-tier: RL-B
     x-audit-events: [MEDIA-UPLOADED]
     x-idempotency: optional
     parameters:
@@ -135,11 +135,11 @@ mediaAsset:
     summary: A file, and short-lived links to it
     description: >-
       The links work for five minutes. A parent gets a photo of several children only
-      when each of their own children in it has the group consent (BR-19). `links` is
+      when every child in it has the group consent (BR-19). `links` is
       null until the file is READY. Files of a document or a pickup person need the
       permission to read those.
     x-permission-code: media:read
-    x-rate-limit-tier: RL-C
+    x-rate-limit-tier: RL-B
     x-audit-events: []
     x-idempotency: optional
     parameters:
