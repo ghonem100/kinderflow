@@ -63,6 +63,9 @@ export const en: Messages = {
     title: 'Sign in',
     email: 'Email',
     password: 'Password',
+    tenant: 'Nursery code',
+    tenantHelp:
+      'Only needed if your email is registered at more than one nursery. The nursery management has it.',
     showPassword: 'Show password',
     newPassword: 'New password',
     newPasswordHelp:

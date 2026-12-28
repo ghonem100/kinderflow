@@ -15,7 +15,7 @@ import { LoginForm } from './login-form';
 export function ReloginDialog() {
   const t = useTranslations('auth');
   const dialog = useRef<HTMLDialogElement>(null);
-  const email = useStore(authState, (state) => state.user?.email);
+  const user = useStore(authState, (state) => state.user);
 
   const open = () => {
     dialog.current?.showModal();
@@ -40,7 +40,12 @@ export function ReloginDialog() {
       <p id="relogin-body" className="mt-2 mb-6 text-secondary">
         {t('expiredBody')}
       </p>
-      <LoginForm {...(email ? { email } : {})} onSignedIn={() => undefined} />
+      {user ? (
+        <LoginForm
+          account={{ email: user.email, ...(user.tenant ? { tenant: user.tenant.slug } : {}) }}
+          onSignedIn={() => undefined}
+        />
+      ) : null}
       <p className="mt-6 text-body-sm text-secondary">
         <a
           href={LOGIN_PATH}
