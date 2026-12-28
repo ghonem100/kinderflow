@@ -94,3 +94,40 @@ SELECT pg_temp.make_two_tier('iso_two_tier_clean', 'two_tier_clean_flags',
 
 -- "It's reference data, everyone can read it" — including every tenant's overrides.
 SELECT pg_temp.make_two_tier('iso_two_tier_leak', 'two_tier_leak_flags', 'true');
+
+-- Append-only tables. The clean one grants SELECT only; the leaky one still lets
+-- the runtime role DELETE its own rows, and leaves a partition reachable.
+CREATE FUNCTION pg_temp.make_append(schema_name text, table_name text) RETURNS void
+LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE format('CREATE SCHEMA %I', schema_name);
+  EXECUTE format('GRANT USAGE ON SCHEMA %I TO kf_api', schema_name);
+  EXECUTE format(
+    'CREATE TABLE %I.%I (
+       id        uuid NOT NULL DEFAULT public.uuid_generate_v7(),
+       tenant_id uuid,
+       label     text NOT NULL,
+       at        date NOT NULL DEFAULT now()
+     ) PARTITION BY RANGE (at)', schema_name, table_name);
+  EXECUTE format('CREATE TABLE %I.%I PARTITION OF %I.%I DEFAULT',
+    schema_name, table_name || '_default', schema_name, table_name);
+  EXECUTE format('ALTER TABLE %I.%I ENABLE ROW LEVEL SECURITY', schema_name, table_name);
+  EXECUTE format('ALTER TABLE %I.%I FORCE ROW LEVEL SECURITY', schema_name, table_name);
+  EXECUTE format(
+    'CREATE POLICY tenant_or_platform ON %I.%I
+       USING (tenant_id = NULLIF(current_setting(''app.tenant_id'', true), '''')::uuid
+              OR (tenant_id IS NULL AND current_setting(''app.platform'', true) = ''on''))',
+    schema_name, table_name);
+  EXECUTE format('GRANT SELECT ON %I.%I TO kf_api', schema_name, table_name);
+  EXECUTE format(
+    'CREATE FUNCTION %I.append(p_tenant uuid, p_label text) RETURNS void
+       LANGUAGE sql SECURITY DEFINER SET search_path = public
+       AS ''INSERT INTO %I.%I (tenant_id, label) VALUES (p_tenant, p_label)''',
+    schema_name, schema_name, table_name);
+END
+$$;
+
+SELECT pg_temp.make_append('iso_append_clean', 'append_clean_records');
+SELECT pg_temp.make_append('iso_append_leak', 'append_leak_records');
+GRANT DELETE ON iso_append_leak.append_leak_records TO kf_api;
+GRANT SELECT ON iso_append_leak.append_leak_records_default TO kf_api;

@@ -27,9 +27,12 @@ export const GENESIS_HASH = '0'.repeat(64);
 
 export interface AuditRowContent {
   readonly id: string;
-  readonly tenantId: string;
+  /** Null on the platform chain. */
+  readonly tenantId: string | null;
   /** 1-based position in the tenant's chain. */
   readonly chainSeq: number;
+  /** Branch the event concerns; null for a tenant-wide one. */
+  readonly branchId: string | null;
   readonly actorId: string | null;
   readonly action: string;
   readonly entityType: string | null;
@@ -53,6 +56,7 @@ export function computeRowHash(prevHash: string, row: AuditRowContent): string {
     id: row.id,
     tenantId: row.tenantId,
     chainSeq: row.chainSeq,
+    branchId: row.branchId,
     actorId: row.actorId,
     action: row.action,
     entityType: row.entityType,

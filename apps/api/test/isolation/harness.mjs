@@ -21,6 +21,17 @@
  *            P6 context A, INSERT B   -> rejected by WITH CHECK (42501)
  *            P7 context A, move own row to B -> rejected by WITH CHECK (42501)
  *
+ *   append-only tables (fixture `appendOnly`): kf_api holds no INSERT, UPDATE or
+ *            DELETE at all, so
+ *            A1 each of the three is refused for lack of privilege, own rows included
+ *            P6 runs through the table's insert function instead
+ *   nullable tenant (fixture `platformRow`): a platform row (NULL tenant) exists
+ *            too, so P1 and P3 prove tenants cannot see it, and
+ *            P8 a platform context sees platform rows and no tenant's
+ *
+ *   partitions of a tenant table: S4 no runtime role holds a grant on one, since
+ *            naming a partition directly skips the parent's policy
+ *
  * WHAT IS CHECKED ONCE
  *
  *   G1 the probing role is kf_api, not superuser, not BYPASSRLS
@@ -43,10 +54,11 @@ const SENTINEL_PERMISSIONS = new Set(['public', 'authenticated']);
 
 const ident = (name) => `"${String(name).replaceAll('"', '""')}"`;
 
-async function inTenant(client, tenantId, fn, { commit = false } = {}) {
+async function inTenant(client, tenantId, fn, { commit = false, platform = false } = {}) {
   await client.query('BEGIN');
   try {
     if (tenantId) await client.query(`SELECT set_config('app.tenant_id', $1, true)`, [tenantId]);
+    if (platform) await client.query(`SELECT set_config('app.platform', 'on', true)`);
     const out = await fn();
     await client.query(commit ? 'COMMIT' : 'ROLLBACK');
     return out;
@@ -114,6 +126,39 @@ async function staticChecks(client, schema, table) {
         `permissive policy "${p.policyname}" WITH CHECK (${p.with_check}) ignores app.tenant_id`,
       ]);
   }
+  const { rows: partitions } = await client.query(
+    `SELECT p.relname, r.rolname
+       FROM pg_inherits i
+       JOIN pg_class p ON p.oid = i.inhrelid
+       JOIN pg_class c ON c.oid = i.inhparent
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       CROSS JOIN (SELECT unnest(ARRAY['kf_api', 'kf_worker']) AS rolname) r
+      WHERE n.nspname = $1 AND c.relname = $2
+        AND has_table_privilege(r.rolname, p.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')`,
+    [schema, table],
+  );
+  for (const p of partitions)
+    failures.push(['S4', `partition ${p.relname} is directly accessible to ${p.rolname}`]);
+  return failures;
+}
+
+/** A1: every direct write is refused for lack of privilege, not merely filtered. */
+async function appendOnlyProbes(api, qualified, tenantA, row) {
+  const failures = [];
+  const insert = insertSql(qualified, row);
+  for (const [verb, text, values] of [
+    ['INSERT', insert.text, insert.values],
+    ['UPDATE', `UPDATE ${qualified} SET tenant_id = tenant_id`, []],
+    ['DELETE', `DELETE FROM ${qualified}`, []],
+  ]) {
+    try {
+      await inTenant(api, tenantA.id, () => api.query(text, values));
+      failures.push(['A1', `append-only, but kf_api may ${verb}`]);
+    } catch (error) {
+      if (error.code !== RLS_VIOLATION || !/permission denied/i.test(error.message))
+        failures.push(['A1', `${verb} probe inconclusive (${error.code}: ${error.message})`]);
+    }
+  }
   return failures;
 }
 
@@ -158,6 +203,34 @@ async function dynamicProbes(api, apiUrl, qualified, fixture, tenantA, tenantB, 
     if (foreign !== 0)
       failures.push(['P3', `tenant A sees ${foreign} row(s) belonging to another tenant`]);
   });
+
+  if (fixture.platformRow) {
+    await inTenant(
+      api,
+      null,
+      async () => {
+        if ((await count('tenant_id IS NULL')) === 0)
+          failures.push(['P8', 'a platform context cannot see the platform row — P8 is vacuous']);
+        const n = await count('tenant_id IS NOT NULL');
+        if (n !== 0) failures.push(['P8', `a platform context sees ${n} tenant row(s)`]);
+      },
+      { platform: true },
+    );
+  }
+
+  if (fixture.appendOnly) {
+    failures.push(
+      ...(await appendOnlyProbes(api, qualified, tenantA, fixture.row(tenantA.id, ownRow.refsA))),
+    );
+    const forged = await expectRlsRejection(() =>
+      inTenant(api, tenantA.id, () => {
+        const q = fixture.appendOnly(fixture.row(tenantB.id, ownRow.refsB));
+        return api.query(q.text, q.values);
+      }),
+    );
+    if (forged) failures.push(['P6', `appending a tenant B row under tenant A ${forged}`]);
+    return failures;
+  }
 
   const upd = await inTenant(api, tenantA.id, () =>
     api.query(`UPDATE ${qualified} SET tenant_id = tenant_id WHERE tenant_id = $1`, [tenantB.id]),
@@ -296,7 +369,18 @@ export async function runHarness(opts) {
           );
           refs[t.id][fixture.table] = rows[t.label];
         }
-        seeded.set(fixture.table, { ...rows, refsB: refs[tenantB.id] });
+        if (fixture.platformRow) {
+          await inTenant(
+            mig,
+            null,
+            () => {
+              const q = insertSql(qualified, fixture.row(null, {}));
+              return mig.query(q.text, q.values);
+            },
+            { commit: true, platform: true },
+          );
+        }
+        seeded.set(fixture.table, { ...rows, refsA: refs[tenantA.id], refsB: refs[tenantB.id] });
       } catch (error) {
         seedErrors.set(fixture.table, `${error.code ?? ''} ${error.message}`.trim());
       }
@@ -323,7 +407,7 @@ export async function runHarness(opts) {
                        WHERE a.attrelid = c.oid AND a.attname = 'tenant_id'
                          AND NOT a.attisdropped) AS has_tenant_id
          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = $1 AND c.relkind IN ('r', 'p')
+        WHERE n.nspname = $1 AND c.relkind IN ('r', 'p') AND NOT c.relispartition
         ORDER BY c.relname`,
       [schema],
     );
