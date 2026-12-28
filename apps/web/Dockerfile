@@ -2,7 +2,7 @@
 #
 # KinderFlow web image — KF-S0-OPS-003 (Blueprint §9, ADR-006, Sprint 0 Guide §7).
 #
-# Build from the repository root (the app imports @kf/tokens from the workspace):
+# Build from the repository root (the app imports workspace packages):
 #     docker build -f apps/web/Dockerfile -t kinderflow-web .
 #     docker run -p 3001:3001 kinderflow-web
 #
@@ -23,13 +23,15 @@ COPY package.json ./
 RUN corepack enable && corepack prepare --activate
 COPY pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/web/package.json apps/web/
-COPY packages/tokens/package.json packages/tokens/
-COPY configs/ts/package.json configs/ts/
+# The web app pulls in several workspace packages (@kf/tokens, @kf/ui,
+# @kf/i18n, @kf/contracts, ...). Copy all of packages/ rather than a list
+# that silently goes stale whenever the app gains a dependency; .dockerignore
+# keeps their node_modules and dist out.
+COPY packages packages
+COPY configs configs
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "@kf/web..." --filter "@kf/config-ts"
-COPY configs/ts configs/ts
 COPY tsconfig.json ./
-COPY packages/tokens packages/tokens
 COPY apps/web apps/web
 RUN pnpm --filter "@kf/web^..." build && pnpm --filter @kf/web build
 
