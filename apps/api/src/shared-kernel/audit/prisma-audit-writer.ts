@@ -1,9 +1,9 @@
 /**
  * `AuditWriter` over Prisma (KF-S0-API-004).
  *
- * Raw SQL on the ADR-010 transaction client rather than a Prisma model, for two
- * reasons: the insert goes through the `audit_log_append` function (below), and
- * `audit_log` has no model until its migration, M-007.
+ * Raw SQL on the ADR-010 transaction client rather than the `AuditLog` model: the
+ * insert goes through the `audit_log_append` function (below), and the head has
+ * to be read in the same style, under the same lock.
  *
  * WHO INSERTS. The runtime role has no INSERT on `audit_log`. It may only
  * EXECUTE `audit_log_append`, a SECURITY DEFINER function owned by
@@ -48,17 +48,21 @@ interface RawClient {
   $queryRaw: Tagged<unknown>;
 }
 
-interface HeadRow {
+interface ClockRow {
   id: string;
   occurred_at: Date;
-  chain_seq: bigint | null;
-  row_hash: string | null;
+}
+
+interface HeadRow {
+  chain_seq: bigint;
+  row_hash: string;
 }
 
 interface StoredRow {
   id: string;
-  tenant_id: string;
+  tenant_id: string | null;
   chain_seq: bigint;
+  branch_id: string | null;
   actor_id: string | null;
   action: string;
   entity_type: string | null;
@@ -94,6 +98,22 @@ function requireTenant(): TenantStore {
 
 const rawClient = (store: TenantStore): RawClient => store.tx as unknown as RawClient;
 
+/**
+ * Last entry of a chain. Two statements rather than one `IS NOT DISTINCT FROM`,
+ * which PostgreSQL cannot answer from an index.
+ */
+async function readHead(tx: RawClient, tenantId: string | null): Promise<HeadRow[]> {
+  const rows =
+    tenantId === null
+      ? await tx.$queryRaw`
+          SELECT chain_seq, row_hash FROM audit_log
+           WHERE tenant_id IS NULL ORDER BY chain_seq DESC LIMIT 1`
+      : await tx.$queryRaw`
+          SELECT chain_seq, row_hash FROM audit_log
+           WHERE tenant_id = ${tenantId}::uuid ORDER BY chain_seq DESC LIMIT 1`;
+  return rows as HeadRow[];
+}
+
 @Injectable()
 export class PrismaAuditWriter extends AuditWriter {
   /** Tail of the append queue of each open transaction. */
@@ -113,7 +133,8 @@ export class PrismaAuditWriter extends AuditWriter {
     }
     // Built now, not when the queue reaches it: the caller may mutate its objects.
     const body = {
-      tenantId: uuid('tenantId', store.tenantId),
+      tenantId: optionalUuid('tenantId', store.tenantId),
+      branchId: optionalUuid('branchId', entry.branchId),
       actorId: optionalUuid('actorId', context.actorId),
       action: entry.action,
       entityType,
@@ -144,32 +165,26 @@ export class PrismaAuditWriter extends AuditWriter {
     body: Omit<AuditRowContent, 'id' | 'chainSeq' | 'occurredAt'> & AuditContext,
   ): Promise<void> {
     await tx.$executeRaw`
-      SELECT pg_advisory_xact_lock(hashtextextended('kf:audit-chain:' || ${body.tenantId}::text, 0))`;
+      SELECT pg_advisory_xact_lock(hashtextextended('kf:audit-chain:' || ${body.tenantId ?? 'platform'}::text, 0))`;
 
+    const [head] = await readHead(tx, body.tenantId);
     // Id and time come from the database too: one clock for every API instance.
-    const [head] = (await tx.$queryRaw`
+    const [clock] = (await tx.$queryRaw`
       SELECT uuid_generate_v7()::text AS id,
-             date_trunc('milliseconds', clock_timestamp()) AS occurred_at,
-             h.chain_seq, h.row_hash
-        FROM (SELECT 1) AS one
-        LEFT JOIN LATERAL (
-          SELECT chain_seq, row_hash FROM audit_log
-           WHERE tenant_id = ${body.tenantId}::uuid
-           ORDER BY chain_seq DESC LIMIT 1
-        ) AS h ON true`) as [HeadRow];
+             date_trunc('milliseconds', clock_timestamp()) AS occurred_at`) as [ClockRow];
 
-    const prevHash = head.row_hash ?? GENESIS_HEAD.rowHash;
+    const prevHash = head?.row_hash ?? GENESIS_HEAD.rowHash;
     const row: AuditRowContent = {
       ...body,
-      id: head.id,
-      chainSeq: Number(head.chain_seq ?? 0) + 1,
-      occurredAt: head.occurred_at,
+      id: clock.id,
+      chainSeq: Number(head?.chain_seq ?? 0) + 1,
+      occurredAt: clock.occurred_at,
     };
 
     await tx.$executeRaw`
       SELECT audit_log_append(
         ${row.id}::uuid, ${row.tenantId}::uuid, ${row.chainSeq}::bigint,
-        ${row.actorId}::uuid, ${row.action}::text,
+        ${row.branchId}::uuid, ${row.actorId}::uuid, ${row.action}::text,
         ${row.entityType}::text, ${row.entityId}::uuid,
         ${JSON.stringify(row.diff)}::jsonb, ${row.traceId}::text, ${row.ip}::text,
         ${row.occurredAt.toISOString()}::timestamptz,
@@ -179,19 +194,32 @@ export class PrismaAuditWriter extends AuditWriter {
   private async *readChain(store: TenantStore, after: number): AsyncGenerator<AuditRow> {
     let cursor = after;
     for (;;) {
-      const rows = (await rawClient(store).$queryRaw`
-        SELECT id::text, tenant_id::text, chain_seq, actor_id::text, action,
-               entity_type, entity_id::text, diff, trace_id, ip, occurred_at,
-               prev_hash, row_hash
-          FROM audit_log
-         WHERE tenant_id = ${store.tenantId}::uuid AND chain_seq > ${cursor}::bigint
-         ORDER BY chain_seq
-         LIMIT ${VERIFY_BATCH}::int`) as StoredRow[];
+      const tx = rawClient(store);
+      const rows = (
+        store.tenantId === null
+          ? await tx.$queryRaw`
+              SELECT id::text, tenant_id::text, chain_seq, branch_id::text, actor_id::text,
+                     action, entity_type, entity_id::text, diff, trace_id, ip, occurred_at,
+                     prev_hash, row_hash
+                FROM audit_log
+               WHERE tenant_id IS NULL AND chain_seq > ${cursor}::bigint
+               ORDER BY chain_seq
+               LIMIT ${VERIFY_BATCH}::int`
+          : await tx.$queryRaw`
+              SELECT id::text, tenant_id::text, chain_seq, branch_id::text, actor_id::text,
+                     action, entity_type, entity_id::text, diff, trace_id, ip, occurred_at,
+                     prev_hash, row_hash
+                FROM audit_log
+               WHERE tenant_id = ${store.tenantId}::uuid AND chain_seq > ${cursor}::bigint
+               ORDER BY chain_seq
+               LIMIT ${VERIFY_BATCH}::int`
+      ) as StoredRow[];
       for (const r of rows) {
         yield {
           id: r.id,
           tenantId: r.tenant_id,
           chainSeq: Number(r.chain_seq),
+          branchId: r.branch_id,
           actorId: r.actor_id,
           action: r.action,
           entityType: r.entity_type,

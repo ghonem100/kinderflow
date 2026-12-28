@@ -336,7 +336,8 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Impact | Medium. Nothing is blocked in Sprint 0. `KF-S1-AUDIT-001` is blocked until the table is migrated, and a column added after rows exist is not covered by their hashes |
 | Recommended resolution | Bring `audit_log` forward into its own Sprint 1 migration, lifted from the development file: add monthly partitions, **repeat the REVOKEs on every partition** (default privileges give `kf_api` full DML on each one, and direct partition access skips the parent's policy), re-run `bootstrap.sql` first for the `kf_audit_writer` grant, and teach the isolation harness that a refused UPDATE/DELETE privilege counts as closed. Decide (a) `chain_seq` and (b) `branch_id` before that migration |
 | ADR required | No — sequencing, plus one column within an approved table |
-| Priority | **P1** — before `KF-S1-AUDIT-001` |
+| Resolution (2026-12-28) | **Closed as recommended.** Migration `20261228120000_audit_log` creates the table with monthly partitions; the tier-1 seed keeps a year of them ahead on every deploy. (a) `chain_seq` is kept. (b) `branch_id` is added and hashed. (c) Platform rows are written and read inside `withPlatform(...)`, which sets `app.platform` and can reach NULL-tenant rows only; reading a tenant's rows from the platform plane still waits for break-glass (M-007). Every partition loses its grants and has RLS with no policy, and the isolation harness now checks both that and the refused writes. **Existing databases must re-run `bootstrap.sql` before this migration.** Sprint 7 keeps the partition maintenance and archiving work; Blueprint §4's M-007 row should drop `audit_log` |
+| Priority | **Resolved** (was P1) |
 
 ---
 
@@ -345,10 +346,10 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Priority | Count | IDs |
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
-| P1 | 7 | DISC-002, DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06), DISC-027 |
+| P1 | 6 | DISC-002, DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
 | P2 | 8 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-020, DISC-023, DISC-025 (plus items contained within DISC-006/007) |
 | P3 | 9 | DISC-004, DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026 |
-| Resolved | 4 | DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
+| Resolved | 5 | DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
 
 **No discrepancy requires reversing an approved architectural decision.**
 

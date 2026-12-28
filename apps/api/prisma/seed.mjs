@@ -345,6 +345,18 @@ async function seedPromptVersions(client) {
   );
 }
 
+/**
+ * Keeps a year of monthly audit_log partitions ahead of today. It runs here
+ * because partitions are DDL, which only kf_migrator may do, and the seed is the
+ * one thing kf_migrator runs on every deploy.
+ */
+async function ensureAuditPartitions(client) {
+  const { rows } = await client.query(
+    `SELECT audit_log_ensure_partitions((now() AT TIME ZONE 'UTC')::date, 13) AS created`,
+  );
+  log(`audit_log: ${rows[0].created} monthly partition(s) created`);
+}
+
 async function main() {
   const url = process.env.KF_DATABASE_MIGRATION_URL;
   if (!url) {
@@ -384,6 +396,7 @@ async function main() {
     await seedSubscriptionPlans(client);
     await seedFeatureFlags(client);
     await seedPromptVersions(client);
+    await ensureAuditPartitions(client);
     await client.query('COMMIT');
 
     log('tier-1 seed complete.');

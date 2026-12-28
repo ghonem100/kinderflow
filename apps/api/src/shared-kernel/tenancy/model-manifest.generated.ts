@@ -9,7 +9,9 @@
 export const TENANT_FIELD = 'tenantId' as const;
 
 /** Models the extension scopes, and that require an RLS policy. */
-export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set([]);
+export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set([
+  'AuditLog',
+]);
 
 /** Reference data. No tenant column; RLS class GLOBAL_READ or SELF_TENANT_ROOT. */
 export const GLOBAL_MODELS: ReadonlySet<string> = new Set([
@@ -29,7 +31,9 @@ export const GLOBAL_MODELS: ReadonlySet<string> = new Set([
  * — Domain Model Part 7 maps PascalCase singular models onto snake_case plural
  * tables, and `Child` ↔ `children` survives no string normalisation.
  */
-export const TENANT_SCOPED_TABLES: ReadonlySet<string> = new Set([]);
+export const TENANT_SCOPED_TABLES: ReadonlySet<string> = new Set([
+  'audit_log',
+]);
 
 /** Reference-data tables. Note: SELF_TENANT_ROOT belongs here — ADR-010 L-6. */
 export const GLOBAL_TABLES: ReadonlySet<string> = new Set([

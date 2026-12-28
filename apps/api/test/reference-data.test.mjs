@@ -32,8 +32,11 @@ const migrationDir = path.join(apiRoot, 'prisma', 'migrations');
 const migrationFiles = fs
   .readdirSync(migrationDir, { withFileTypes: true })
   .filter((e) => e.isDirectory())
-  .map((e) => path.join(migrationDir, e.name, 'migration.sql'));
-const migrationSql = migrationFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  .map((e) => path.join(migrationDir, e.name, 'migration.sql'))
+  .sort();
+const chainSql = migrationFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+/** M-001 alone. This file is about the reference tables; later tables have their own tests. */
+const migrationSql = fs.readFileSync(migrationFiles[0], 'utf8');
 
 /**
  * SQL with its `--` comments removed.
@@ -239,12 +242,11 @@ test('MediaStatus uses the corrected spelling — DISC-018', () => {
 // ===========================================================================
 
 test('the migration chain starts at M-001 and creates no role — B-1', () => {
-  assert.equal(migrationFiles.length, 1, 'M-001 is the only migration in this task');
   assert.match(migrationFiles[0], /m001_reference_data/);
 
   // The three statements that cannot work as kf_migrator (NOCREATEROLE) or at
   // all from a migration. Their home is infrastructure/postgres/bootstrap.sql.
-  const sql = sqlOnly(migrationSql);
+  const sql = sqlOnly(chainSql);
   assert.doesNotMatch(sql, /CREATE\s+ROLE/i);
   assert.doesNotMatch(sql, /CREATE\s+EXTENSION/i);
   assert.doesNotMatch(sql, /ALTER\s+ROLE/i);
@@ -276,8 +278,8 @@ test('no GLOBAL_READ table is FORCED — the T-1 trap, ADR-010 §7', () => {
   assert.doesNotMatch(sqlOnly(migrationSql), /FORCE\s+ROW\s+LEVEL\s+SECURITY/i);
 });
 
-test('the migration revokes no isolation — KF-S0-CI-003 R2.2', () => {
-  const sql = sqlOnly(migrationSql);
+test('no migration revokes isolation — KF-S0-CI-003 R2.2', () => {
+  const sql = sqlOnly(chainSql);
   assert.doesNotMatch(sql, /DROP\s+POLICY/i);
   assert.doesNotMatch(sql, /DISABLE\s+ROW\s+LEVEL\s+SECURITY/i);
   assert.doesNotMatch(sql, /NO\s+FORCE\s+ROW\s+LEVEL\s+SECURITY/i);
@@ -328,7 +330,6 @@ test('the annotation sits where the linter requires it — KF-S0-CI-003 R2.3', (
 test('the migration linter passes without --allow-empty', () => {
   const result = run('pnpm', ['lint:migrations']);
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
-  assert.match(result.stdout, /tables inspected: 6/);
   assert.match(result.stdout, /cross-check ACTIVE/, 'the manifest must no longer be inert');
   assert.match(result.stdout, /PASS/);
 });
@@ -350,8 +351,8 @@ test('the manifest lists the six M-001 tables as global', () => {
   for (const table of M001_TABLES) {
     assert.match(manifest, new RegExp(`'${table}'`), `${table} missing from the manifest`);
   }
-  // Nothing is tenant-scoped yet; M-002 is the first.
-  assert.match(manifest, /TENANT_SCOPED_TABLES: ReadonlySet<string> = new Set\(\[\]\)/);
+  const scoped = manifest.match(/TENANT_SCOPED_TABLES[^[]*\[([^\]]*)\]/)[1];
+  for (const table of M001_TABLES) assert.doesNotMatch(scoped, new RegExp(`'${table}'`));
 });
 
 test('the manifest carries no hand-written prose — DISC-012', () => {
