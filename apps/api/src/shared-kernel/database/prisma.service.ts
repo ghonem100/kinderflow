@@ -22,7 +22,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 
 import { PrismaClient } from '../../generated/prisma/client.ts';
 import { APP_CONFIG, type AppConfig } from '../config/config.schema.ts';
-import { withTenancy } from '../tenancy/prisma-tenancy.ts';
+import { withPlatform, withTenancy, withTenant } from '../tenancy/prisma-tenancy.ts';
 
 @Injectable()
 export class PrismaService implements OnModuleDestroy {
@@ -41,6 +41,20 @@ export class PrismaService implements OnModuleDestroy {
     this.client = withTenancy(
       this.base as unknown as PrismaClient & { $extends: (ext: unknown) => unknown },
     );
+  }
+
+  /**
+   * Opens a unit of work for the tenant a VERIFIED token names, or the platform
+   * plane for platform staff (`tid` null). Never call it with an id that came from
+   * the request.
+   */
+  unitOfWork<T>(tenantId: string | null, fn: () => Promise<T>): Promise<T> {
+    const options = { origin: 'http' } as const;
+    // The kernel's tenancy layer is typed without the generated client.
+    const base = this.base as unknown as Parameters<typeof withPlatform>[0];
+    return tenantId === null
+      ? withPlatform(base, fn, options)
+      : withTenant(base, tenantId, fn, options);
   }
 
   /** Readiness: one round trip as `kf_api`. */

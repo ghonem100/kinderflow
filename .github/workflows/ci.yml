@@ -253,6 +253,37 @@ jobs:
       - name: Run the schema suite
         run: pnpm --filter @kf/api test:schema
 
+  # Sprint 1 — sessions and sign-in over HTTP, against real PostgreSQL and Redis.
+  auth:
+    name: auth
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Start PostgreSQL and Redis (dev compose stack)
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres redis
+
+      - name: Run the auth suites
+        run: pnpm --filter @kf/api test:auth
+
   # KF-S0-FE-001 — browser tests against the production web build, including
   # the axe gate from Design System §13 (zero WCAG 2.1 AA violations).
   web-e2e:
@@ -396,6 +427,9 @@ jobs:
       - name: Start the compose services
         run: |
           cp .env.example .env
+          # The image runs as production, which refuses to start without a signing key.
+          key="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | base64 -w0)"
+          sed -i "s|^KF_JWT_PRIVATE_KEY=.*|KF_JWT_PRIVATE_KEY=$key|" .env
           docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres redis storage
 
       - name: Migrate job runs against the database

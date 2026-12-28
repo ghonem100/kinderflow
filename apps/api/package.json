@@ -15,6 +15,7 @@
     "test:integration": "node --test --test-concurrency=1 \"test/**/*.integration.mjs\"",
     "migrate": "prisma migrate deploy",
     "seed": "node prisma/seed.mjs",
+    "test:auth": "node --test --test-concurrency=1 test/sessions.integration.mjs",
     "test:audit": "node --test --test-concurrency=1 test/audit.integration.mjs",
     "test:schema": "node --test --test-concurrency=1 test/migration-seed.integration.mjs test/tenancy-core.integration.mjs test/identity-schema.integration.mjs",
     "test:queue": "node --test --test-concurrency=1 test/queue.integration.mjs",

@@ -58,6 +58,12 @@ export const configSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
 
   KF_API_PORT: port.default(3000),
+  /**
+   * Proxies in front of the API. Each appends to `X-Forwarded-For`, and the client
+   * address is read that many entries from the right. Too low, and every client
+   * shares the proxy's rate limit; too high, and a client can forge its address.
+   */
+  KF_TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   KF_LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
@@ -127,7 +133,7 @@ type Env = z.infer<typeof configSchema>;
 /** Namespaced, frozen view of the environment — what the rest of the app injects. */
 export interface AppConfig {
   readonly env: Env['NODE_ENV'];
-  readonly http: { readonly port: number };
+  readonly http: { readonly port: number; readonly trustedProxyHops: number };
   readonly log: { readonly level: Env['KF_LOG_LEVEL'] };
   readonly database: { readonly url: string; readonly poolMax: number };
   readonly redis: { readonly url: string };
@@ -194,7 +200,7 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     throw new ConfigError([`KF_JWT_PRIVATE_KEY: is required when NODE_ENV is ${e.NODE_ENV}`]);
   return Object.freeze({
     env: e.NODE_ENV,
-    http: Object.freeze({ port: e.KF_API_PORT }),
+    http: Object.freeze({ port: e.KF_API_PORT, trustedProxyHops: e.KF_TRUSTED_PROXY_HOPS }),
     log: Object.freeze({ level: e.KF_LOG_LEVEL }),
     database: Object.freeze({ url: e.KF_DATABASE_URL, poolMax: e.KF_DATABASE_POOL_MAX }),
     redis: Object.freeze({ url: e.KF_REDIS_URL }),

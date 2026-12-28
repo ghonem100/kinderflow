@@ -1,0 +1,223 @@
+/**
+ * The real app against a scratch database and a private Redis database, with the
+ * helpers the auth suites share: make a user, sign in, call an endpoint.
+ */
+import 'reflect-metadata';
+
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import process from 'node:process';
+
+import { Controller, Get, Module, Req } from '@nestjs/common';
+import { Redis } from 'ioredis';
+
+import { SessionService } from '../../dist/modules/iam/application/session.service.js';
+import { AccountRepository } from '../../dist/modules/iam/infrastructure/account.repository.js';
+import { ApiContract } from '../../dist/shared-kernel/auth/api-contract.decorator.js';
+import { kfContext } from '../../dist/shared-kernel/auth/principal.js';
+import { runWithAuditContext } from '../../dist/shared-kernel/audit/audit-context.js';
+import { PrismaService } from '../../dist/shared-kernel/database/prisma.service.js';
+import { uniq } from '../isolation/coverage.mjs';
+import { scratchDatabase, withClient } from '../isolation/db.mjs';
+import { OFFLINE_ENV, startApp } from './app-harness.mjs';
+
+/** Database 15, so that a run never touches the dev stack's keys. */
+const REDIS_URL = `redis://localhost:${process.env.KF_REDIS_PORT ?? '6379'}/15`;
+
+const decorate = (decorators, target, key) =>
+  Reflect.decorate(
+    decorators,
+    target,
+    key,
+    key ? Object.getOwnPropertyDescriptor(target, key) : undefined,
+  );
+
+/** Echoes the principal the guards built. */
+class WhoAmIController {
+  whoami(req) {
+    const { permissions, ...principal } = kfContext(req).principal;
+    return { data: { ...principal, permissions: [...permissions] } };
+  }
+}
+decorate(
+  [
+    Get('whoami'),
+    ApiContract({
+      operationId: 'fixtureWhoAmI',
+      permission: 'authenticated',
+      rateLimitTier: 'RL-B',
+      auditEvents: [],
+      idempotency: 'optional',
+    }),
+  ],
+  WhoAmIController.prototype,
+  'whoami',
+);
+Req()(WhoAmIController.prototype, 'whoami', 0);
+decorate([Controller('fixture')], WhoAmIController);
+export class AuthFixtureModule {}
+decorate([Module({ controllers: [WhoAmIController] })], AuthFixtureModule);
+
+function jarOf(res) {
+  const jar = {};
+  for (const cookie of res.headers.getSetCookie()) {
+    const [, name, value] = /^([^=]+)=([^;]*)/.exec(cookie);
+    if (name === 'kf_refresh') jar.refresh = value;
+    if (name === 'kf_csrf') jar.csrf = value;
+  }
+  return jar;
+}
+
+export function authHarness() {
+  const db = scratchDatabase('kf_auth');
+  const redis = new Redis(REDIS_URL, { lazyConnect: true });
+  const kf = {
+    app: undefined,
+    base: undefined,
+    logs: undefined,
+    redis,
+
+    async start(extraModules = [], env = {}) {
+      await db.create();
+      db.migrateAndSeed();
+      await redis.connect();
+      await redis.flushdb();
+      Object.assign(
+        kf,
+        await startApp({
+          env: {
+            ...OFFLINE_ENV,
+            KF_DATABASE_URL: db.urls.api,
+            KF_REDIS_URL: REDIS_URL,
+            KF_TRUSTED_PROXY_HOPS: '1',
+            ...env,
+          },
+          extraModules,
+        }),
+      );
+    },
+    async stop() {
+      await kf.app?.close();
+      if (redis.status === 'ready') await redis.flushdb();
+      redis.disconnect();
+      await db.drop();
+    },
+
+    /** As the superuser: for arranging a state and for looking, never for proving access. */
+    sql: (text, values) =>
+      withClient(db.urls.super(), async (c) => (await c.query(text, values)).rows),
+    inTenant: (tenantId, fn) =>
+      kf.app
+        .get(PrismaService)
+        .unitOfWork(tenantId, () =>
+          runWithAuditContext({ actorId: null, traceId: 'test', ip: null }, fn),
+        ),
+    auditRows: (tenantId, action) =>
+      kf.sql(
+        'SELECT * FROM audit_log WHERE tenant_id IS NOT DISTINCT FROM $1 AND action = $2 ORDER BY chain_seq',
+        [tenantId, action],
+      ),
+
+    async tenant({ status = 'ACTIVE', slug = uniq('org') } = {}) {
+      const id = randomUUID();
+      await kf.sql(
+        `INSERT INTO organizations (id, slug, name_ar, name_en, status, updated_at)
+         VALUES ($1, $2, 'حضانة', 'Nursery', $3, now())`,
+        [id, slug, status],
+      );
+      return { id, slug };
+    },
+    /** `tenantId: null` makes platform staff; leaving it out makes a tenant. */
+    async user({ tenantId, role = 'OWNER', status = 'ACTIVE', email, passwordHash } = {}) {
+      const tenant = tenantId === undefined ? (await kf.tenant()).id : tenantId;
+      const user = {
+        id: randomUUID(),
+        tenantId: tenant,
+        email: email ?? `${uniq('user')}@example.test`,
+      };
+      await kf.sql(
+        `INSERT INTO users (id, tenant_id, email, full_name, status, password_hash, updated_at)
+         VALUES ($1, $2, $3, 'Mona', $4, $5, now())`,
+        [
+          user.id,
+          tenant,
+          user.email,
+          status,
+          passwordHash ?? (status === 'INVITED' ? null : 'unusable'),
+        ],
+      );
+      if (role) await kf.grant(user, role);
+      return user;
+    },
+    async grant(user, role, { branchId = null, classroomId = null } = {}) {
+      const rows = await kf.sql(
+        `INSERT INTO user_roles (tenant_id, user_id, role_id, branch_id, classroom_id, updated_at)
+         SELECT $1, $2, id, $4, $5, now() FROM roles WHERE code = $3 RETURNING id`,
+        [user.tenantId, user.id, role, branchId, classroomId],
+      );
+      assert.equal(rows.length, 1, `role ${role}`);
+      return rows[0].id;
+    },
+
+    csrfFor: (sessionId) => createHash('sha256').update(`kf-csrf:${sessionId}`).digest('hex'),
+    /** Opens a session without going through the login endpoint. */
+    async signIn(user) {
+      const session = await kf.inTenant(user.tenantId, async () => {
+        const account = await kf.app.get(AccountRepository).find(user.id);
+        const device = { fingerprint: 'f'.repeat(64), label: 'Test', ip: null };
+        return kf.app.get(SessionService).open(account, device);
+      });
+      return {
+        access: session.accessToken,
+        refresh: session.refreshToken,
+        csrf: kf.csrfFor(session.sessionId),
+        sessionId: session.sessionId,
+      };
+    },
+    /** Moves a session's past further back. */
+    age: (jar, interval) =>
+      kf.sql(
+        `UPDATE refresh_token_families
+            SET created_at = created_at - $2::interval,
+                rotated_at = rotated_at - $2::interval,
+                expires_at = expires_at - $2::interval,
+                absolute_expires_at = absolute_expires_at - $2::interval
+          WHERE id = $1`,
+        [jar.sessionId, interval],
+      ),
+    clearRateLimits: async () => {
+      const keys = await redis.keys('kf:ratelimit:*');
+      if (keys.length) await redis.del(keys);
+    },
+    forgetSessions: async () => {
+      const keys = await redis.keys('kf:*session:*');
+      if (keys.length) await redis.del(keys);
+    },
+
+    async request(method, path, { body, token, jar = {}, headers = {} } = {}) {
+      const res = await globalThis.fetch(`${kf.base}${path}`, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+          ...(jar.refresh ? { cookie: `theme=dark; kf_refresh=${jar.refresh}` } : {}),
+          ...(jar.csrf ? { 'x-csrf-token': jar.csrf } : {}),
+          ...headers,
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      const text = await res.text();
+      return {
+        status: res.status,
+        headers: res.headers,
+        body: text ? JSON.parse(text) : undefined,
+        jar: jarOf(res),
+      };
+    },
+    get: (path, options) => kf.request('GET', path, options),
+    post: (path, options) => kf.request('POST', path, options),
+    patch: (path, options) => kf.request('PATCH', path, options),
+    delete: (path, options) => kf.request('DELETE', path, options),
+  };
+  return kf;
+}

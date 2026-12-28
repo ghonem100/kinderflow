@@ -1,6 +1,7 @@
 import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
 
+import { IamModule, SessionPrincipalResolver } from './modules/iam/index.ts';
 import { AuditContextInterceptor } from './shared-kernel/audit/audit-context.interceptor.ts';
 import { AuditModule } from './shared-kernel/audit/audit.module.ts';
 import { AuthModule, type AuthModuleOptions } from './shared-kernel/auth/auth.module.ts';
@@ -23,7 +24,7 @@ export interface AppModuleOptions {
 /**
  * Root module. Cross-cutting concerns are wired here in the order Sprint 0
  * Guide §4 lists them; bounded-context modules (`src/modules/*`) are added as
- * each one gets its first endpoint — today they are empty folders.
+ * each one gets its first endpoint.
  */
 @Module({})
 export class AppModule {
@@ -36,7 +37,10 @@ export class AppModule {
         DiscoveryModule,
         DatabaseModule,
         RedisModule,
-        AuthModule.forRoot(options.auth),
+        IamModule,
+        AuthModule.forRoot(
+          options.auth ?? { imports: [IamModule], principalResolver: SessionPrincipalResolver },
+        ),
         AuditModule,
         HealthModule,
         ...(options.extraModules ?? []),

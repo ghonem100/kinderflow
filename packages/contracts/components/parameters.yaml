@@ -49,3 +49,12 @@ AcceptLanguageHeader:
   schema:
     type: string
     enum: [ar, en]
+
+# §7: double submit on the one endpoint that a cookie authenticates.
+CsrfTokenHeader:
+  name: X-CSRF-Token
+  in: header
+  required: true
+  description: The value of the `kf_csrf` cookie.
+  schema:
+    type: string

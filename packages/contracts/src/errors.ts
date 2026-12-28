@@ -35,7 +35,7 @@
  * re-derives every key from its code and fails on drift, so the rule cannot
  * rot into a hand-maintained list.
  * ---------------------------------------------------------------------------
- * SECURITY EVENTS ARE CARRIED HERE. §4 annotates three codes with a security
+ * SECURITY EVENTS ARE CARRIED HERE. §4 annotates four codes with a security
  * event id, and this file records the association rather than leaving it to
  * KF-S0-API-001 (the brief left the choice open; this is the recorded pick).
  * The reason is that the association is data about the code, and it is written
@@ -93,6 +93,11 @@ export const ERRORS = define({
 
   // --- 401 credential flows ---
   AUTH_INVALID_CREDENTIALS: { status: 401, meaning: 'Credential flows' },
+  AUTH_TOKEN_REUSED: {
+    status: 401,
+    meaning: 'Credential flows',
+    securityEvent: 'SEC-TOKEN-002',
+  },
   AUTH_RESET_TOKEN_INVALID: { status: 401, meaning: 'Credential flows' },
   AUTH_INVITE_EXPIRED: { status: 401, meaning: 'Credential flows' },
 

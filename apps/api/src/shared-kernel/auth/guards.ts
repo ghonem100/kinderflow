@@ -15,15 +15,16 @@
  * documented ORDER; an interceptor can still open the ADR-010 unit of work
  * later, after the whole pipeline has passed.
  *
- * Sprint 0 behaviour: the default `NoPrincipalResolver` authenticates nobody,
- * so every non-public route is 401. Real auth is `KF-S1-IAM-001/002`.
+ * `RateLimitGuard` is not one of RBAC §2.2's steps. It sits after authentication
+ * because most tiers count per user, and before anything that costs a query.
  */
 import { Injectable, type CanActivate, type ExecutionContext, type Type } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 
 import { AppError } from '../errors/app-error.ts';
+import { RATE_LIMIT_TIERS, RateLimiter } from '../http/rate-limiter.ts';
 import { API_CONTRACT_METADATA, type ApiContractSpec } from './api-contract.decorator.ts';
 import { kfContext, PrincipalResolver, ScopeResolver } from './principal.ts';
 
@@ -33,7 +34,7 @@ function contractOf(reflector: Reflector, ctx: ExecutionContext): ApiContractSpe
 
 const isPublic = (spec: ApiContractSpec | undefined): boolean => spec?.permission === 'public';
 
-/** 1 — who is calling? Placeholder until KF-S1-IAM-001 (JWT + jti check). */
+/** 1 — who is calling? Signature, session and permissions version (RBAC §2.2). */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
@@ -47,6 +48,43 @@ export class JwtAuthGuard implements CanActivate {
     const principal = await this.resolver.resolve(req);
     if (!principal) throw new AppError('AUTH_REQUIRED');
     kfContext(req).principal = principal;
+    return true;
+  }
+}
+
+/** Sliding-window limits by tier (API Contract §1). */
+@Injectable()
+export class RateLimitGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly limiter: RateLimiter,
+  ) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const spec = contractOf(this.reflector, ctx);
+    const tier = spec && RATE_LIMIT_TIERS[spec.rateLimitTier];
+    if (!tier) return true;
+
+    const http = ctx.switchToHttp();
+    const req = http.getRequest<Request>();
+    const userId = kfContext(req).principal?.userId;
+    // An auth endpoint counts by address, and on its own: a nursery is one address,
+    // so its staff refreshing sessions must not use up its sign-in attempts.
+    const subject =
+      tier.per === 'user' && userId
+        ? [spec.rateLimitTier, userId]
+        : [spec.rateLimitTier, spec.operationId, (req.ip ?? 'unknown').replaceAll(':', '_')];
+    const result = await this.limiter.hit(subject, tier);
+    if (!result) return true;
+
+    const res = http.getResponse<Response>();
+    res.setHeader('RateLimit-Limit', tier.limit);
+    res.setHeader('RateLimit-Remaining', result.remaining);
+    res.setHeader('RateLimit-Reset', result.resetSeconds);
+    if (!result.allowed) {
+      res.setHeader('Retry-After', result.resetSeconds);
+      throw new AppError('RATE_LIMITED');
+    }
     return true;
   }
 }
@@ -116,6 +154,7 @@ export class ScopeGuard implements CanActivate {
 /** Registration order = execution order. Do not reorder without RBAC §2.2. */
 export const GUARD_PIPELINE: readonly Type<CanActivate>[] = [
   JwtAuthGuard,
+  RateLimitGuard,
   TenantContextGuard,
   PermissionGuard,
   ScopeGuard,

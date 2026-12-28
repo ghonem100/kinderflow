@@ -93,6 +93,7 @@ export const en: Messages = {
     auth_required: 'Sign in to continue.',
     auth_token_expired: 'Your session has ended. Sign in again.',
     auth_token_invalid: 'Your session has ended. Sign in again.',
+    auth_token_reused: 'This session was ended because its sign-in was used twice. Sign in again.',
     auth_session_revoked: 'This session was ended. Sign in again.',
     auth_invalid_credentials: 'The email or password is incorrect.',
     auth_reset_token_invalid:
