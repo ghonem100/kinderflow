@@ -38,9 +38,12 @@ const problemsAt = (pointers: readonly string[]): Problems =>
 
 function problemsFrom(error: unknown): Problems {
   if (!(error instanceof ApiError)) return {};
-  if (error.code === 'DUPLICATE_RESOURCE') return { '/slug': 'slugTaken' };
+  if (isDuplicate(error)) return { '/slug': 'slugTaken' };
   return problemsAt((error.problem?.errors ?? []).map(({ pointer }) => pointer));
 }
+
+const isDuplicate = (error: unknown): boolean =>
+  error instanceof ApiError && error.code === 'DUPLICATE_RESOURCE';
 
 const slugFrom = (name: string): string =>
   name
@@ -70,22 +73,18 @@ export function NewTenantForm({ onCreated }: { onCreated: (result: Provisioned) 
   const api = useApi();
   const queries = useQueryClient();
   const form = useRef<HTMLFormElement>(null);
-  const attempt = useRef<{ body: string; key: string } | null>(null);
+  const attempt = useRef<{ body: string; key: string; resent: boolean } | null>(null);
   const [suggested, setSuggested] = useState('');
   const [typed, setTyped] = useState<string | null>(null);
   const [problems, setProblems] = useState<Problems>({});
 
   const create = useMutation({
-    mutationFn: (body: Body) => {
-      // The same nursery sent twice keeps its key, so a lost answer cannot create a second one.
-      const text = JSON.stringify(body);
-      if (attempt.current?.body !== text)
-        attempt.current = { body: text, key: crypto.randomUUID() };
-      return api.request('post', '/platform/tenants', {
-        body,
-        idempotencyKey: attempt.current.key,
-      });
-    },
+    mutationFn: ({ body, key }: { body: Body; key: string }) =>
+      api.request('post', '/platform/tenants', { body, idempotencyKey: key }),
+    // "Duplicate" for a key sent before may only mean that its first request is still
+    // running. Calling the code taken then would lead to a second nursery, so ask again.
+    retry: (count, error) => count < 3 && attempt.current?.resent === true && isDuplicate(error),
+    retryDelay: 1000,
     onSuccess: ({ data }) => {
       void queries.invalidateQueries({ queryKey: resourceKey('platform', 'tenants') });
       onCreated(data);
@@ -109,7 +108,14 @@ export function NewTenantForm({ onCreated }: { onCreated: (result: Provisioned) 
     );
     if (parsed.success) {
       setProblems({});
-      create.mutate(parsed.data as Body);
+      const body = parsed.data as Body;
+      // The same nursery sent twice keeps its key, so a lost answer cannot create a second one.
+      const text = JSON.stringify(body);
+      const last = attempt.current;
+      const resent = last?.body === text;
+      const key = resent ? last.key : crypto.randomUUID();
+      attempt.current = { body: text, key, resent };
+      create.mutate({ body, key });
     } else {
       create.reset();
       show(problemsAt(parsed.error.issues.map(({ path }) => `/${path.join('/')}`)));
