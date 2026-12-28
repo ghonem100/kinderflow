@@ -11,12 +11,13 @@ import { z } from 'zod';
 /** Length cap is the RFC 5321 practical maximum for an address. */
 const emailSchema = z.email().max(320);
 
-/** SAD §5.1 sets the policy; the contract states length bounds only. */
-const passwordSchema = z.string().min(12).max(256);
+/** A password being set. RBAC §1.1 sets the policy; the contract states length bounds only. */
+const passwordSchema = z.string().min(10).max(256);
 
 export const loginRequestSchema = z.object({
   email: emailSchema,
-  password: passwordSchema,
+  /** Not the policy: a policy change must not lock an existing user out. */
+  password: z.string().min(1).max(256),
 });
 export type LoginRequestInput = z.infer<typeof loginRequestSchema>;
 
