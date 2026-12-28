@@ -68,7 +68,8 @@ interface GuardianCardProps {
 function GuardianCard({ childId, row, onOpen }: GuardianCardProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const { can } = useViewer();
+  const { can, is } = useViewer();
+  const parent = is('PARENT');
   const { guardian, relationship, is_primary } = row;
   return (
     <Card>
@@ -96,14 +97,21 @@ function GuardianCard({ childId, row, onOpen }: GuardianCardProps) {
               {t('fields.nationalId')}: <bdi dir="ltr">{guardian.national_id_masked}</bdi>
             </p>
           ) : null}
-          <Account childId={childId} guardian={guardian} />
+          {parent ? null : <Account childId={childId} guardian={guardian} />}
         </>
       ) : null}
-      {can('guardian:update') ? (
+      {can('guardian:update') && guardian.view === 'full' ? (
         <div className="-mx-3 -mb-2 flex flex-wrap border-t border-default pt-2">
           <Action onClick={() => onOpen({ kind: 'details', row })}>{t('common.edit')}</Action>
-          <Action onClick={() => onOpen({ kind: 'link', row })}>{t('guardians.link')}</Action>
-          <Action onClick={() => onOpen({ kind: 'unlink', row })}>{t('guardians.unlink')}</Action>
+          {/* Who is a guardian of whom is for the nursery to say. */}
+          {parent ? null : (
+            <>
+              <Action onClick={() => onOpen({ kind: 'link', row })}>{t('guardians.link')}</Action>
+              <Action onClick={() => onOpen({ kind: 'unlink', row })}>
+                {t('guardians.unlink')}
+              </Action>
+            </>
+          )}
         </div>
       ) : null}
     </Card>

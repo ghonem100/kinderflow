@@ -104,7 +104,7 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
     access('console', ['children', 'admissions', 'messages']),
   ],
   TEACHER: [access('teacher', ['today', 'children', 'log', 'reports', 'inbox'])],
-  PARENT: [access('parent', ['feed', 'reports', 'messages', 'payments', 'more'])],
+  PARENT: [access('parent', ['feed', 'reports', 'messages', 'payments', 'more'], [], ['children'])],
   SUPER_ADMIN: [access('platform', ['tenants', 'health', 'flags', 'break-glass', 'exports'])],
 };
 
@@ -116,6 +116,10 @@ const byRank = (roles: readonly Role[]): Role[] => ROLES.filter((role) => roles.
 
 const isSurface = (value: string | undefined): value is Surface =>
   (SURFACES as readonly string[]).includes(value ?? '');
+
+/** The roles that bring someone to a surface. A manager's own child is not a manager's work. */
+export const rolesOn = (roles: readonly Role[], surface: Surface): Role[] =>
+  roles.filter((role) => ROLE_ACCESS[role].some((entry) => entry.surface === surface));
 
 /** What these roles see on a surface. Someone with two roles gets both sets of pages. */
 export function accessFor(roles: readonly Role[], surface: Surface): SurfaceAccess | null {

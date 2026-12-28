@@ -117,6 +117,15 @@ export function usePlaces() {
   };
 }
 
+/** Where a child is. A family's answer carries the names; staff look them up. */
+export function usePlaceOf(child: Child) {
+  const locale = useLocale();
+  const { branchName, classroomName } = usePlaces();
+  return child.view === 'family'
+    ? { branch: child.branch_name[locale], classroom: child.classroom_name?.[locale] ?? null }
+    : { branch: branchName(child.branch_id), classroom: classroomName(child.classroom_id) };
+}
+
 /** A calendar day as `YYYY-MM-DD`, where the nursery is. */
 export const today = (): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
