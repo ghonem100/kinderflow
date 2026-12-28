@@ -33,6 +33,7 @@ If a port is taken, `dev-setup.sh` names the variable to change in `.env`. Updat
 | Command | What it does |
 | --- | --- |
 | `pnpm --filter @kf/api dev` | API with recompile and restart on change |
+| `pnpm --filter @kf/web dev` | Web app on port 3001. Before sign-in exists, pick a role at `/stub-login?role=TEACHER` ([web README](../apps/web/README.md)) |
 | `pnpm --filter @kf/api start:worker` | Queue worker, after `pnpm build`. Export the variables first: `set -a; . ./.env; set +a` |
 | `pnpm verify` | Build, types, unit tests, lint-rule tests, migration and boundary gates |
 | `pnpm exec eslint .` | Lint. CI runs it separately from `verify` |
@@ -52,7 +53,8 @@ Run turbo only through pnpm scripts. `npx turbo` makes each task download pnpm a
 | Tenant isolation | `pnpm test:isolation` | A build, PostgreSQL |
 | Queues | `pnpm --filter @kf/api test:queue` | A build, PostgreSQL, Redis |
 | Audit chain | `pnpm --filter @kf/api test:audit` | A build, PostgreSQL |
-| Everything with services | `pnpm --filter @kf/api test:integration` | A build, PostgreSQL, Redis |
+| Browser, with accessibility checks | `pnpm --filter @kf/web test:e2e` | A build, Chromium (`pnpm --filter @kf/web exec playwright install chromium`) |
+| All API suites with services | `pnpm --filter @kf/api test:integration` | A build, PostgreSQL, Redis |
 
 The suites that need services read `.env` or the default ports. Isolation, audit and migration tests create their own scratch database and drop it.
 

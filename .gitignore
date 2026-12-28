@@ -7,12 +7,15 @@ dist/
 build/
 out/
 .next/
+next-env.d.ts
 .turbo/
 *.tsbuildinfo
 
 # Test and coverage output
 coverage/
 .nyc_output/
+test-results/
+playwright-report/
 
 # Environment — never commit real values; .env.example is the documented template
 .env

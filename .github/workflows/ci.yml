@@ -248,3 +248,35 @@ jobs:
 
       - name: Run the audit suite
         run: pnpm --filter @kf/api test:audit
+
+  # KF-S0-FE-001 — browser tests against the production web build, including
+  # the axe gate from Design System §13 (zero WCAG 2.1 AA violations).
+  web-e2e:
+    name: web-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --filter @kf/web exec playwright install --with-deps chromium
+
+      - name: Build
+        run: pnpm exec turbo run build --filter=@kf/web
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: Run the browser suite
+        run: pnpm --filter @kf/web test:e2e

@@ -2,7 +2,7 @@
 
 A multi-tenant SaaS platform for nurseries and daycare centres — built design-first, with the isolation guarantees written, measured and enforced before the features.
 
-> **Stage:** Sprint 0 — foundations. The architecture is decided and documented (10 ADRs), the multi-tenancy model has been proven with a benchmark spike, and CI gates enforce the design. The API boots with its guard pipeline, error format, health probes, queues and a tamper-evident audit writer, but it has no business endpoints yet; those start in Sprint 1. The web app is being bootstrapped. This repository is currently more interesting as engineering than as a product, and the two pieces below are why.
+> **Stage:** Sprint 0 — foundations. The architecture is decided and documented (10 ADRs), the multi-tenancy model has been proven with a benchmark spike, and CI gates enforce the design. The API boots with its guard pipeline, error format, health probes, queues and a tamper-evident audit writer, but it has no business endpoints yet; those start in Sprint 1. The web app has its five role surfaces as empty shells. This repository is currently more interesting as engineering than as a product, and the two pieces below are why.
 
 ---
 
@@ -118,6 +118,7 @@ pnpm build
 pnpm --filter @kf/api migrate
 pnpm --filter @kf/api seed
 pnpm --filter @kf/api dev # http://localhost:3000/api/v1/health/ready
+pnpm --filter @kf/web dev # http://localhost:3001, in a second terminal
 ```
 
 ```bash
