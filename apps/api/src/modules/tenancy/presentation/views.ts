@@ -67,14 +67,14 @@ export const classroomView = (row: Classroom): Schemas['Classroom'] => ({
   ...stamps(row),
 });
 
-/** Usage stays null until something counts it: storage with KF-S2-MEDIA-005, AI in Sprint 5. */
+/** AI usage stays null until something counts it, in Sprint 5. */
 export const subscriptionView = (
   active: ActivePlan,
-  children: number,
+  usage: { readonly children: number; readonly storage_bytes: number },
 ): Schemas['Subscription'] => ({
   plan: active.plan,
   starts_at: active.startsAt.toISOString(),
   ends_at: active.endsAt?.toISOString() ?? null,
   limits: { ...active.limits },
-  usage: { children, storage_bytes: null, ai_tokens_today: null },
+  usage: { ...usage, ai_tokens_today: null },
 });

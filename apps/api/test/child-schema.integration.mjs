@@ -113,10 +113,27 @@ after(() => db.drop());
 
 test('AC1 — a record cannot point at a child of another tenant, even with RLS bypassed', async () => {
   const own = { tenant_id: A, child_id: ids[B].child };
+  const media = (tenantId, id) => ({
+    id,
+    tenant_id: tenantId,
+    owner_type: 'child_document',
+    owner_id: ids[tenantId].child,
+    storage_key: `tenants/${tenantId}/media/${id}`,
+    filename: 'x.pdf',
+    mime: 'application/pdf',
+    size_bytes: 1,
+    request_key: id,
+  });
+  const files = { [A]: randomUUID(), [B]: randomUUID() };
+  await withClient(db.urls.super(), async (c) => {
+    for (const tenantId of [A, B])
+      await c.query(...insert('media_assets', media(tenantId, files[tenantId])));
+  });
   const rows = {
     medical_records: { ...own, category: 'ALLERGY', summary: 'Peanuts' },
     authorized_pickups: { ...own, full_name: 'O', relationship: 'Uncle', phone: '+201000000002' },
-    child_documents: { ...own, doc_type: 'OTHER', title: 'x', media_asset_id: randomUUID() },
+    child_documents: { ...own, doc_type: 'OTHER', title: 'x', media_asset_id: files[A] },
+    media_asset_children: { ...own, media_asset_id: files[A] },
     child_guardians: { ...own, guardian_id: ids[A].guardian, relationship: 'MOTHER' },
     consents: {
       ...own,

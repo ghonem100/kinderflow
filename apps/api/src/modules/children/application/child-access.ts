@@ -13,6 +13,8 @@ import { APP_CONFIG, type AppConfig } from '../../../shared-kernel/config/config
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
+import { MediaFiles } from '../../media/index.ts';
+import { mayShowChild } from '../domain/photo-consent.ts';
 import { daysBefore, IN_CARE, isInCare } from '../domain/rules.ts';
 
 /** No account has it. */
@@ -33,9 +35,31 @@ const shown = (access: Access) =>
       where: { guardian: { userId: access.parentUserId ?? NOBODY, deletedAt: null } },
       select: { guardianId: true },
     },
+    consents: { where: { granted: true }, select: { consentType: true } },
   }) satisfies Prisma.ChildInclude;
 
-export type ChildRow = Prisma.ChildGetPayload<{ include: ReturnType<typeof shown> }>;
+export type ChildRow = Prisma.ChildGetPayload<{ include: ReturnType<typeof shown> }> & {
+  /** A link that expires. Null without a photo, or without the consent to show it. */
+  readonly photoThumbUrl: string | null;
+};
+
+interface WithPhoto {
+  readonly photoMediaId: string | null;
+  readonly consents: readonly { readonly consentType: string }[];
+}
+
+/** Finds the pictures of a list at once. */
+export async function photoThumbs(
+  files: MediaFiles,
+  rows: readonly WithPhoto[],
+): Promise<(row: WithPhoto) => string | null> {
+  const allowed = ({ consents }: WithPhoto) => {
+    const has = (type: string) => consents.some(({ consentType }) => consentType === type);
+    return mayShowChild({ internal: has('PHOTO_INTERNAL'), group: has('PHOTO_GROUP') });
+  };
+  const links = await files.thumbs(rows.map((row) => (allowed(row) ? row.photoMediaId : null)));
+  return (row) => (allowed(row) && row.photoMediaId && links.get(row.photoMediaId)) || null;
+}
 
 /** The caller as this child's guardian, if they are one. */
 export const ownGuardianId = (child: ChildRow): string | null =>
@@ -47,6 +71,7 @@ export class ChildAccess {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly prisma: PrismaService,
     private readonly tripwire: CrossTenantTripwire,
+    private readonly files: MediaFiles,
   ) {}
 
   /** The children that the caller's staff roles reach. */
@@ -84,17 +109,19 @@ export class ChildAccess {
     };
   }
 
-  findMany(
+  async findMany(
     access: Access,
     where: Prisma.ChildWhereInput,
     page: Pick<Prisma.ChildFindManyArgs, 'take'> = {},
   ): Promise<ChildRow[]> {
-    return this.prisma.client.child.findMany({
+    const rows = await this.prisma.client.child.findMany({
       where: { AND: [this.scope(access), where] },
       include: shown(access),
       orderBy: { id: 'asc' },
       ...page,
     });
+    const thumbs = await photoThumbs(this.files, rows);
+    return rows.map((row) => ({ ...row, photoThumbUrl: thumbs(row) }));
   }
 
   /** Inside a unit of work. A child out of reach is answered like one that is missing. */

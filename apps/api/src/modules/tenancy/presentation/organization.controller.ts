@@ -9,6 +9,7 @@ import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { versionOf } from '../../../shared-kernel/http/if-match.ts';
 import { FeatureFlags } from '../application/feature-flags.service.ts';
 import { OrganizationService } from '../application/organization.service.ts';
+import { StorageQuota } from '../application/storage-quota.ts';
 import { PlanService } from '../application/plan.service.ts';
 import { OrganizationUpdateDto, SettingsUpdateDto } from './tenancy.dto.ts';
 import { organizationView, settingsView, subscriptionView } from './views.ts';
@@ -21,6 +22,7 @@ export class OrganizationController {
   constructor(
     private readonly organizations: OrganizationService,
     private readonly plans: PlanService,
+    private readonly storage: StorageQuota,
     private readonly flags: FeatureFlags,
     private readonly prisma: PrismaService,
   ) {}
@@ -58,7 +60,9 @@ export class OrganizationController {
     return this.prisma.unitOfWork(tenantOf(req), async () => {
       const active = await this.plans.active();
       if (!active) throw new AppError('RESOURCE_NOT_FOUND');
-      return { data: subscriptionView(active, await this.plans.childrenInUse()) };
+      const children = await this.plans.childrenInUse();
+      const storage_bytes = await this.storage.inUse();
+      return { data: subscriptionView(active, { children, storage_bytes }) };
     });
   }
 

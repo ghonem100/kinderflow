@@ -4,6 +4,7 @@ import { APP_FILTER, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
 import { AuditLogModule } from './modules/audit/index.ts';
 import { ChildrenModule } from './modules/children/index.ts';
 import { GrantScopeResolver, IamModule, SessionPrincipalResolver } from './modules/iam/index.ts';
+import { MediaModule } from './modules/media/index.ts';
 import { PlatformModule } from './modules/platform/index.ts';
 import { StaffModule } from './modules/staff/index.ts';
 import { TenancyModule } from './modules/tenancy/index.ts';
@@ -20,6 +21,7 @@ import { HttpModule } from './shared-kernel/http/http.module.ts';
 import { LoggingModule, type LoggingOptions } from './shared-kernel/logging/logging.module.ts';
 import { MailModule } from './shared-kernel/mail/mail.module.ts';
 import { OutboxModule } from './shared-kernel/outbox/outbox.module.ts';
+import { StorageModule } from './shared-kernel/storage/object-store.ts';
 import { RedisModule } from './shared-kernel/redis/redis.module.ts';
 
 export interface AppModuleOptions {
@@ -46,6 +48,7 @@ export class AppModule {
         DiscoveryModule,
         DatabaseModule,
         RedisModule,
+        StorageModule,
         HttpModule,
         IamModule,
         AuthModule.forRoot(
@@ -59,6 +62,7 @@ export class AppModule {
         CryptoModule,
         OutboxModule,
         TenancyModule,
+        MediaModule,
         ChildrenModule,
         StaffModule,
         PlatformModule,

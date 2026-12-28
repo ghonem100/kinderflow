@@ -27,6 +27,7 @@ import {
   yearsAfter,
 } from '../domain/rules.ts';
 import { ChildAccess, type ChildRow } from './child-access.ts';
+import { ChildMedia } from './child-media.ts';
 import { ConsentService, type ConsentAnswer } from './consent.service.ts';
 import { GuardianService, type GuardianLink } from './guardian.service.ts';
 import { MedicalService, type MedicalFields } from './medical.service.ts';
@@ -77,6 +78,7 @@ export class ChildService {
     private readonly guardians: GuardianService,
     private readonly medical: MedicalService,
     private readonly consents: ConsentService,
+    private readonly media: ChildMedia,
     private readonly outbox: Outbox,
     private readonly audit: AuditWriter,
   ) {}
@@ -169,18 +171,16 @@ export class ChildService {
     return this.prisma.unitOfWork(tenantId, async () => {
       const before = await this.children.hold(access, id);
       requireVersion(before, version);
-      // KF-S2-MEDIA-002 stores photos. Until then no id names one.
-      if (changes.photo_media_id)
-        requireValid({
-          pointer: '/photo_media_id',
-          code: 'unknown',
-          message: 'there is no such uploaded photo',
-        });
       const data: Prisma.ChildUncheckedUpdateManyInput = {
         ...present({ nameAr: changes.name?.ar, nameEn: changes.name?.en }),
         ...(await this.movedTo(access, before, changes)),
       };
       if (changes.date_of_birth !== undefined) data.dateOfBirth = dayOf(changes.date_of_birth);
+      const { photo_media_id: photo } = changes;
+      if (photo !== undefined && photo !== before.photoMediaId) {
+        await this.media.replacePhoto('child_photo', id, { from: before.photoMediaId, to: photo });
+        data.photoMediaId = photo;
+      }
       if (Object.keys(data).length === 0) return before;
       const after = await this.write(before, data);
       await this.enrolled(before, after);
@@ -344,5 +344,6 @@ const columnsOf = (row: Child) => ({
   withdrawnOn: row.withdrawnOn,
   withdrawalReason: row.withdrawalReason,
   retentionUntil: row.retentionUntil,
+  photoMediaId: row.photoMediaId,
   version: row.version,
 });

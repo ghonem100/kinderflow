@@ -223,13 +223,38 @@ export const TABLE_FIXTURES = Object.freeze([
     }),
   },
   {
+    table: 'media_assets',
+    row: (tenantId, refs) => {
+      const id = crypto.randomUUID();
+      return {
+        id,
+        tenant_id: tenantId,
+        owner_type: 'child_document',
+        owner_id: refs.children.id,
+        storage_key: `tenants/${tenantId}/media/${id}`,
+        filename: 'file.pdf',
+        mime: 'application/pdf',
+        size_bytes: 1,
+        request_key: id,
+      };
+    },
+  },
+  {
+    table: 'media_asset_children',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      media_asset_id: refs.media_assets.id,
+      child_id: refs.children.id,
+    }),
+  },
+  {
     table: 'child_documents',
     row: (tenantId, refs) => ({
       tenant_id: tenantId,
       child_id: refs.children.id,
       doc_type: 'OTHER',
       title: 'Document',
-      media_asset_id: crypto.randomUUID(),
+      media_asset_id: refs.media_assets.id,
     }),
   },
   {
@@ -343,6 +368,15 @@ export const ENDPOINT_PROBES = Object.freeze({
     'POST',
     `/children/{id}/authorized-pickups/${SOME_ID}/approve`,
   ),
+  childDocumentList: byId('children', 'GET', '/children/{id}/documents'),
+  childDocumentCreate: byId('children', 'POST', '/children/{id}/documents', {
+    type: 'OTHER',
+    title: 'x',
+    media_id: SOME_ID,
+  }),
+  childDocumentRemove: byId('children', 'DELETE', `/children/{id}/documents/${SOME_ID}`),
+  mediaGet: byId('media_assets', 'GET', '/media/{id}'),
+  mediaRemove: byId('media_assets', 'DELETE', '/media/{id}'),
   childMedicalRecordList: byId('children', 'GET', '/children/{id}/medical-records'),
   childMedicalRecordCreate: byId('children', 'POST', '/children/{id}/medical-records', {
     category: 'ALLERGY',
@@ -362,17 +396,7 @@ export const ENDPOINT_PROBES = Object.freeze({
  * endpoints are. The task that serves an operation takes it out of this list and gives
  * it a probe or an exemption. rbac-matrix.integration.mjs reads the list too.
  */
-export const NOT_SERVED = Object.freeze([
-  'authMfaEnroll',
-  'authMfaVerify',
-  'childDocumentList',
-  'childDocumentCreate',
-  'childDocumentRemove',
-  'mediaUploadCreate',
-  'mediaUploadComplete',
-  'mediaGet',
-  'mediaRemove',
-]);
+export const NOT_SERVED = Object.freeze(['authMfaEnroll', 'authMfaVerify']);
 
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
 const PLATFORM =

@@ -15,17 +15,18 @@ import { FieldCipher } from '../../../shared-kernel/crypto/field-cipher.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import {
   present,
-  requireValid,
   requireVersion,
   requireWritten,
 } from '../../../shared-kernel/database/versioned.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
 import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
+import { MediaFiles } from '../../media/index.ts';
 import { pickupStatus, type PickupStatus } from '../domain/pickups.ts';
 import { IN_CARE } from '../domain/rules.ts';
 import { mayApprovePickup, mayReadNationalId } from '../domain/views.ts';
 import { ChildAccess, type ChildRow } from './child-access.ts';
+import { ChildMedia } from './child-media.ts';
 import { nationalIdColumns } from './national-id.ts';
 
 export interface PickupFields {
@@ -41,6 +42,7 @@ export interface PickupChanges extends Partial<PickupFields> {
 }
 
 export interface PickupRow extends AuthorizedPickup {
+  readonly photoThumbUrl: string | null;
   /** Only where it was asked for and allowed. */
   readonly nationalId?: string | null;
 }
@@ -48,7 +50,8 @@ export interface PickupRow extends AuthorizedPickup {
 const WITH_CHILD = {
   child: { select: { id: true, nameAr: true, nameEn: true, branchId: true } },
 } satisfies Prisma.AuthorizedPickupInclude;
-export type ListedPickup = Prisma.AuthorizedPickupGetPayload<{ include: typeof WITH_CHILD }>;
+export type ListedPickup = PickupRow &
+  Prisma.AuthorizedPickupGetPayload<{ include: typeof WITH_CHILD }>;
 
 const FIELD = 'authorized_pickups.national_id';
 const WITH_STATUS: Readonly<Record<PickupStatus, Prisma.AuthorizedPickupWhereInput>> = {
@@ -62,6 +65,8 @@ export class PickupService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly children: ChildAccess,
+    private readonly media: ChildMedia,
+    private readonly files: MediaFiles,
     private readonly cipher: FieldCipher,
     private readonly outbox: Outbox,
     private readonly tripwire: CrossTenantTripwire,
@@ -75,18 +80,20 @@ export class PickupService {
     status: PickupStatus | undefined,
     { after, take }: Keyset,
   ): Promise<ListedPickup[]> {
-    return this.prisma.unitOfWork(tenantId, () =>
-      this.prisma.client.authorizedPickup.findMany({
-        where: {
-          deletedAt: null,
-          child: { AND: [this.children.scope(access), { status: { in: [...IN_CARE] } }] },
-          ...(status && WITH_STATUS[status]),
-          ...(after === null ? {} : { id: { gt: after } }),
-        },
-        include: WITH_CHILD,
-        orderBy: { id: 'asc' },
-        take,
-      }),
+    return this.prisma.unitOfWork(tenantId, async () =>
+      this.withPhotos(
+        await this.prisma.client.authorizedPickup.findMany({
+          where: {
+            deletedAt: null,
+            child: { AND: [this.children.scope(access), { status: { in: [...IN_CARE] } }] },
+            ...(status && WITH_STATUS[status]),
+            ...(after === null ? {} : { id: { gt: after } }),
+          },
+          include: WITH_CHILD,
+          orderBy: { id: 'asc' },
+          take,
+        }),
+      ),
     );
   }
 
@@ -101,10 +108,12 @@ export class PickupService {
       const child = await this.children.find(access, childId);
       if (identity && !mayReadNationalId(access.rolesAt(child)))
         throw new AppError('PERMISSION_DENIED');
-      const rows = await this.prisma.client.authorizedPickup.findMany({
-        where: { childId, deletedAt: null },
-        orderBy: [{ isActive: 'desc' }, { id: 'asc' }],
-      });
+      const rows = await this.withPhotos(
+        await this.prisma.client.authorizedPickup.findMany({
+          where: { childId, deletedAt: null },
+          orderBy: [{ isActive: 'desc' }, { id: 'asc' }],
+        }),
+      );
       if (!identity) return rows;
       await this.audit.write({
         action: 'PICKUP-IDENTITY-READ',
@@ -138,12 +147,12 @@ export class PickupService {
           phone: fields.phone,
           identityDescriptor: fields.identity_descriptor ?? null,
           submittedBy: access.userId,
-          ...this.optional(fields),
+          ...(await this.optional(childId, null, fields)),
           ...(approved ? { isActive: true, ...this.approval(access) } : {}),
         },
       });
       await this.changed('added', child, null, row);
-      return row;
+      return this.withPhoto(row);
     });
   }
 
@@ -175,9 +184,9 @@ export class PickupService {
           identityDescriptor: changes.identity_descriptor,
           isActive: changes.is_active,
         }),
-        ...this.optional(changes),
+        ...(await this.optional(childId, before.photoMediaId, changes)),
       };
-      if (Object.keys(data).length === 0) return before;
+      if (Object.keys(data).length === 0) return this.withPhoto(before);
       const row = await this.write(before, {
         ...data,
         ...(manages
@@ -185,7 +194,7 @@ export class PickupService {
           : { isActive: false, approvedAt: null, approvedBy: null, submittedBy: access.userId }),
       });
       await this.changed('changed', child, before, row);
-      return row;
+      return this.withPhoto(row);
     });
   }
 
@@ -198,12 +207,12 @@ export class PickupService {
   ): Promise<PickupRow> {
     return this.prisma.unitOfWork(tenantId, async () => {
       const { child, before } = await this.entry(access, childId, id);
-      if (before.approvedAt !== null) return before;
+      if (before.approvedAt !== null) return this.withPhoto(before);
       // So that nobody approves details that changed after they looked.
       requireVersion(before, version);
       const row = await this.write(before, { isActive: true, ...this.approval(access) });
       await this.changed('approved', child, before, row);
-      return row;
+      return this.withPhoto(row);
     });
   }
 
@@ -221,15 +230,30 @@ export class PickupService {
     approvedBy: access.userId,
   });
 
-  private optional(fields: Partial<PickupFields>) {
-    // KF-S2-MEDIA-002 stores photos. Until then no id names one.
-    if (fields.photo_media_id)
-      requireValid({
-        pointer: '/photo_media_id',
-        code: 'unknown',
-        message: 'there is no such uploaded photo',
-      });
-    return nationalIdColumns(this.cipher, FIELD, fields.national_id);
+  /** The columns that may be left out, once the new photo is in place. */
+  private async optional(childId: string, from: string | null, fields: Partial<PickupFields>) {
+    const { photo_media_id: photoMediaId } = fields;
+    if (photoMediaId !== undefined)
+      await this.media.replacePhoto('pickup_photo', childId, { from, to: photoMediaId });
+    return {
+      ...(photoMediaId !== undefined && { photoMediaId }),
+      ...nationalIdColumns(this.cipher, FIELD, fields.national_id),
+    };
+  }
+
+  private async withPhotos<T extends AuthorizedPickup>(
+    rows: readonly T[],
+  ): Promise<(T & { photoThumbUrl: string | null })[]> {
+    const thumbs = await this.files.thumbs(rows.map(({ photoMediaId }) => photoMediaId));
+    return rows.map((row) => ({
+      ...row,
+      photoThumbUrl: (row.photoMediaId && thumbs.get(row.photoMediaId)) || null,
+    }));
+  }
+
+  private async withPhoto(row: AuthorizedPickup): Promise<PickupRow> {
+    const [seen] = await this.withPhotos([row]);
+    return seen!;
   }
 
   /** The child is locked, so changes to its list happen one after another. */
@@ -291,4 +315,5 @@ const snapshot = (row: AuthorizedPickup) => ({
   phone: row.phone,
   nationalIdCiphertext: row.nationalIdCiphertext,
   identityDescriptor: row.identityDescriptor,
+  photoMediaId: row.photoMediaId,
 });
