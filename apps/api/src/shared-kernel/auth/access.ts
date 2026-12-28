@@ -31,7 +31,7 @@ export class Access {
 
   constructor(
     private readonly scopes: readonly RoleScope[],
-    userId: string,
+    readonly userId: string,
   ) {
     const ids = (level: ScopeBinding['level']): string[] =>
       scopes.flatMap((scope) => (scope.level === level && scope.id ? [scope.id] : []));

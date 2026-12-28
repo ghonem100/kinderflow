@@ -19,12 +19,13 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 
+import { ChildrenWorkerModule } from './modules/children/index.ts';
 import { AuditModule } from './shared-kernel/audit/audit.module.ts';
 import { ConfigModule } from './shared-kernel/config/config.module.ts';
 import { ConfigError, loadConfig, type AppConfig } from './shared-kernel/config/config.schema.ts';
 import { DatabaseModule } from './shared-kernel/database/database.module.ts';
 import { LoggingModule } from './shared-kernel/logging/logging.module.ts';
-import { MailWorkerModule } from './shared-kernel/mail/mail.module.ts';
+import { MailModule, MailWorkerModule } from './shared-kernel/mail/mail.module.ts';
 import { OutboxWorkerModule } from './shared-kernel/outbox/outbox.module.ts';
 import { QueueModule } from './shared-kernel/queue/queue.module.ts';
 import { QueueRegistry } from './shared-kernel/queue/queue.registry.ts';
@@ -53,6 +54,8 @@ try {
     SystemHeartbeatModule,
     MailWorkerModule,
     OutboxWorkerModule,
+    MailModule,
+    ChildrenWorkerModule,
   ],
 })
 class WorkerModule {}

@@ -31,3 +31,6 @@ export const medicalViewFor = (roles: Roles, own: boolean): 'full' | 'alert' =>
 
 /** FL-06: who may read a national id in full, to check a person's papers. */
 export const mayReadNationalId = manager;
+
+/** BR-01: an entry from anyone else waits for the branch manager. */
+export const mayApprovePickup = manager;

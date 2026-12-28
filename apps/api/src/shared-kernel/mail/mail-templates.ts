@@ -19,6 +19,16 @@ export interface MailParams {
   };
   readonly 'password-changed': { readonly name: string };
   readonly 'account-locked': { readonly name: string; readonly minutes: number };
+  readonly 'pickup-list-changed': {
+    readonly name: string;
+    readonly nursery: Bilingual;
+    readonly child: Bilingual;
+    /** Who was added, changed, approved or removed. */
+    readonly person: string;
+    readonly change: 'added' | 'changed' | 'approved' | 'removed';
+    /** The nursery has not approved it yet. */
+    readonly waiting: boolean;
+  };
 }
 export type MailTemplate = keyof MailParams;
 
@@ -114,6 +124,36 @@ const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
         `Hello ${name},`,
         `A wrong password was entered several times, so sign-in to your account is paused for ${minutes} minutes.`,
         "If it wasn't you, reset your password.",
+      ],
+    }),
+  },
+  'pickup-list-changed': {
+    ar: ({ name, nursery, child, person, change, waiting }) => ({
+      subject: 'تغيّرت قائمة المفوضين بالاستلام',
+      paragraphs: [
+        `مرحبًا ${name}،`,
+        {
+          added: `أُضيف ${person} إلى قائمة المفوضين باستلام ${child.ar}.`,
+          changed: `تغيّرت بيانات ${person} في قائمة المفوضين باستلام ${child.ar}.`,
+          approved: `وافقت الحضانة على ${person} ضمن المفوضين باستلام ${child.ar}.`,
+          removed: `حُذف ${person} من قائمة المفوضين باستلام ${child.ar}.`,
+        }[change],
+        ...(waiting ? ['لا يمكنه استلام الطفل قبل موافقة الحضانة.'] : []),
+        `إذا لم تكن تتوقع هذا التغيير فاتصل بإدارة ${nursery.ar} فورًا.`,
+      ],
+    }),
+    en: ({ name, nursery, child, person, change, waiting }) => ({
+      subject: 'The pickup list changed',
+      paragraphs: [
+        `Hello ${name},`,
+        {
+          added: `${person} was added to the people who may collect ${child.en}.`,
+          changed: `The details of ${person}, who is on the pickup list of ${child.en}, changed.`,
+          approved: `The nursery approved ${person} to collect ${child.en}.`,
+          removed: `${person} was removed from the people who may collect ${child.en}.`,
+        }[change],
+        ...(waiting ? ['They cannot collect the child until the nursery approves.'] : []),
+        `If you did not expect this change, call ${nursery.en} right away.`,
       ],
     }),
   },

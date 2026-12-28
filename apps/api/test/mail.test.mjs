@@ -16,6 +16,14 @@ const PARAMS = {
   'password-reset': { name: 'Mona', nursery: { ar: 'حضانة النور', en: 'Al Nour' }, link: LINK },
   'password-changed': { name: 'Mona' },
   'account-locked': { name: 'Mona', minutes: 5 },
+  'pickup-list-changed': {
+    name: 'Mona',
+    nursery: { ar: 'حضانة النور', en: 'Al Nour' },
+    child: { ar: 'ليلى', en: 'Laila' },
+    person: 'Ahmed',
+    change: 'removed',
+    waiting: false,
+  },
 };
 
 test('every template renders in both languages, and the link is in text and HTML', () => {

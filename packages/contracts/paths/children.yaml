@@ -1144,7 +1144,7 @@ pickups:
     operationId: pickupList
     summary: Pickup entries of all children in the caller’s scope
     description: >-
-      Oldest first. With `filter[status]` pending_approval it is the approval queue.
+      Of the children in care, oldest first. With `filter[status]` pending_approval it is the approval queue.
       Always read fresh.
     x-permission-code: pickup:read
     x-rate-limit-tier: RL-B
