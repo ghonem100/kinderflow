@@ -68,7 +68,7 @@ Covered by **21 SQL fixtures**, including the adversarial ones (annotation dangl
 apps/
 ├── api/              Prisma schema · M-001 migration · tier-1 seed · tenancy kernel
 │                     (scaffold — the NestJS bootstrap is not written yet)
-└── web/              scaffold — the Next.js bootstrap is not written yet
+└── web/              Next.js — five role surfaces; see apps/web/README.md
 packages/
 ├── contracts/        Shared API contracts, schemas, events, permissions (source of truth)
 ├── shared/  i18n/  tokens/  ui/

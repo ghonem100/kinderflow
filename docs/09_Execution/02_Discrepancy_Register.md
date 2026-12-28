@@ -326,6 +326,31 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-027 — `audit_log` is scheduled for Sprint 7, but Sprint 1 already writes to it
+
+| Field | Content |
+|---|---|
+| Document | Sprint 0 Guide §4 ("audit_log table lands in M-007") and Blueprint §4 M-007 vs. `KF-S1-AUDIT-001`/`-002` (write and read audit rows in Sprint 1) and `KF-S7-ANLY-001` (M-007a, which assumes the partitions already exist) |
+| Current implementation | `KF-S0-API-004` follows the Guide: the writer is complete and tested against a development table, `apps/api/prisma/dev/audit_log.sql`, which is **outside** the migration chain. No deployed database has an `audit_log` |
+| Approved design | **Contradictory on timing.** The Guide defers the table to M-007; Sprint 1's audit tasks cannot run without it. Three smaller gaps surfaced with it: (a) Domain table 52 names no ordering column, and `occurred_at` cannot order a chain when two entries share a timestamp, so the development table adds `chain_seq`; (b) `KF-S1-AUDIT-002` gives BranchManager the subset "for own branch", and table 52 has no `branch_id`; (c) platform rows (NULL `tenant_id`, e.g. a failed login for an unknown user) need the `TENANT_OR_PLATFORM` platform predicate, whose `break_glass_grants` table is also M-007. The writer handles tenant rows only until then |
+| Impact | Medium. Nothing is blocked in Sprint 0. `KF-S1-AUDIT-001` is blocked until the table is migrated, and a column added after rows exist is not covered by their hashes |
+| Recommended resolution | Bring `audit_log` forward into its own Sprint 1 migration, lifted from the development file: add monthly partitions, **repeat the REVOKEs on every partition** (default privileges give `kf_api` full DML on each one, and direct partition access skips the parent's policy), re-run `bootstrap.sql` first for the `kf_audit_writer` grant, and teach the isolation harness that a refused UPDATE/DELETE privilege counts as closed. Decide (a) `chain_seq` and (b) `branch_id` before that migration |
+| ADR required | No — sequencing, plus one column within an approved table |
+| Priority | **P1** — before `KF-S1-AUDIT-001` |
+
+## DISC-028 — Design §02 leaves token values open, and two documented color pairs miss §13's contrast floor
+
+| Field | Content |
+|---|---|
+| Document | Design System §2.1 and §2.2 vs. §13 (all token text pairs ≥4.5:1) |
+| Current implementation | `packages/tokens/src/tokens.ts` (`KF-S0-FE-002`). Every value the document states is transcribed exactly and a test re-reads §02 to prove it; every value it leaves open is marked `AUTHORED` in the source |
+| Approved design | **Open values.** §2.1 fixes the neutral ramp's step count, tint and endpoints but not the ten steps between. §2.2 gives dark surfaces, text steps, the interactive primary and the 15% overlay rule, but no dark value for the success/warning/danger/AI `-600` colors, which are unreadable on a dark surface at their light values. **Pairs that fail §13.** (1) `text-muted` is `neutral-400` in light mode while §2.2 uses the same step for dark-mode text; no single color is 4.5:1 on both white and `#1C1A19`. (2) `success-600` on `success-100` is 4.31:1 as documented |
+| Impact | Low. Colors only; no name or structure changes. Left alone it would have failed the axe gate on the first muted caption and the first "Paid" badge |
+| Resolution applied | §13 wins, with the smallest move each time: light `text-muted` uses `neutral-500`; the four status colors are lifted in dark mode the way §2.2 lifts primary; badges carry their label in `text-primary` and use the `-600` color for the icon (3:1). A contrast test covers every pair in both modes |
+| Recommended resolution | The designer confirms or replaces the `AUTHORED` values when the Figma foundations file is made. Each is a one-line change |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -333,9 +358,9 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Priority | Count | IDs |
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
-| P1 | 6 | DISC-002, DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
+| P1 | 7 | DISC-002, DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06), DISC-027 |
 | P2 | 8 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-020, DISC-023, DISC-025 (plus items contained within DISC-006/007) |
-| P3 | 9 | DISC-004, DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026 |
+| P3 | 10 | DISC-004, DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028 |
 | Resolved | 4 | DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
 
 **No discrepancy requires reversing an approved architectural decision.**

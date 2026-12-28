@@ -132,13 +132,15 @@ services:
     healthcheck:
       # Healthy means "buckets exist", not just "port open": a signed HEAD on
       # each bucket, so a failed bucket creation turns the service unhealthy
-      # instead of surfacing later as an upload bug.
+      # instead of surfacing later as an upload bug. The key pair reaches curl
+      # through a config on stdin (-K -) rather than a --user argument, so it
+      # never appears in `ps` output inside the container.
       test:
         - CMD-SHELL
         - >-
           for b in "$$KF_S3_BUCKET_MEDIA" "$$KF_S3_BUCKET_BACKUPS"; do
-          curl -fsS -o /dev/null -I --aws-sigv4 aws:amz:us-east-1:s3
-          --user "$$AWS_ACCESS_KEY_ID:$$AWS_SECRET_ACCESS_KEY"
+          printf 'user = "%s:%s"\n' "$$AWS_ACCESS_KEY_ID" "$$AWS_SECRET_ACCESS_KEY" |
+          curl -fsS -o /dev/null -I -K - --aws-sigv4 aws:amz:us-east-1:s3
           "http://127.0.0.1:9000/$$b" || exit 1; done
       interval: 10s
       timeout: 5s

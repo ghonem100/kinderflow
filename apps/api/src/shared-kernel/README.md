@@ -14,6 +14,7 @@ business logic.
 | `errors/`   | `AppError` + global RFC 7807 filter over the `@kf/contracts` catalog                        | KF-S0-API-001           |
 | `http/`     | global `ValidationPipe` → `422 VALIDATION_FAILED`                                           | KF-S0-API-001           |
 | `auth/`     | `@ApiContract` + guard pipeline (auth → tenant → permission → scope), placeholders until S1 | KF-S0-API-001           |
+| `audit/`    | `AuditWriter` port, per-tenant hash chain, PII-minimized diff, actor/trace interceptor      | KF-S0-API-004           |
 | `database/` | runtime Prisma client on the `pg` driver adapter                                            | KF-S0-API-001           |
 | `redis/`    | ioredis client for readiness; `redis-keys.ts` namespaced key builder                        | KF-S0-API-001/002       |
 | `queue/`    | BullMQ registry, retry policy, per-queue DLQ, `system-heartbeat` demo queue                 | KF-S0-API-002           |

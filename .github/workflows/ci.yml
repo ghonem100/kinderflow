@@ -216,6 +216,71 @@ jobs:
       - name: Run the queue suite
         run: pnpm --filter @kf/api test:queue
 
+  # KF-S0-API-004 — audit writer. Append-only grants, the kf_audit_writer insert
+  # path, chain linearity under concurrency and tamper detection are claims about
+  # a real PostgreSQL, so they get a job rather than a unit test.
+  audit:
+    name: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Start PostgreSQL (dev compose stack)
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres
+
+      - name: Run the audit suite
+        run: pnpm --filter @kf/api test:audit
+
+  # KF-S0-FE-001 — browser tests against the production web build, including
+  # the axe gate from Design System §13 (zero WCAG 2.1 AA violations).
+  web-e2e:
+    name: web-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --filter @kf/web exec playwright install --with-deps chromium
+
+      - name: Build
+        run: pnpm exec turbo run build --filter=@kf/web
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: Run the browser suite
+        run: pnpm --filter @kf/web test:e2e
+
   # The whole dev stack from a fresh clone, through the supported entry point.
   # Every other job starts only postgres and redis, so an image that stops
   # pulling (MinIO's were deleted from Docker Hub in 2026-09) went unnoticed
