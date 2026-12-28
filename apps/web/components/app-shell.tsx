@@ -10,11 +10,13 @@ interface AppShellProps {
   readonly raised?: SectionId;
   /** Sync status (teacher) or notifications (parent). */
   readonly status?: ReactNode;
+  /** Persistent state below the top bar, such as the offline strip. */
+  readonly banner?: ReactNode;
   readonly children: ReactNode;
 }
 
 /** Teacher and parent shell: top bar, content, bottom nav (Design §4.1). */
-export function AppShell({ access, raised, status, children }: AppShellProps) {
+export function AppShell({ access, raised, status, banner, children }: AppShellProps) {
   const t = useTranslations('surfaces');
   return (
     <div className="flex min-h-dvh flex-col">
@@ -29,6 +31,7 @@ export function AppShell({ access, raised, status, children }: AppShellProps) {
             <LocaleSwitch />
           </div>
         </div>
+        {banner}
       </header>
       <main id={MAIN_ID} tabIndex={-1} className="flex-1 p-4">
         {children}
