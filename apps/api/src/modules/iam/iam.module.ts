@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { LoginService } from './application/login.service.ts';
 import { MeService } from './application/me.service.ts';
+import { PasswordResetService } from './application/password-reset.service.ts';
 import { PasswordService } from './application/password.service.ts';
 import { SessionPrincipalResolver } from './application/session-principal.resolver.ts';
 import { SessionService } from './application/session.service.ts';
@@ -19,6 +20,7 @@ import { AuthController } from './presentation/auth.controller.ts';
     LoginAttempts,
     LoginService,
     MeService,
+    PasswordResetService,
     PasswordService,
     RolePermissions,
     SessionPrincipalResolver,

@@ -12,6 +12,7 @@ import { Injectable } from '@nestjs/common';
 import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
+import { Mailer, mailLocale } from '../../../shared-kernel/mail/mailer.ts';
 import { tenantIsOpen } from '../domain/session-policy.ts';
 import { AccountRepository, type SignInTarget } from '../infrastructure/account.repository.ts';
 import { LoginAttempts } from '../infrastructure/login-attempts.ts';
@@ -40,6 +41,7 @@ export class LoginService {
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
     private readonly audit: AuditWriter,
+    private readonly mailer: Mailer,
   ) {}
 
   async login(credentials: Credentials, device: Device): Promise<SessionTokens> {
@@ -53,7 +55,7 @@ export class LoginService {
     );
     // Outside any transaction: this is the slow part.
     if (!(await this.passwords.verify(hash, credentials.password)) || !target || !hash) {
-      await this.recordFailure(target, attempt.locksFor > 0);
+      await this.recordFailure(target, attempt.locksFor);
       throw attempt.locksFor > 0
         ? locked(attempt.locksFor)
         : new AppError('AUTH_INVALID_CREDENTIALS');
@@ -97,11 +99,21 @@ export class LoginService {
   }
 
   /** With no account the entry goes to the platform's own chain, without the address. */
-  private recordFailure(target: SignInTarget | null, nowLocked: boolean): Promise<void> {
-    return this.prisma.unitOfWork(target?.tenantId ?? null, async () => {
-      await this.writeEvent('SEC-AUTH-002', target?.userId ?? null);
-      if (nowLocked) await this.writeEvent('SEC-AUTH-004', target?.userId ?? null);
+  private async recordFailure(target: SignInTarget | null, locksFor: number): Promise<void> {
+    const userId = target?.userId ?? null;
+    const account = await this.prisma.unitOfWork(target?.tenantId ?? null, async () => {
+      const found = locksFor > 0 && userId ? await this.accounts.find(userId) : null;
+      await this.writeEvent('SEC-AUTH-002', userId);
+      if (locksFor > 0) await this.writeEvent('SEC-AUTH-004', userId);
+      return found;
     });
+    if (account)
+      this.mailer.send({
+        template: 'account-locked',
+        to: account.email,
+        locale: mailLocale(account.locale),
+        params: { name: account.fullName, minutes: Math.ceil(locksFor / 60) },
+      });
   }
 
   private writeEvent(action: string, userId: string | null): Promise<void> {

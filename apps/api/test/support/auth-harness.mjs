@@ -7,6 +7,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import process from 'node:process';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import { Controller, Get, Module, Req } from '@nestjs/common';
 import { Redis } from 'ioredis';
@@ -90,6 +91,8 @@ export function authHarness() {
             KF_DATABASE_URL: db.urls.api,
             KF_REDIS_URL: REDIS_URL,
             KF_TRUSTED_PROXY_HOPS: '1',
+            KF_QUEUE_PREFIX: `kf:${uniq('test')}`,
+            KF_SMTP_PORT: process.env.KF_MAILPIT_SMTP_PORT ?? '1025',
             ...env,
           },
           extraModules,
@@ -200,6 +203,20 @@ export function authHarness() {
     forgetSessions: async () => {
       const keys = await redis.keys('kf:*session:*');
       if (keys.length) await redis.del(keys);
+    },
+
+    /** The emails Mailpit holds for an address, newest first, once there are `count`. */
+    async mail(to, count = 1) {
+      const mailpit = `http://localhost:${process.env.KF_MAILPIT_UI_PORT ?? '8025'}/api/v1`;
+      const json = async (url) => (await globalThis.fetch(url)).json();
+      for (let tries = 0; ; tries += 1) {
+        const query = encodeURIComponent(`to:"${to}"`);
+        const { messages } = await json(`${mailpit}/search?query=${query}`);
+        if (messages.length >= count)
+          return Promise.all(messages.map(({ ID }) => json(`${mailpit}/message/${ID}`)));
+        assert.ok(tries < 50, `${messages.length} of ${count} emails to ${to} arrived`);
+        await delay(100);
+      }
     },
 
     async request(method, path, { body, token, jar = {}, headers = {} } = {}) {

@@ -276,10 +276,10 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Start PostgreSQL and Redis (dev compose stack)
+      - name: Start PostgreSQL, Redis and Mailpit (dev compose stack)
         run: |
           cp .env.example .env
-          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres redis
+          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres redis mailpit
 
       - name: Run the auth suites
         run: pnpm --filter @kf/api test:auth

@@ -15,7 +15,7 @@
     "test:integration": "node --test --test-concurrency=1 \"test/**/*.integration.mjs\"",
     "migrate": "prisma migrate deploy",
     "seed": "node prisma/seed.mjs",
-    "test:auth": "node --test --test-concurrency=1 test/sessions.integration.mjs test/login.integration.mjs",
+    "test:auth": "node --test --test-concurrency=1 test/sessions.integration.mjs test/login.integration.mjs test/password-reset.integration.mjs",
     "test:audit": "node --test --test-concurrency=1 test/audit.integration.mjs",
     "test:schema": "node --test --test-concurrency=1 test/migration-seed.integration.mjs test/tenancy-core.integration.mjs test/identity-schema.integration.mjs",
     "test:queue": "node --test --test-concurrency=1 test/queue.integration.mjs",
@@ -38,6 +38,7 @@
     "ioredis": "6.1.1",
     "jose": "6.3.1",
     "nestjs-pino": "5.3.2",
+    "nodemailer": "11.4.1",
     "pg": "8.23.0",
     "pino": "10.4.0",
     "pino-http": "11.0.0",
@@ -48,6 +49,7 @@
   "devDependencies": {
     "@types/express": "5.0.6",
     "@types/node": "22.20.7",
+    "@types/nodemailer": "8.0.2",
     "@types/pg": "8.23.1",
     "prisma": "7.10.1"
   }

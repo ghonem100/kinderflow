@@ -7,9 +7,17 @@ import 'reflect-metadata';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { loginRequestSchema } from '@kf/contracts';
+import {
+  loginRequestSchema,
+  passwordForgotRequestSchema,
+  passwordResetRequestSchema,
+} from '@kf/contracts';
 
-import { LoginDto } from '../dist/modules/iam/presentation/auth.dto.js';
+import {
+  LoginDto,
+  PasswordForgotDto,
+  PasswordResetDto,
+} from '../dist/modules/iam/presentation/auth.dto.js';
 import { createValidationPipe } from '../dist/shared-kernel/http/validation.pipe.js';
 
 const EMAILS = {
@@ -17,7 +25,7 @@ const EMAILS = {
   invalid: ['', 'plain', 'a@b', 'a b@example.com', `${'a'.repeat(320)}@example.com`, 5, null],
 };
 const text = (min, max) => ({
-  valid: ['x'.repeat(Math.max(min, 1)), 'كلمة سر طويلة جدا'.slice(0, max), 'x'.repeat(max)],
+  valid: ['x'.repeat(Math.max(min, 1)), 'ك'.repeat(max), 'x'.repeat(max)],
   invalid: ['x'.repeat(max + 1), 7, null, ...(min > 0 ? ['x'.repeat(min - 1)] : [])],
 });
 
@@ -29,6 +37,20 @@ const CASES = [
     body: { email: 'a@b.co', password: 'secret' },
     fields: { email: EMAILS, password: text(1, 256), tenant: text(1, 63) },
     optional: ['tenant'],
+  },
+  {
+    dto: PasswordForgotDto,
+    schema: passwordForgotRequestSchema,
+    body: { email: 'a@b.co' },
+    fields: { email: EMAILS },
+    optional: [],
+  },
+  {
+    dto: PasswordResetDto,
+    schema: passwordResetRequestSchema,
+    body: { token: 't', password: 'long enough' },
+    fields: { token: { valid: ['x'], invalid: ['', 1, null] }, password: text(10, 256) },
+    optional: [],
   },
 ];
 

@@ -10,6 +10,8 @@ export interface Account {
   readonly email: string;
   readonly fullName: string;
   readonly status: string;
+  /** The user's own choice, else the nursery's. BCP 47. */
+  readonly locale: string | null;
   readonly permissionsVersion: number;
   /** Null for platform staff. */
   readonly tenant: {
@@ -34,7 +36,10 @@ export class AccountRepository {
   async find(userId: string): Promise<Account | null> {
     const user = await this.prisma.client.user.findFirst({
       where: { id: userId, deletedAt: null },
-      include: { organization: true, roles: { include: { role: true }, orderBy: { id: 'asc' } } },
+      include: {
+        organization: { include: { settings: true } },
+        roles: { include: { role: true }, orderBy: { id: 'asc' } },
+      },
     });
     if (!user) return null;
     return {
@@ -43,6 +48,7 @@ export class AccountRepository {
       email: user.email,
       fullName: user.fullName,
       status: user.status,
+      locale: user.locale ?? user.organization?.settings?.locale ?? null,
       permissionsVersion: user.permissionsVersion,
       tenant: user.organization,
       grants: user.roles.map(({ role, branchId, classroomId }) => ({
@@ -60,12 +66,54 @@ export class AccountRepository {
    * and must not tell the client.
    */
   async forSignIn(email: string, slug: string | null): Promise<SignInTarget | null> {
-    const found = await this.prisma.base.$queryRaw<{ user_id: string; tenant_id: string | null }[]>`
+    const found = await this.candidates(email, slug);
+    return found.length === 1 ? found[0]! : null;
+  }
+
+  /** Every account of an address, at any nursery. */
+  withAddress(email: string): Promise<SignInTarget[]> {
+    return this.candidates(email, null);
+  }
+
+  private async candidates(email: string, slug: string | null): Promise<SignInTarget[]> {
+    const rows = await this.prisma.base.$queryRaw<{ user_id: string; tenant_id: string | null }[]>`
       SELECT user_id::text, tenant_id::text FROM auth_login_candidates(${email}, ${slug})`;
-    const [target] = found;
-    return target && found.length === 1
-      ? { userId: target.user_id, tenantId: target.tenant_id }
-      : null;
+    return rows.map((row) => ({ userId: row.user_id, tenantId: row.tenant_id }));
+  }
+
+  /** False when the user got a link a moment ago, or may not have one. */
+  async storeResetToken(
+    userId: string,
+    link: { hash: string; expiresAt: Date; unlessIssuedAfter: Date },
+  ): Promise<boolean> {
+    const { count } = await this.prisma.client.user.updateMany({
+      where: {
+        id: userId,
+        status: 'ACTIVE',
+        OR: [{ resetExpiresAt: null }, { resetExpiresAt: { lte: link.unlessIssuedAfter } }],
+      },
+      data: { resetTokenHash: link.hash, resetExpiresAt: link.expiresAt },
+    });
+    return count === 1;
+  }
+
+  /** Sets the password and spends the link, in one statement. False when it was spent. */
+  async useResetToken(userId: string, hash: string, passwordHash: string): Promise<boolean> {
+    const { count } = await this.prisma.client.user.updateMany({
+      where: {
+        id: userId,
+        status: 'ACTIVE',
+        resetTokenHash: hash,
+        resetExpiresAt: { gt: new Date() },
+      },
+      data: {
+        passwordHash,
+        passwordChangedAt: new Date(),
+        resetTokenHash: null,
+        resetExpiresAt: null,
+      },
+    });
+    return count === 1;
   }
 
   async passwordHash(userId: string): Promise<string | null> {

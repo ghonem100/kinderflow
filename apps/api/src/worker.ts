@@ -24,6 +24,7 @@ import { ConfigModule } from './shared-kernel/config/config.module.ts';
 import { ConfigError, loadConfig, type AppConfig } from './shared-kernel/config/config.schema.ts';
 import { DatabaseModule } from './shared-kernel/database/database.module.ts';
 import { LoggingModule } from './shared-kernel/logging/logging.module.ts';
+import { MailWorkerModule } from './shared-kernel/mail/mail.module.ts';
 import { QueueModule } from './shared-kernel/queue/queue.module.ts';
 import { QueueRegistry } from './shared-kernel/queue/queue.registry.ts';
 import { SystemHeartbeatModule } from './shared-kernel/queue/system-heartbeat.ts';
@@ -49,6 +50,7 @@ try {
     AuditModule,
     QueueModule,
     SystemHeartbeatModule,
+    MailWorkerModule,
   ],
 })
 class WorkerModule {}
