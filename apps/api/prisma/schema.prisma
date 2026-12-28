@@ -247,6 +247,50 @@ enum MfaType {
   @@map("mfa_type")
 }
 
+/// How a guardian is related to a child. DISC-032.
+enum GuardianRelationship {
+  MOTHER
+  FATHER
+  GRANDPARENT
+  SIBLING
+  RELATIVE
+  LEGAL_GUARDIAN
+  OTHER
+
+  @@map("guardian_relationship")
+}
+
+/// What a medical record is about. BR-05; DISC-032.
+enum MedicalRecordCategory {
+  ALLERGY
+  CONDITION
+  DIET
+  OTHER
+
+  @@map("medical_record_category")
+}
+
+/// Domain §2.5; the approval is API Contract §2.8. DISC-032.
+enum MedicationAuthorizationStatus {
+  PENDING
+  APPROVED
+  REVOKED
+
+  @@map("medication_authorization_status")
+}
+
+/// Papers a nursery keeps about a child. DISC-032.
+enum ChildDocumentType {
+  BIRTH_CERTIFICATE
+  VACCINATION_RECORD
+  IDENTITY
+  MEDICAL_REPORT
+  CONTRACT
+  OTHER
+
+  @@map("child_document_type")
+}
+
 // ---------------------------------------------------------------------------
 // M-001 — global reference tables. Domain Part 3 rows 4, 11, 12, 13, 6, 49.
 //
@@ -439,6 +483,7 @@ model Branch {
   organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   classrooms   Classroom[]
   userRoles    UserRole[]
+  children     Child[]
 
   @@unique([tenantId, id])
   @@index([tenantId, status])
@@ -465,8 +510,11 @@ model Classroom {
 
   branch    Branch     @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   userRoles UserRole[]
+  children  Child[]
 
   @@unique([tenantId, id])
+  /// The target of `children`: the classroom and its branch, together.
+  @@unique([tenantId, branchId, id])
   @@index([tenantId, branchId, status])
   @@map("classrooms")
 }
@@ -566,6 +614,8 @@ model User {
   refreshFamilies RefreshTokenFamily[]
   mfaEnrollments  MfaEnrollment[]
   roles           UserRole[]
+  /// At most one, by partial unique index.
+  guardians       Guardian[]
 
   @@unique([tenantId, email])
   @@unique([tenantId, id])
@@ -657,6 +707,261 @@ model UserRole {
   @@index([userId])
   @@index([roleId])
   @@map("user_roles")
+}
+
+// ---------------------------------------------------------------------------
+// M-004 — the child record. Domain Part 3 rows 15 to 23; Domain §2.3.
+//
+// `*_ciphertext` columns are encrypted by the application (SAD §5.3). The key is a
+// deployment secret, so the database alone cannot read them.
+// ---------------------------------------------------------------------------
+
+/// Domain Part 3 row 15 — SD, AU, OL. The root of everything about one child.
+///
+/// The generated `search_ar` and `search_en` columns are in the migration only:
+/// name search reads them with raw SQL.
+/// @kf-tenancy tenant-scoped
+model Child {
+  id                      String      @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId                String      @map("tenant_id") @db.Uuid
+  branchId                String      @map("branch_id") @db.Uuid
+  /// NULL until the child is placed. An enrolled child always has one.
+  classroomId             String?     @map("classroom_id") @db.Uuid
+  nameAr                  String      @map("name_ar") @db.VarChar(200)
+  nameEn                  String      @map("name_en") @db.VarChar(200)
+  dateOfBirth             DateTime    @map("date_of_birth") @db.Date
+  status                  ChildStatus @default(ADMITTED)
+  /// First day in a classroom.
+  enrolledOn              DateTime?   @map("enrolled_on") @db.Date
+  /// Why the owner placed the child despite capacity (BR-02) or age (BR-03).
+  placementOverrideReason String?     @map("placement_override_reason") @db.VarChar(500)
+  withdrawnOn             DateTime?   @map("withdrawn_on") @db.Date
+  withdrawalReason        String?     @map("withdrawal_reason") @db.VarChar(500)
+  /// D8 / BR-20. Set on withdrawal from the tenant's `retention_years`.
+  retentionUntil          DateTime?   @map("retention_until") @db.Date
+  version                 Int         @default(1)
+  createdAt               DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt               DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  branch                   Branch                    @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  /// Through the branch, so that a child cannot sit in another branch's classroom.
+  classroom                Classroom?                @relation(fields: [tenantId, branchId, classroomId], references: [tenantId, branchId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardians                ChildGuardian[]
+  authorizedPickups        AuthorizedPickup[]
+  medicalRecords           MedicalRecord[]
+  medicationAuthorizations MedicationAuthorization[]
+  consents                 Consent[]
+  documents                ChildDocument[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, branchId, status])
+  @@index([tenantId, classroomId])
+  @@map("children")
+}
+
+/// Domain Part 3 row 16 — SD, AU, OL. Exists with or without an account.
+/// @kf-tenancy tenant-scoped
+model Guardian {
+  id                   String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  /// The parent's account, once there is one. This link is the own-children scope.
+  userId               String?   @map("user_id") @db.Uuid
+  fullName             String    @map("full_name") @db.VarChar(200)
+  /// E.164.
+  phone                String    @db.VarChar(20)
+  email                String?   @db.VarChar(320)
+  nationalIdCiphertext String?   @map("national_id_ciphertext") @db.VarChar(512)
+  /// What the masked form shows (FL-06), so that a list decrypts nothing.
+  nationalIdLast4      String?   @map("national_id_last4") @db.VarChar(4)
+  version              Int       @default(1)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  user                     User?                     @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  children                 ChildGuardian[]
+  consents                 Consent[]
+  medicationAuthorizations MedicationAuthorization[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, phone])
+  @@map("guardians")
+}
+
+/// Domain Part 3 row 17 — AU.
+/// @kf-tenancy tenant-scoped
+model ChildGuardian {
+  id           String               @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String               @map("tenant_id") @db.Uuid
+  childId      String               @map("child_id") @db.Uuid
+  guardianId   String               @map("guardian_id") @db.Uuid
+  relationship GuardianRelationship
+  /// BR-04: a child in care keeps at least one, by constraint trigger.
+  isPrimary    Boolean              @default(false) @map("is_primary")
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child    Child    @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardian Guardian @relation(fields: [tenantId, guardianId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, childId, guardianId])
+  @@index([tenantId, guardianId])
+  @@map("child_guardians")
+}
+
+/// Domain Part 3 row 18 — SD, AU, OL. BR-01: who may collect the child. Never cached.
+/// @kf-tenancy tenant-scoped
+model AuthorizedPickup {
+  id                   String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  childId              String    @map("child_id") @db.Uuid
+  fullName             String    @map("full_name") @db.VarChar(200)
+  relationship         String    @db.VarChar(100)
+  phone                String    @db.VarChar(20)
+  nationalIdCiphertext String?   @map("national_id_ciphertext") @db.VarChar(512)
+  nationalIdLast4      String?   @map("national_id_last4") @db.VarChar(4)
+  /// How the gate recognises the person when there is no photo.
+  identityDescriptor   String?   @map("identity_descriptor") @db.VarChar(300)
+  /// The gate accepts this person. Only an approved entry can have it.
+  isActive             Boolean   @default(false) @map("is_active")
+  submittedBy          String?   @map("submitted_by") @db.Uuid
+  approvedBy           String?   @map("approved_by") @db.Uuid
+  /// NULL is an entry that waits for the branch manager.
+  approvedAt           DateTime? @map("approved_at") @db.Timestamptz(6)
+  version              Int       @default(1)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  child Child @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, childId, isActive])
+  @@map("authorized_pickups")
+}
+
+/// Domain Part 3 row 19 — SD, AU, OL.
+/// @kf-tenancy tenant-scoped
+model MedicalRecord {
+  id              String                @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId        String                @map("tenant_id") @db.Uuid
+  childId         String                @map("child_id") @db.Uuid
+  category        MedicalRecordCategory
+  /// One line, such as "Peanut allergy". For an alert it is what staff see (FL-05).
+  summary         String                @db.VarChar(200)
+  notesCiphertext String?               @map("notes_ciphertext")
+  /// BR-05: shown at check-in and on the roster.
+  isAlert         Boolean               @default(false) @map("is_alert")
+  version         Int                   @default(1)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?             @map("deleted_at") @db.Timestamptz(6)
+
+  child Child @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, childId])
+  @@map("medical_records")
+}
+
+/// Domain Part 3 row 20 — SD, AU, OL. Its endpoints arrive in Sprint 4.
+/// @kf-tenancy tenant-scoped
+model MedicationAuthorization {
+  id             String                        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String                        @map("tenant_id") @db.Uuid
+  childId        String                        @map("child_id") @db.Uuid
+  medicationName String                        @map("medication_name") @db.VarChar(200)
+  dosage         String                        @db.VarChar(200)
+  route          String                        @db.VarChar(100)
+  status         MedicationAuthorizationStatus @default(PENDING)
+  startsAt       DateTime                      @map("starts_at") @db.Timestamptz(6)
+  endsAt         DateTime                      @map("ends_at") @db.Timestamptz(6)
+  signedBy       String                        @map("signed_by") @db.Uuid
+  /// Points at the signature, whatever form it takes.
+  signatureRef   String                        @map("signature_ref") @db.VarChar(200)
+  approvedBy     String?                       @map("approved_by") @db.Uuid
+  approvedAt     DateTime?                     @map("approved_at") @db.Timestamptz(6)
+  version        Int                           @default(1)
+  createdAt      DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?                     @map("deleted_at") @db.Timestamptz(6)
+
+  child           Child                      @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardian        Guardian                   @relation(fields: [tenantId, signedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  administrations MedicationAdministration[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, childId, status])
+  @@index([tenantId, signedBy])
+  @@map("medication_authorizations")
+}
+
+/// Domain Part 3 row 21 — AU. Immutable, and inside the authorized window, by
+/// trigger. The child is the authorization's.
+/// @kf-tenancy tenant-scoped
+model MedicationAdministration {
+  id              String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  authorizationId String   @map("authorization_id") @db.Uuid
+  givenAt         DateTime @map("given_at") @db.Timestamptz(6)
+  dose            String   @db.VarChar(200)
+  givenBy         String   @map("given_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  authorization MedicationAuthorization @relation(fields: [tenantId, authorizationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, authorizationId, givenAt])
+  @@map("medication_administrations")
+}
+
+/// Domain Part 3 row 22 — AU, OL. The current answer; earlier ones are in the audit
+/// log. No row means nobody was asked, which counts as no.
+/// @kf-tenancy tenant-scoped
+model Consent {
+  id            String      @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId      String      @map("tenant_id") @db.Uuid
+  childId       String      @map("child_id") @db.Uuid
+  consentType   ConsentType @map("consent_type")
+  granted       Boolean
+  /// The guardian who answered.
+  grantedBy     String      @map("granted_by") @db.Uuid
+  /// Which wording they answered. New wording gets a new name, so that it is clear
+  /// who has to be asked again.
+  noticeVersion String      @map("notice_version") @db.VarChar(40)
+  decidedAt     DateTime    @default(now()) @map("decided_at") @db.Timestamptz(6)
+  version       Int         @default(1)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child    Child    @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardian Guardian @relation(fields: [tenantId, grantedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, childId, consentType])
+  @@index([tenantId, grantedBy])
+  @@map("consents")
+}
+
+/// Domain Part 3 row 23 — SD, AU. The file is a media asset; KF-S2-MEDIA-001 creates
+/// that table and the foreign key to it.
+/// @kf-tenancy tenant-scoped
+model ChildDocument {
+  id           String            @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String            @map("tenant_id") @db.Uuid
+  childId      String            @map("child_id") @db.Uuid
+  docType      ChildDocumentType @map("doc_type")
+  title        String            @db.VarChar(200)
+  mediaAssetId String            @map("media_asset_id") @db.Uuid
+  expiresOn    DateTime?         @map("expires_on") @db.Date
+  uploadedBy   String?           @map("uploaded_by") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?         @map("deleted_at") @db.Timestamptz(6)
+
+  child Child @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, childId, docType])
+  @@map("child_documents")
 }
 
 // ---------------------------------------------------------------------------

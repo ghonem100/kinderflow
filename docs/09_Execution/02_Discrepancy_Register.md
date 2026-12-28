@@ -394,6 +394,19 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-032 — Four categories of the child record have no approved member set
+
+| Field | Content |
+|---|---|
+| Document | Domain Model Part 3 rows 17, 19, 20 and 23 need a relationship, a medical category, an authorization status and a document type; Part 8's enum list names none of them |
+| Current implementation | `KF-S2-CHILD-001` adds `GuardianRelationship`, `MedicalRecordCategory`, `MedicationAuthorizationStatus` and `ChildDocumentType` to `@kf/contracts` and the schema |
+| Approved design | BR-05 names allergies and conditions. API Contract §2.8 has one transition, `approve`. Nothing lists relationships or document types |
+| Impact | Low. Adding a member later is an additive migration |
+| Resolution applied | The smallest useful set, each with an `OTHER` where the list is open. There is no `EXPIRED` authorization: the window on the row says so |
+| Recommended resolution | Add the four to Domain Part 8 at its next revision |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -403,7 +416,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
 | P2 | 7 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025 (plus items contained within DISC-006/007) |
-| P3 | 12 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-031 |
+| P3 | 13 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-031, DISC-032 |
 | Resolved | 8 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
 
 **No discrepancy requires reversing an approved architectural decision.**

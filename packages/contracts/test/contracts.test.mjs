@@ -408,8 +408,8 @@ test('the problem type URI is derived from the code', () => {
 // Enums
 // ===========================================================================
 
-test('all sixteen Part 8 enums are present, plus the five of DISC-029', () => {
-  assert.equal(Object.keys(ENUMS).length, 21);
+test('all sixteen Part 8 enums are present, plus the nine of DISC-029 and DISC-032', () => {
+  assert.equal(Object.keys(ENUMS).length, 25);
   assert.ok('MediaStatus' in ENUMS, 'Part 8 writes "Media Status"; DISC-018 corrects the spelling');
   assert.equal('Media Status' in ENUMS, false);
 });

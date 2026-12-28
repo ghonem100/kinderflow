@@ -139,6 +139,100 @@ export const TABLE_FIXTURES = Object.freeze([
     }),
   },
   {
+    table: 'children',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      branch_id: refs.branches.id,
+      name_ar: 'ليلى',
+      name_en: 'Laila',
+      date_of_birth: '2024-03-01',
+    }),
+  },
+  {
+    table: 'guardians',
+    row: (tenantId) => ({
+      tenant_id: tenantId,
+      full_name: uniq('guardian'),
+      phone: '+201000000001',
+    }),
+  },
+  {
+    table: 'child_guardians',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      guardian_id: refs.guardians.id,
+      relationship: 'MOTHER',
+    }),
+  },
+  {
+    table: 'authorized_pickups',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      full_name: 'Omar',
+      relationship: 'Uncle',
+      phone: '+201000000002',
+    }),
+  },
+  {
+    table: 'medical_records',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      category: 'ALLERGY',
+      summary: 'Peanuts',
+      is_alert: true,
+    }),
+  },
+  {
+    table: 'medication_authorizations',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      medication_name: 'Paracetamol',
+      dosage: '5 ml',
+      route: 'oral',
+      status: 'APPROVED',
+      approved_at: '2026-01-01T00:00:00Z',
+      starts_at: '2026-01-01T00:00:00Z',
+      ends_at: '2036-01-01T00:00:00Z',
+      signed_by: refs.guardians.id,
+      signature_ref: 'paper',
+    }),
+  },
+  {
+    table: 'medication_administrations',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      authorization_id: refs.medication_authorizations.id,
+      given_at: '2026-06-01T10:00:00Z',
+      dose: '5 ml',
+      given_by: refs.users.id,
+    }),
+  },
+  {
+    table: 'consents',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      consent_type: 'PHOTO_GROUP',
+      granted: true,
+      granted_by: refs.guardians.id,
+      notice_version: 'test',
+    }),
+  },
+  {
+    table: 'child_documents',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      doc_type: 'OTHER',
+      title: 'Document',
+      media_asset_id: crypto.randomUUID(),
+    }),
+  },
+  {
     table: 'audit_log',
     platformRow: true,
     row: (tenantId) => ({
