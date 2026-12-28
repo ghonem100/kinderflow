@@ -15,10 +15,8 @@ You need:
 git clone https://github.com/ghonem100/kinderflow.git && cd kinderflow
 corepack enable
 pnpm install
-scripts/dev-setup.sh             # starts the services, creates .env, prints URLs
+scripts/dev-setup.sh             # starts the services, creates .env, migrates, seeds, prints URLs
 pnpm build
-pnpm --filter @kf/api migrate    # skip these two if dev-setup already ran them
-pnpm --filter @kf/api seed
 pnpm --filter @kf/api dev
 ```
 

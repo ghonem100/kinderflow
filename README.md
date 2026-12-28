@@ -113,10 +113,8 @@ Node.js 22 or newer, Docker with Compose v2, and the pnpm version pinned in `pac
 
 ```bash
 pnpm install
-scripts/dev-setup.sh      # PostgreSQL, Redis, S3-compatible storage, Mailpit; creates .env
+scripts/dev-setup.sh      # PostgreSQL, Redis, S3 storage, Mailpit; creates .env, migrates, seeds
 pnpm build
-pnpm --filter @kf/api migrate
-pnpm --filter @kf/api seed
 pnpm --filter @kf/api dev # http://localhost:3000/api/v1/health/ready
 pnpm --filter @kf/web dev # http://localhost:3001, in a second terminal
 ```
