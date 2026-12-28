@@ -139,7 +139,7 @@ export class DenialRecorder {
 
   async denied(
     req: Request,
-    spec: ApiContractSpec | undefined,
+    spec: Pick<ApiContractSpec, 'operationId'> | undefined,
     code: 'PERMISSION_DENIED' | 'SCOPE_DENIED',
   ): Promise<AppError> {
     await runWithAuditContext(auditContextOf(req), () =>

@@ -743,6 +743,7 @@ model Child {
   /// Written by the database from the names; see `name_search_key` (KF-S2-CHILD-011).
   searchAr                String?     @default(dbgenerated("name_search_key((name_ar)::text)")) @map("search_ar")
   searchEn                String?     @default(dbgenerated("name_search_key((name_en)::text)")) @map("search_en")
+  photoMediaId            String?     @map("photo_media_id") @db.Uuid
 
   branch                   Branch                    @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   /// Through the branch, so that a child cannot sit in another branch's classroom.
@@ -753,6 +754,8 @@ model Child {
   medicationAuthorizations MedicationAuthorization[]
   consents                 Consent[]
   documents                ChildDocument[]
+  photo                    MediaAsset?               @relation(fields: [tenantId, photoMediaId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  classroomPhotos          MediaAssetChild[]
 
   @@unique([tenantId, id])
   @@index([tenantId, branchId, status])
@@ -825,6 +828,7 @@ model AuthorizedPickup {
   nationalIdLast4      String?   @map("national_id_last4") @db.VarChar(4)
   /// How the gate recognises the person when there is no photo.
   identityDescriptor   String?   @map("identity_descriptor") @db.VarChar(300)
+  photoMediaId         String?   @map("photo_media_id") @db.Uuid
   /// The gate accepts this person. Only an approved entry can have it.
   isActive             Boolean   @default(false) @map("is_active")
   submittedBy          String?   @map("submitted_by") @db.Uuid
@@ -836,7 +840,8 @@ model AuthorizedPickup {
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  child Child @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  child Child       @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  photo MediaAsset? @relation(fields: [tenantId, photoMediaId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([tenantId, id])
   @@index([tenantId, childId, isActive])
@@ -960,7 +965,8 @@ model ChildDocument {
   updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt    DateTime?         @map("deleted_at") @db.Timestamptz(6)
 
-  child Child @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  child Child      @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  media MediaAsset @relation(fields: [tenantId, mediaAssetId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([tenantId, childId, docType])
   @@map("child_documents")
@@ -1029,4 +1035,63 @@ model AuditLog {
   @@index([tenantId, branchId, occurredAt])
   @@index([occurredAt], type: Brin)
   @@map("audit_log")
+}
+
+/// @kf-tenancy tenant-scoped
+/// Domain Part 3 row 32 (KF-S2-MEDIA-001). A file, and who it belongs to.
+model MediaAsset {
+  id         String      @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String      @map("tenant_id") @db.Uuid
+  /// One of the types that a module registered with `MediaOwners`. Not an enum: each
+  /// sprint adds some.
+  ownerType  String      @map("owner_type") @db.VarChar(40)
+  ownerId    String      @map("owner_id") @db.Uuid
+  status     MediaStatus @default(UPLOADING)
+  /// The folder of its objects in storage: `tenants/{tenant_id}/media/{id}`.
+  storageKey String      @unique @map("storage_key") @db.VarChar(200)
+  filename   String      @db.VarChar(255)
+  mime       String      @db.VarChar(100)
+  /// The announced size, and from READY on what it takes in storage.
+  sizeBytes  Int         @map("size_bytes")
+  /// Of the processed file.
+  sha256     String?     @db.VarChar(64)
+  /// Object name to size, such as `{"file": 81234, "thumb": 9120}`.
+  variants   Json        @default("{}") @db.JsonB
+  uploadedBy String?     @map("uploaded_by") @db.Uuid
+  /// Names the request that asked for it, so that a repeated one gets the same file.
+  requestKey String      @map("request_key") @db.VarChar(64)
+  /// NULL until something uses the file. An unused one is swept after a day.
+  attachedAt DateTime?   @map("attached_at") @db.Timestamptz(6)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  children  MediaAssetChild[]
+  photoOf   Child[]
+  pickups   AuthorizedPickup[]
+  documents ChildDocument[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, requestKey])
+  @@index([tenantId, ownerType, ownerId])
+  @@index([tenantId, createdAt])
+  @@map("media_assets")
+}
+
+/// @kf-tenancy tenant-scoped
+/// Who is in a classroom photo (BR-19; DISC-036).
+model MediaAssetChild {
+  id           String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  mediaAssetId String   @map("media_asset_id") @db.Uuid
+  childId      String   @map("child_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  media MediaAsset @relation(fields: [tenantId, mediaAssetId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  child Child      @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([mediaAssetId, childId])
+  @@index([tenantId, childId])
+  @@map("media_asset_children")
 }

@@ -5,8 +5,10 @@
 import type { components } from '@kf/contracts';
 
 import type { Access } from '../../../shared-kernel/auth/access.ts';
+import { fileView } from '../../media/index.ts';
 import { ownGuardianId, type ChildRow } from '../application/child-access.ts';
 import type { ConsentSet } from '../application/consent.service.ts';
+import type { FiledDocument } from '../application/document.service.ts';
 import type { FoundGuardian, GuardianRow, LinkRow, Seen } from '../application/guardian.service.ts';
 import type { FullRecord, MedicalList } from '../application/medical.service.ts';
 import { masked } from '../application/national-id.ts';
@@ -33,16 +35,17 @@ const identity = (row: ChildRow) => ({
   classroom_id: row.classroomId,
 });
 
-const care = (row: Pick<ChildRow, 'dateOfBirth' | 'medicalRecords'>) => ({
+type Care = Pick<ChildRow, 'dateOfBirth' | 'medicalRecords' | 'photoMediaId' | 'photoThumbUrl'>;
+const care = (row: Care) => ({
   date_of_birth: isoDay(row.dateOfBirth),
-  // Photos arrive with KF-S2-MEDIA-002.
-  photo_media_id: null,
+  photo_media_id: row.photoMediaId,
+  photo_thumb_url: row.photoThumbUrl,
   alerts: row.medicalRecords.map(({ id, category, summary }) => ({ id, category, summary })),
 });
 
 type RosterChild = Schemas['ClassroomRoster']['children'][number];
 export const rosterChildView = (
-  row: Pick<ChildRow, 'id' | 'nameAr' | 'nameEn' | 'dateOfBirth' | 'medicalRecords'>,
+  row: Care & Pick<ChildRow, 'id' | 'nameAr' | 'nameEn'>,
 ): RosterChild => ({ child_id: row.id, name: nameOf(row), ...care(row) });
 
 export function childView(access: Access, row: ChildRow): Schemas['Child'] {
@@ -145,8 +148,8 @@ export const pickupView = (row: PickupRow): Schemas['AuthorizedPickup'] => ({
   national_id_masked: masked(row),
   national_id: row.nationalId ?? null,
   identity_descriptor: row.identityDescriptor,
-  // Photos arrive with KF-S2-MEDIA-002.
-  photo_media_id: null,
+  photo_media_id: row.photoMediaId,
+  photo_thumb_url: row.photoThumbUrl,
   status: pickupStatus(row),
   approved_at: row.approvedAt?.toISOString() ?? null,
   ...stamps(row),
@@ -156,6 +159,16 @@ export const listedPickupView = ({ child, ...row }: ListedPickup): Schemas['Pick
   pickup: pickupView(row),
   child: { id: child.id, name: nameOf(child) },
   branch_id: child.branchId,
+});
+
+export const documentView = ({ row, file }: FiledDocument): Schemas['ChildDocument'] => ({
+  id: row.id,
+  child_id: row.childId,
+  type: row.docType,
+  title: row.title,
+  expires_on: dayOrNull(row.expiresOn),
+  media: fileView(file),
+  created_at: row.createdAt.toISOString(),
 });
 
 export const consentSetView = ({ answers, version }: ConsentSet): Schemas['ConsentSet'] => ({

@@ -20,6 +20,7 @@ import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 
 import { ChildrenWorkerModule } from './modules/children/index.ts';
+import { MediaWorkerModule } from './modules/media/index.ts';
 import { AuditModule } from './shared-kernel/audit/audit.module.ts';
 import { ConfigModule } from './shared-kernel/config/config.module.ts';
 import { ConfigError, loadConfig, type AppConfig } from './shared-kernel/config/config.schema.ts';
@@ -31,6 +32,7 @@ import { QueueModule } from './shared-kernel/queue/queue.module.ts';
 import { QueueRegistry } from './shared-kernel/queue/queue.registry.ts';
 import { SystemHeartbeatModule } from './shared-kernel/queue/system-heartbeat.ts';
 import { RedisModule } from './shared-kernel/redis/redis.module.ts';
+import { StorageModule } from './shared-kernel/storage/object-store.ts';
 
 let config: AppConfig;
 try {
@@ -49,6 +51,7 @@ try {
     LoggingModule.forRoot(config),
     DatabaseModule,
     RedisModule,
+    StorageModule,
     AuditModule,
     QueueModule,
     SystemHeartbeatModule,
@@ -56,6 +59,7 @@ try {
     OutboxWorkerModule,
     MailModule,
     ChildrenWorkerModule,
+    MediaWorkerModule,
   ],
 })
 class WorkerModule {}

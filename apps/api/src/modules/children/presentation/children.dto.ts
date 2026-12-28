@@ -3,10 +3,12 @@
  * `@kf/contracts`; `test/dto-parity.test.mjs` holds the two together.
  */
 import {
+  CHILD_DOCUMENT_TYPE,
   CHILD_STATUS,
   CONSENT_TYPE,
   GUARDIAN_RELATIONSHIP,
   MEDICAL_RECORD_CATEGORY,
+  type ChildDocumentType,
   type ChildStatus,
   type ConsentType,
   type GuardianRelationship,
@@ -279,6 +281,22 @@ export class PickupListQueryDto extends PageQueryDto {
   @IfPresent()
   @IsIn(PICKUP_STATUS)
   readonly 'filter[status]'?: PickupStatus;
+}
+
+export class ChildDocumentCreateDto {
+  @IsIn(CHILD_DOCUMENT_TYPE)
+  readonly type!: ChildDocumentType;
+
+  @IsString()
+  @Length(1, 200)
+  readonly title!: string;
+
+  @IsOptional()
+  @IsDay()
+  readonly expires_on?: string | null;
+
+  @IsUUID()
+  readonly media_id!: string;
 }
 
 class SearchQueryDto extends PageQueryDto {

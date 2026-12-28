@@ -4,6 +4,7 @@ export { ClassroomService } from './application/classroom.service.ts';
 export { FeatureFlags } from './application/feature-flags.service.ts';
 export { Places, type Place } from './application/places.ts';
 export { PlanService, type ActivePlan } from './application/plan.service.ts';
+export { StorageQuota } from './application/storage-quota.ts';
 export {
   TenantRegistry,
   type NewTenant,

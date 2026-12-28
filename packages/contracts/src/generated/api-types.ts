@@ -976,7 +976,7 @@ export interface paths {
         put?: never;
         /**
          * Confirm an upload
-         * @description Only the person who asked for the upload. The file is then checked; read it again until it is READY or QUARANTINED. Confirming twice changes nothing.
+         * @description Only the person who asked for the upload. The file is then checked; read it again until it is READY or QUARANTINED. Confirming twice changes nothing. `links` is null in this answer.
          */
         post: operations["mediaUploadComplete"];
         delete?: never;
@@ -1382,6 +1382,8 @@ export interface components {
                 /** Format: date */
                 date_of_birth: string;
                 photo_media_id: components["schemas"]["Uuid"] | null;
+                /** @description A small picture, for five minutes. Null without a photo, before it is READY, and without the consent to show it. */
+                photo_thumb_url: string | null;
                 alerts: components["schemas"]["ChildAlert"][];
             }[];
             ratio: {
@@ -1398,12 +1400,14 @@ export interface components {
             /** @description Null means that no limit has been set for this plan yet (F1). */
             limits: {
                 max_children: number | null;
+                /** @description One GB is 1024³ bytes. */
                 storage_gb: number | null;
                 ai_tokens_daily: number | null;
             };
             /** @description Null until the feature that counts it exists. */
             usage: {
                 children: number | null;
+                /** @description Of the files as they are stored. A deleted file counts until its storage is freed. */
                 storage_bytes: number | null;
                 ai_tokens_today: number | null;
             };
@@ -1565,6 +1569,8 @@ export interface components {
             enrolled_on: string | null;
             /** @description For `GET /media/{id}`. Null without a photo. */
             photo_media_id: components["schemas"]["Uuid"] | null;
+            /** @description A small picture, for five minutes. Null without a photo, before it is READY, and without the consent to show it. */
+            photo_thumb_url: string | null;
             alerts: components["schemas"]["ChildAlert"][];
             /** @description Why the owner went over capacity or outside the age range. */
             placement_override_reason: string | null;
@@ -1595,6 +1601,8 @@ export interface components {
             classroom_id: components["schemas"]["Uuid"] | null;
             /** @description For `GET /media/{id}`. Null without a photo. */
             photo_media_id: components["schemas"]["Uuid"] | null;
+            /** @description A small picture, for five minutes. Null without a photo, before it is READY, and without the consent to show it. */
+            photo_thumb_url: string | null;
             alerts: components["schemas"]["ChildAlert"][];
         };
         /** @description Accountant. */
@@ -1628,6 +1636,8 @@ export interface components {
             enrolled_on: string | null;
             /** @description For `GET /media/{id}`. Null without a photo. */
             photo_media_id: components["schemas"]["Uuid"] | null;
+            /** @description A small picture, for five minutes. Null without a photo, before it is READY, and without the consent to show it. */
+            photo_thumb_url: string | null;
             alerts: components["schemas"]["ChildAlert"][];
         };
         /** @description Owner only. Accepts a full classroom (BR-02) or an age outside its range (BR-03). */
@@ -1738,6 +1748,8 @@ export interface components {
             national_id: string | null;
             identity_descriptor: string | null;
             photo_media_id: components["schemas"]["Uuid"] | null;
+            /** @description A small picture, for five minutes. Null without a photo and before it is READY. */
+            photo_thumb_url: string | null;
             /**
              * @description Only an active person may collect the child (BR-01).
              * @enum {string}

@@ -361,7 +361,7 @@ ClassroomRoster:
       type: array
       items:
         type: object
-        required: [child_id, name, date_of_birth, photo_media_id, alerts]
+        required: [child_id, name, date_of_birth, photo_media_id, photo_thumb_url, alerts]
         properties:
           child_id:
             $ref: './common.yaml#/Uuid'
@@ -374,6 +374,11 @@ ClassroomRoster:
             oneOf:
               - $ref: './common.yaml#/Uuid'
               - type: 'null'
+          photo_thumb_url:
+            type: [string, 'null']
+            description: >-
+              A small picture, for five minutes. Null without a photo, before it is READY, and
+              without the consent to show it.
           alerts:
             type: array
             items:
@@ -411,6 +416,7 @@ Subscription:
           type: [integer, 'null']
         storage_gb:
           type: [integer, 'null']
+          description: One GB is 1024³ bytes.
         ai_tokens_daily:
           type: [integer, 'null']
       additionalProperties: false
@@ -423,6 +429,7 @@ Subscription:
           type: [integer, 'null']
         storage_bytes:
           type: [integer, 'null']
+          description: Of the files as they are stored. A deleted file counts until its storage is freed.
         ai_tokens_today:
           type: [integer, 'null']
       additionalProperties: false

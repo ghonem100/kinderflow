@@ -443,6 +443,30 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-036 — Nothing records who is in a group photo
+
+| Field | Content |
+|---|---|
+| Document | Domain Model Part 3 row 32 and Part 4 (`media_assets` has one owner) vs. BRD BR-19 and `KF-S2-MEDIA-004` ("consent check per depicted child") |
+| Current implementation | A table `media_asset_children`, filled from `child_ids` in the upload request. A classroom photo is shown to staff when every child in it has a photo consent, and to a family when every child in it has the group consent. A profile photo needs the consent for internal photos |
+| Approved design | **Silent.** An owner of `classroom` does not say whose consent counts |
+| Impact | High if missed. The rule of BR-19 could not be checked at all. The rule itself is one file, `modules/children/domain/photo-consent.ts`, because the lawyer's answer (F2) may change it |
+| Recommended resolution | Add the table to Part 3 at its next revision. Confirm the rule for profile photos with F2 |
+| ADR required | No |
+| Priority | **P2** |
+
+## DISC-037 — No document names an image library or an S3 client
+
+| Field | Content |
+|---|---|
+| Document | SAD §5.3 and `KF-S2-MEDIA-003` (re-encode, strip EXIF, thumbnails); Blueprint §3 |
+| Current implementation | `sharp` 0.35.6 (Apache-2.0, on libvips), which Next.js already brings into the lockfile. No S3 client: the four requests and the two kinds of link are signed in `shared-kernel/storage/presign.ts`, checked against the example that AWS publishes |
+| Approved design | **Silent** on both. A PDF is checked and not written anew, because nothing approved can do that; its link always downloads |
+| Impact | Low. Both sit behind one file each |
+| Recommended resolution | Name both in Blueprint §3 at its next revision. Consider a virus scanner before production (S8) |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -451,8 +475,8 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
-| P2 | 8 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033 (plus items contained within DISC-006/007) |
-| P3 | 14 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035 |
+| P2 | 9 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036 (plus items contained within DISC-006/007) |
+| P3 | 15 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037 |
 | Resolved | 9 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031 |
 
 **No discrepancy requires reversing an approved architectural decision.**

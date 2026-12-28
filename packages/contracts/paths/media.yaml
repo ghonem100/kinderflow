@@ -78,7 +78,8 @@ mediaUploadComplete:
     summary: Confirm an upload
     description: >-
       Only the person who asked for the upload. The file is then checked; read it
-      again until it is READY or QUARANTINED. Confirming twice changes nothing.
+      again until it is READY or QUARANTINED. Confirming twice changes nothing. `links`
+      is null in this answer.
     x-permission-code: authenticated
     x-rate-limit-tier: RL-B
     x-audit-events: [MEDIA-UPLOADED]

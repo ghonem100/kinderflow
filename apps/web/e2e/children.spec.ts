@@ -43,14 +43,28 @@ test('AC1: a teacher sees no financial tab, no documents and no medical notes', 
 }) => {
   await signIn(context, 'TEACHER');
   const data = defaults();
-  const { id, name, date_of_birth, status, branch_id, classroom_id, photo_media_id } = child(
-    LAYLA,
-    'ليلى أحمد',
-    'Layla Ahmed',
-  );
+  const {
+    id,
+    name,
+    date_of_birth,
+    status,
+    branch_id,
+    classroom_id,
+    photo_media_id,
+    photo_thumb_url,
+  } = child(LAYLA, 'ليلى أحمد', 'Layla Ahmed');
   data.children = [
     {
-      ...{ id, name, date_of_birth, status, branch_id, classroom_id, photo_media_id },
+      ...{
+        id,
+        name,
+        date_of_birth,
+        status,
+        branch_id,
+        classroom_id,
+        photo_media_id,
+        photo_thumb_url,
+      },
       view: 'classroom',
       alerts: [ALLERGY],
     },
