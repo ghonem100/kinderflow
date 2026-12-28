@@ -16,6 +16,7 @@ import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
+import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
 import { FirstAccounts } from '../../iam/index.ts';
 import { TenantRegistry, type NewTenant, type Tenant } from '../../tenancy/index.ts';
 
@@ -42,6 +43,7 @@ export class TenantService {
     private readonly prisma: PrismaService,
     private readonly registry: TenantRegistry,
     private readonly accounts: FirstAccounts,
+    private readonly outbox: Outbox,
     private readonly audit: AuditWriter,
   ) {}
 
@@ -71,6 +73,7 @@ export class TenantService {
     return this.prisma.unitOfWork(id, async () => {
       const tenant = await this.registry.create(request);
       const invited = await this.inviteOwner(request);
+      await this.outbox.publish('TenantProvisioned', { plan: request.plan });
       await this.audit.write({
         action: 'TENANT-PROVISIONED',
         entityType: 'organizations',

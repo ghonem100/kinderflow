@@ -142,6 +142,8 @@ export const configSchema = z.object({
   KF_WORKER_SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(0).max(600_000).default(25_000),
   /** `system-heartbeat` repeat interval, ms. */
   KF_HEARTBEAT_EVERY_MS: z.coerce.number().int().min(100).max(86_400_000).default(60_000),
+  /** How often the worker looks for domain events to send, ms. */
+  KF_OUTBOX_EVERY_MS: z.coerce.number().int().min(100).max(600_000).default(2_000),
 });
 
 /** The defaults of these suit a developer's machine and nothing else. */
@@ -190,6 +192,7 @@ export interface AppConfig {
     readonly prefix: string;
     readonly backoffMs: number;
     readonly heartbeatEveryMs: number;
+    readonly outboxEveryMs: number;
   };
   readonly worker: {
     readonly concurrency: number;
@@ -270,6 +273,7 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
       prefix: e.KF_QUEUE_PREFIX,
       backoffMs: e.KF_QUEUE_BACKOFF_MS,
       heartbeatEveryMs: e.KF_HEARTBEAT_EVERY_MS,
+      outboxEveryMs: e.KF_OUTBOX_EVERY_MS,
     }),
     worker: Object.freeze({
       concurrency: e.KF_WORKER_CONCURRENCY,

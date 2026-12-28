@@ -5,16 +5,16 @@
  * vocabulary of the transactional outbox (Domain Part 3 row 55), the BullMQ
  * consumers, and the Phase-2 webhook payloads (API Contract §6).
  *
- * PAYLOADS ARE NOT DEFINED HERE, and their absence is not an oversight. §1.5
- * publishes the names; no approved document specifies the `data` shape of a
- * single event. Inventing shapes now would freeze a guess into the one
- * contract that outside consumers eventually depend on — §6 makes webhook
- * payloads a published interface with a 6-month deprecation window (§10).
- * Each event's payload is settled by the sprint task that first emits it.
+ * PAYLOADS. §1.5 publishes the names, and no approved document gives the `data` of an
+ * event. Each one is settled by the task that first emits it, in `payloads.ts`: §6
+ * makes them a published interface with a 6-month deprecation window (§10), so an
+ * event that nothing emits yet has none rather than a guess.
  *
  * What IS fixed here is the envelope, which §6 does specify, and the name set,
  * so a producer cannot invent an event type that no consumer knows.
  */
+
+export type { DomainEventPayloads, EmittedEventName } from './payloads.js';
 
 /** Domain Model §1.5, by bounded context. */
 export const DOMAIN_EVENTS = Object.freeze({

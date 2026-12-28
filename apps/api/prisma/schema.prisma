@@ -965,6 +965,30 @@ model ChildDocument {
 }
 
 // ---------------------------------------------------------------------------
+// Outbox. Domain Part 3 row 55, brought forward from M-007 (DISC-031).
+// ---------------------------------------------------------------------------
+
+/// Domain Part 3 row 55. A domain event, written with the change it reports and sent
+/// to the queue afterwards by the worker.
+/// @kf-tenancy tenant-scoped
+model OutboxEvent {
+  /// Also the id of the queue job, which is what makes a second send a no-op.
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  type        String    @db.VarChar(64)
+  version     Int       @db.SmallInt
+  /// Ids and states only. Names and notes stay in their own tables.
+  data        Json      @db.JsonB
+  occurredAt  DateTime  @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  /// NULL until the queue has it.
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("outbox_events")
+}
+
+// ---------------------------------------------------------------------------
 // Audit. Domain Part 3 row 52, brought forward from M-007 (DISC-027).
 // ---------------------------------------------------------------------------
 

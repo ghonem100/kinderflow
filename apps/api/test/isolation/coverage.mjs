@@ -233,6 +233,15 @@ export const TABLE_FIXTURES = Object.freeze([
     }),
   },
   {
+    table: 'outbox_events',
+    row: (tenantId) => ({
+      tenant_id: tenantId,
+      type: 'TenantProvisioned',
+      version: 1,
+      data: '{}',
+    }),
+  },
+  {
     table: 'audit_log',
     platformRow: true,
     row: (tenantId) => ({
