@@ -24,7 +24,7 @@ export type Role = (typeof ROLES)[number];
 export const SURFACES = ['console', 'teacher', 'parent', 'gate', 'platform'] as const;
 export type Surface = (typeof SURFACES)[number];
 
-/** Section ids. `''` is a surface's own home. Labels live in `lib/labels.ts`. */
+/** Section ids. `''` is a surface's own home. Labels live in `@kf/i18n`. */
 export type SectionId =
   | 'dashboard'
   | 'branches'
