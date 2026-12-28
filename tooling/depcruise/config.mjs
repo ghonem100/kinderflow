@@ -63,7 +63,15 @@ export default {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: ['(^|/)node_modules/', '(^|/)dist/', '(^|/)__fixtures__/', '\\.d\\.ts$'] },
+    exclude: {
+      path: [
+        '(^|/)node_modules/',
+        '(^|/)dist/',
+        '(^|/)\\.next/',
+        '(^|/)__fixtures__/',
+        '\\.d\\.ts$',
+      ],
+    },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       extensions: ['.ts', '.tsx', '.mts', '.js', '.mjs', '.cjs', '.json'],

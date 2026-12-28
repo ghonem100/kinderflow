@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+@import '@kf/tokens/tokens.css';
+@import '@kf/tokens/preset.css';
+
+@layer base {
+  html {
+    background-color: var(--kf-bg-app);
+    color: var(--kf-text-primary);
+    font-family: var(--kf-font-sans);
+    font-size: 100%;
+  }
+
+  body {
+    font-size: var(--kf-font-size-body);
+    line-height: var(--kf-line-height-body);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Design §13: transitions keep opacity only; anything that loops stops. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition-property: opacity !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
