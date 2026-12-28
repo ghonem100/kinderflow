@@ -55,6 +55,7 @@ interface Mapped {
   status: number;
   detail?: string | undefined;
   errors?: AppError['errors'];
+  conflict?: AppError['conflict'];
   unexpected: boolean;
 }
 
@@ -65,6 +66,7 @@ export function mapException(exception: unknown): Mapped {
       status: exception.status,
       detail: exception.detail,
       errors: exception.errors,
+      conflict: exception.conflict,
       unexpected: exception.status >= 500 && exception.code === 'INTERNAL_ERROR',
     };
   }
@@ -109,6 +111,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
             traceId,
             detail: mapped.detail,
             errors: mapped.errors,
+            conflict: mapped.conflict,
           }),
         ),
       );

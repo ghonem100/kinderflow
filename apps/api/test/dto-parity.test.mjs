@@ -25,6 +25,7 @@ import {
   medicalRecordUpdateRequestSchema,
   childDocumentCreateRequestSchema,
   mediaUploadRequestSchema,
+  attendanceEventCreateRequestSchema,
   pickupCreateRequestSchema,
   pickupUpdateRequestSchema,
   organizationUpdateRequestSchema,
@@ -37,6 +38,7 @@ import {
   userUpdateRequestSchema,
 } from '@kf/contracts';
 
+import { AttendanceEventCreateDto } from '../dist/modules/attendance/presentation/attendance.dto.js';
 import {
   ChildCreateDto,
   ChildUpdateDto,
@@ -490,6 +492,35 @@ const CASES = [
     optional: [],
   },
 ];
+
+const ATTENDANCE_EVENT = {
+  client_event_id: BRANCH_ID,
+  child_id: BRANCH_ID,
+  direction: 'CHECK_IN',
+  device_recorded_at: '2026-09-01T06:00:00Z',
+};
+const INSTANT = {
+  valid: ['2026-09-01T06:00:00Z', '2026-09-01T06:00:00.123+02:00'],
+  invalid: ['2026-09-01', '2026-09-01T06:00:00', '2026-02-30T06:00:00Z', '', 1, null],
+};
+const EVENT_FIELDS = {
+  client_event_id: ID,
+  child_id: ID,
+  direction: { valid: ['CHECK_OUT'], invalid: ['OUT', '', null] },
+  device_recorded_at: INSTANT,
+  pickup_person_id: ID_OR_NULL,
+  presented_person: nullable(text(0, 200)),
+  blocked_at_gate: FLAG,
+  acknowledged_alert_ids: { valid: [[], [BRANCH_ID]], invalid: [['x'], 'x', null] },
+  note: nullable(text(0, 500)),
+};
+CASES.push({
+  dto: AttendanceEventCreateDto,
+  schema: attendanceEventCreateRequestSchema,
+  body: ATTENDANCE_EVENT,
+  fields: { ...EVENT_FIELDS, device_id: ID_OR_NULL },
+  optional: [],
+});
 
 const pipe = createValidationPipe();
 const accepts = (metatype, body) =>

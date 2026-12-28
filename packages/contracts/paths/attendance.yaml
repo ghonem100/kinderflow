@@ -12,7 +12,7 @@ attendanceEvents:
       ATTENDANCE_SEQUENCE_CONFLICT carries the event in the way in `conflict`.
     x-permission-code: attendance:create
     x-rate-limit-tier: RL-B
-    x-audit-events: [SEC-SAFE-001]
+    x-audit-events: [ATTENDANCE-RECORDED, SEC-SAFE-001]
     x-idempotency: required
     parameters:
       - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
@@ -59,7 +59,7 @@ attendanceEventsSync:
       for a manager. A batch may be sent again any number of times.
     x-permission-code: attendance:create
     x-rate-limit-tier: RL-B
-    x-audit-events: [SEC-SAFE-001, ATTENDANCE-EVENT-WAITS]
+    x-audit-events: [ATTENDANCE-RECORDED, ATTENDANCE-EVENT-WAITS, SEC-SAFE-001]
     x-idempotency: required
     parameters:
       - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'

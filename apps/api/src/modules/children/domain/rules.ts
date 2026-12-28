@@ -1,5 +1,7 @@
 /** Rules about children that need no database (Domain §2.3; BR-02 to BR-04, BR-20). */
 
+import { DAY_MS, dayOf, isoDay, todayIn } from '../../../shared-kernel/time/calendar.ts';
+
 export interface Violation {
   readonly pointer: string;
   readonly code: string;
@@ -14,15 +16,7 @@ export const IN_CARE = ['ADMITTED', ...SEATED] as const;
 export const isInCare = (status: string): boolean =>
   (IN_CARE as readonly string[]).includes(status);
 
-const DAY_MS = 86_400_000;
-
-/** A date column: midnight UTC of a calendar day. */
-export const dayOf = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`);
-export const isoDay = (day: Date): string => day.toISOString().slice(0, 10);
-
-/** The calendar day at the nursery, whatever the server's clock says. */
-export const todayIn = (timezone: string, now = new Date()): Date =>
-  dayOf(new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(now));
+export { dayOf, isoDay, todayIn };
 
 export const daysBefore = (day: Date, days: number): Date =>
   new Date(day.getTime() - days * DAY_MS);

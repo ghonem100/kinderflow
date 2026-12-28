@@ -80,7 +80,7 @@ export const OPERATIONS: readonly OperationContract[] = [
     path: '/attendance-events',
     permissionCode: 'attendance:create',
     rateLimitTier: 'RL-B',
-    auditEvents: ['SEC-SAFE-001'],
+    auditEvents: ['ATTENDANCE-RECORDED', 'SEC-SAFE-001'],
     idempotency: 'required',
   },
   {
@@ -98,7 +98,7 @@ export const OPERATIONS: readonly OperationContract[] = [
     path: '/attendance-events/sync',
     permissionCode: 'attendance:create',
     rateLimitTier: 'RL-B',
-    auditEvents: ['SEC-SAFE-001', 'ATTENDANCE-EVENT-WAITS'],
+    auditEvents: ['ATTENDANCE-RECORDED', 'ATTENDANCE-EVENT-WAITS', 'SEC-SAFE-001'],
     idempotency: 'required',
   },
   {

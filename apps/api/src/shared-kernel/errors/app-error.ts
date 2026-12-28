@@ -11,7 +11,7 @@
  * for one of those codes MUST name its status; for every other code the status
  * comes from the catalog and cannot be overridden into disagreement with it.
  */
-import { ERRORS, type ErrorCode } from '@kf/contracts';
+import { ERRORS, type components, type ErrorCode } from '@kf/contracts';
 
 export interface ProblemItem {
   /** JSON Pointer to the offending field, e.g. `/guardian/phone`. */
@@ -20,12 +20,16 @@ export interface ProblemItem {
   readonly message: string;
 }
 
+/** With ATTENDANCE_SEQUENCE_CONFLICT: the entry in the way. */
+export type ProblemConflict = components['schemas']['AttendanceConflict'];
+
 export interface AppErrorOptions {
   /** Required for dual-status codes, and must be one of the two. Ignored otherwise. */
   readonly status?: number;
   /** Client-safe detail. Never internals, never PII, never a stack. */
   readonly detail?: string;
   readonly errors?: readonly ProblemItem[];
+  readonly conflict?: ProblemConflict | undefined;
   readonly cause?: unknown;
 }
 
@@ -34,6 +38,7 @@ export class AppError extends Error {
   readonly status: number;
   readonly detail: string | undefined;
   readonly errors: readonly ProblemItem[] | undefined;
+  readonly conflict: ProblemConflict | undefined;
 
   constructor(code: ErrorCode, options: AppErrorOptions = {}) {
     super(code, options.cause === undefined ? undefined : { cause: options.cause });
@@ -42,6 +47,7 @@ export class AppError extends Error {
     this.status = resolveStatus(code, options.status);
     this.detail = options.detail;
     this.errors = options.errors;
+    this.conflict = options.conflict;
   }
 }
 
