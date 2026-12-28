@@ -295,6 +295,28 @@ export const TABLE_FIXTURES = Object.freeze([
     }),
   },
   {
+    table: 'notifications',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      user_id: refs.users.id,
+      event_id: crypto.randomUUID(),
+      type: 'ChildCheckedIn',
+      category: 'ATTENDANCE',
+      channel: 'IN_APP',
+      data: '{}',
+    }),
+  },
+  {
+    table: 'notification_preferences',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      user_id: refs.users.id,
+      category: 'ATTENDANCE',
+      channel: 'EMAIL',
+      enabled: false,
+    }),
+  },
+  {
     table: 'outbox_events',
     row: (tenantId) => ({
       tenant_id: tenantId,

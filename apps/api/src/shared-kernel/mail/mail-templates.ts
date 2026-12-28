@@ -29,6 +29,20 @@ export interface MailParams {
     /** The nursery has not approved it yet. */
     readonly waiting: boolean;
   };
+  readonly 'pickup-refused': {
+    readonly name: string;
+    readonly nursery: Bilingual;
+    readonly child: Bilingual;
+    /** Null when they are not on the list of this child. */
+    readonly person: string | null;
+    /** An ISO time, shown on the clock of the branch. */
+    readonly at: string;
+    readonly timezone: string;
+    /** The child stayed. False: found later, and the child may have left. */
+    readonly blocked: boolean;
+    /** For the manager and not for a guardian. */
+    readonly isStaff: boolean;
+  };
 }
 export type MailTemplate = keyof MailParams;
 
@@ -157,7 +171,47 @@ const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
       ],
     }),
   },
+  'pickup-refused': {
+    ar: ({ name, nursery, child, person, blocked, isStaff, ...when }) => ({
+      subject: `تنبيه سلامة: محاولة استلام ${child.ar} دون تصريح`,
+      paragraphs: [
+        `مرحبًا ${name}،`,
+        `حاول ${person ?? 'شخص غير مدرج في قائمة المفوضين'} استلام ${child.ar} يوم ${timeOf('ar-EG-u-nu-latn', when)} دون تصريح ساري.`,
+        blocked
+          ? `رفضت البوابة الطلب وبقي ${child.ar} في الحضانة.`
+          : `سُجّلت المحاولة والجهاز غير متصل بالإنترنت، ولا يمكننا تأكيد أن ${child.ar} بقي في الحضانة.`,
+        isStaff
+          ? blocked
+            ? 'راجع المحاولة وتواصل مع ولي الأمر.'
+            : 'تأكد من مكان الطفل فورًا، ثم اتخذ قرارًا في قائمة المراجعة.'
+          : `اتصل بإدارة ${nursery.ar} فورًا إذا لم تكن على علم بهذا.`,
+      ],
+    }),
+    en: ({ name, nursery, child, person, blocked, isStaff, ...when }) => ({
+      subject: `Safety alert: someone tried to collect ${child.en} without permission`,
+      paragraphs: [
+        `Hello ${name},`,
+        `${person ?? 'Someone who is not on the pickup list'} tried to collect ${child.en} on ${timeOf('en-GB', when)} without a valid permission.`,
+        blocked
+          ? `The gate refused, and ${child.en} stayed at the nursery.`
+          : `The device was offline at the time, and we cannot confirm that ${child.en} stayed at the nursery.`,
+        isStaff
+          ? blocked
+            ? 'Look into it and contact the guardian.'
+            : 'Find out right away where the child is. Then decide on the event in the review queue.'
+          : `If you did not know about this, call ${nursery.en} right away.`,
+      ],
+    }),
+  },
 };
+
+function timeOf(locale: string, { at, timezone }: { at: string; timezone: string }): string {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: timezone,
+    dateStyle: 'long',
+    timeStyle: 'short',
+  }).format(new Date(at));
+}
 
 const escape = (text: string): string =>
   text.replace(

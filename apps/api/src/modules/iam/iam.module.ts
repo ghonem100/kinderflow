@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { TenancyModule } from '../tenancy/index.ts';
+import { BranchLeads } from './application/branch-leads.ts';
 import { ClassroomTeachers } from './application/classroom-teachers.ts';
 import { FirstAccounts } from './application/first-accounts.ts';
 import { GrantScopeResolver } from './application/grant-scope.resolver.ts';
@@ -66,3 +67,7 @@ import { UsersController } from './presentation/users.controller.ts';
   ],
 })
 export class IamModule {}
+
+/** For the notices of other modules, in the worker. Needs nothing but the database. */
+@Module({ providers: [BranchLeads], exports: [BranchLeads] })
+export class BranchLeadsModule {}
