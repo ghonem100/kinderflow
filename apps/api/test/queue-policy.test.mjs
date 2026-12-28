@@ -37,7 +37,12 @@ const TENANT = '0f0f0f0f-0000-4000-8000-00000000a002';
 
 test('config: queue/worker tunables default per SAD §10.2 and are validated', () => {
   const c = loadConfig({ ...OFFLINE_ENV });
-  assert.deepEqual(c.queue, { prefix: 'kf:q', backoffMs: 1_000, heartbeatEveryMs: 60_000 });
+  assert.deepEqual(c.queue, {
+    prefix: 'kf:q',
+    backoffMs: 1_000,
+    heartbeatEveryMs: 60_000,
+    outboxEveryMs: 2_000,
+  });
   assert.deepEqual(c.worker, {
     concurrency: 5,
     lockDurationMs: 30_000,

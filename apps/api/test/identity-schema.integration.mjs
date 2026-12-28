@@ -175,6 +175,8 @@ test('kf_resolver reads the named columns and nothing else, and nobody can becom
       'organizations.deleted_at:SELECT',
       'organizations.id:SELECT',
       'organizations.slug:SELECT',
+      'outbox_events.processed_at:SELECT',
+      'outbox_events.tenant_id:SELECT',
       'refresh_token_families.id:SELECT',
       'refresh_token_families.tenant_id:SELECT',
       'user_roles.id:SELECT',
