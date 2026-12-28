@@ -15,6 +15,7 @@ const family = (id: string, ar: string, en: string): components['schemas']['Chil
     branch_name: { ar: 'مدينة نصر', en: 'Nasr City' },
     classroom_name: { ar: 'العصافير', en: 'Sparrows' },
     photo_media_id: null,
+    photo_thumb_url: null,
     alerts: [],
   };
 };

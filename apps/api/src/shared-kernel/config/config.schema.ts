@@ -122,6 +122,10 @@ export const configSchema = z.object({
   /** Days a parent still sees a child after withdrawal. RBAC §2.3 says none. */
   KF_PARENT_WITHDRAWN_DAYS: z.coerce.number().int().min(0).max(3_650).default(0),
 
+  // --- Files (KF-S2-MEDIA-005) -----------------------------------------------
+  /** Days until the storage of a deleted file is freed. Until then it can be restored. */
+  KF_MEDIA_PURGE_AFTER_DAYS: z.coerce.number().int().min(0).max(3_650).default(30),
+
   // --- Email (KF-S1-AUTH-009) ------------------------------------------------
   /** Where the web app is served. Emailed links start with it. */
   KF_WEB_ORIGIN: z
@@ -220,6 +224,7 @@ export interface AppConfig {
   /** Undefined only in development and test, where a fixed key is used. */
   readonly fieldKeys: readonly { readonly id: string; readonly key: string }[] | undefined;
   readonly children: { readonly parentWithdrawnDays: number };
+  readonly media: { readonly purgeAfterDays: number };
   readonly queue: {
     readonly prefix: string;
     readonly backoffMs: number;
@@ -303,6 +308,7 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     }),
     fieldKeys: e.KF_FIELD_KEYS,
     children: Object.freeze({ parentWithdrawnDays: e.KF_PARENT_WITHDRAWN_DAYS }),
+    media: Object.freeze({ purgeAfterDays: e.KF_MEDIA_PURGE_AFTER_DAYS }),
     queue: Object.freeze({
       prefix: e.KF_QUEUE_PREFIX,
       backoffMs: e.KF_QUEUE_BACKOFF_MS,

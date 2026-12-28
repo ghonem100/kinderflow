@@ -63,6 +63,7 @@ ChildFull:
     - classroom_id
     - enrolled_on
     - photo_media_id
+    - photo_thumb_url
     - alerts
     - placement_override_reason
     - withdrawn_on
@@ -98,6 +99,11 @@ ChildFull:
         - $ref: './common.yaml#/Uuid'
         - type: 'null'
       description: For `GET /media/{id}`. Null without a photo.
+    photo_thumb_url:
+      type: [string, 'null']
+      description: >-
+        A small picture, for five minutes. Null without a photo, before it is READY, and
+        without the consent to show it.
     alerts:
       type: array
       items:
@@ -127,7 +133,19 @@ ChildFull:
 ChildClassroom:
   type: object
   description: Teacher (FL-01).
-  required: [id, view, name, date_of_birth, status, branch_id, classroom_id, photo_media_id, alerts]
+  required:
+    [
+      id,
+      view,
+      name,
+      date_of_birth,
+      status,
+      branch_id,
+      classroom_id,
+      photo_media_id,
+      photo_thumb_url,
+      alerts,
+    ]
   properties:
     id:
       $ref: './common.yaml#/Uuid'
@@ -152,6 +170,11 @@ ChildClassroom:
         - $ref: './common.yaml#/Uuid'
         - type: 'null'
       description: For `GET /media/{id}`. Null without a photo.
+    photo_thumb_url:
+      type: [string, 'null']
+      description: >-
+        A small picture, for five minutes. Null without a photo, before it is READY, and
+        without the consent to show it.
     alerts:
       type: array
       items:
@@ -201,6 +224,7 @@ ChildFamily:
     - classroom_name
     - enrolled_on
     - photo_media_id
+    - photo_thumb_url
     - alerts
   properties:
     id:
@@ -235,6 +259,11 @@ ChildFamily:
         - $ref: './common.yaml#/Uuid'
         - type: 'null'
       description: For `GET /media/{id}`. Null without a photo.
+    photo_thumb_url:
+      type: [string, 'null']
+      description: >-
+        A small picture, for five minutes. Null without a photo, before it is READY, and
+        without the consent to show it.
     alerts:
       type: array
       items:
@@ -509,6 +538,7 @@ AuthorizedPickup:
     - national_id
     - identity_descriptor
     - photo_media_id
+    - photo_thumb_url
     - status
     - approved_at
     - version
@@ -537,6 +567,10 @@ AuthorizedPickup:
       oneOf:
         - $ref: './common.yaml#/Uuid'
         - type: 'null'
+    photo_thumb_url:
+      type: [string, 'null']
+      description: >-
+        A small picture, for five minutes. Null without a photo and before it is READY.
     status:
       type: string
       enum: [pending_approval, active, inactive]

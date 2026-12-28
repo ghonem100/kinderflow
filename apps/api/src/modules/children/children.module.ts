@@ -1,11 +1,14 @@
 import { Module } from '@nestjs/common';
 
 import { IamModule } from '../iam/index.ts';
+import { MediaModule } from '../media/index.ts';
 import { TenancyModule } from '../tenancy/index.ts';
 import { ChildAccess } from './application/child-access.ts';
+import { ChildMedia } from './application/child-media.ts';
 import { ChildService } from './application/child.service.ts';
 import { ClassroomChildren } from './application/classroom-children.ts';
 import { ConsentService } from './application/consent.service.ts';
+import { DocumentService } from './application/document.service.ts';
 import { GuardianService } from './application/guardian.service.ts';
 import { MedicalService } from './application/medical.service.ts';
 import { PickupAuthorization } from './application/pickup-authorization.ts';
@@ -18,10 +21,11 @@ import {
   ChildGuardiansController,
   GuardiansController,
 } from './presentation/guardians.controller.ts';
+import { DocumentsController } from './presentation/documents.controller.ts';
 import { ChildPickupsController, PickupsController } from './presentation/pickups.controller.ts';
 
 @Module({
-  imports: [IamModule, TenancyModule],
+  imports: [IamModule, MediaModule, TenancyModule],
   controllers: [
     ChildrenController,
     ChildGuardiansController,
@@ -29,12 +33,15 @@ import { ChildPickupsController, PickupsController } from './presentation/pickup
     CareController,
     ChildPickupsController,
     PickupsController,
+    DocumentsController,
   ],
   providers: [
     ChildAccess,
+    ChildMedia,
     ChildService,
     ClassroomChildren,
     ConsentService,
+    DocumentService,
     GuardianService,
     MedicalService,
     PickupAuthorization,

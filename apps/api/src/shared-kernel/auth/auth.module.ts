@@ -9,6 +9,7 @@ import {
 import { APP_GUARD } from '@nestjs/core';
 
 import { RateLimiter } from '../http/rate-limiter.ts';
+import { CallerAccess } from './caller-access.ts';
 import { DenialRecorder, GUARD_PIPELINE } from './guards.ts';
 import { CrossTenantTripwire } from './tripwire.ts';
 import {
@@ -53,6 +54,7 @@ export class AuthModule {
       imports: imports ?? [],
       providers: [
         RateLimiter,
+        CallerAccess,
         CrossTenantTripwire,
         DenialRecorder,
         principalResolver
@@ -63,7 +65,7 @@ export class AuthModule {
           : { provide: ScopeResolver, useClass: NoScopeResolver },
         ...guards,
       ],
-      exports: [PrincipalResolver, ScopeResolver, CrossTenantTripwire],
+      exports: [CallerAccess, PrincipalResolver, ScopeResolver, CrossTenantTripwire],
     };
   }
 }

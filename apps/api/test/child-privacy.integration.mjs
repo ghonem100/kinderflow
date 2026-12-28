@@ -1,0 +1,235 @@
+/**
+ * KF-S2-QA-001, KF-S2-QA-002 — who may read what about a child. NEEDS POSTGRESQL AND
+ * REDIS.
+ *
+ *   · every read of Sprint 2 as every role, searched for values that the role must not
+ *     get (RBAC §4), whatever the field that carries them is called
+ *   · every request that names a record, from a parent of another child, a teacher of
+ *     another classroom and the staff of another branch
+ *
+ * Other tenants are covered by the isolation suite, endpoint by endpoint and role by role.
+ *
+ * Run: pnpm --filter @kf/api test:auth
+ */
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+
+import { OPERATIONS } from '@kf/contracts';
+
+import { ENDPOINT_PROBES } from './isolation/coverage.mjs';
+import { authHarness } from './support/auth-harness.mjs';
+import { keysOf, nurseryKit, ok } from './support/nursery.mjs';
+
+const kf = authHarness();
+const { nursery } = nurseryKit(kf);
+
+/** Planted once each, so that finding one says which field leaked. */
+const SECRET = {
+  guardianId: '28801011111111',
+  pickupId: '29902022222222',
+  alertNotes: 'NOTES-OF-THE-ALERT',
+  conditionSummary: 'SUMMARY-WITHOUT-ALERT',
+  conditionNotes: 'NOTES-WITHOUT-ALERT',
+  overrideReason: 'REASON-OF-THE-OWNER',
+  documentTitle: 'TITLE-OF-THE-DOCUMENT',
+};
+const MANAGERS = ['OWNER', 'BRANCH_MANAGER'];
+const FAMILY = ['PARENT'];
+
+/** Who may find each value, and in which operation. Anywhere else it is a leak. */
+const ALLOWED = {
+  // FL-06: nobody gets a guardian's in full, and a manager gets a pickup person's on request.
+  guardianId: {},
+  pickupId: { childPickupList: MANAGERS },
+  // FL-05: the full record is for managers and the family.
+  alertNotes: { childMedicalRecordList: [...MANAGERS, ...FAMILY] },
+  conditionSummary: { childMedicalRecordList: [...MANAGERS, ...FAMILY] },
+  conditionNotes: { childMedicalRecordList: [...MANAGERS, ...FAMILY] },
+  overrideReason: {
+    childGet: [...MANAGERS, 'RECEPTIONIST'],
+    childList: [...MANAGERS, 'RECEPTIONIST'],
+  },
+  documentTitle: { childDocumentList: [...MANAGERS, 'RECEPTIONIST', ...FAMILY] },
+};
+
+/** The reads of Sprint 2, with everything asked for that can be asked for. */
+const READS = {
+  childList: () => '/children',
+  childGet: ({ child }) => `/children/${child}`,
+  childGuardianList: ({ child }) => `/children/${child}/guardians`,
+  guardianList: () => '/guardians',
+  guardianGet: ({ guardian }) => `/guardians/${guardian}`,
+  childPickupList: ({ child }) => `/children/${child}/authorized-pickups?include=national_id`,
+  pickupList: () => '/authorized-pickups',
+  childMedicalRecordList: ({ child }) => `/children/${child}/medical-records`,
+  childConsentsGet: ({ child }) => `/children/${child}/consents`,
+  childDocumentList: ({ child }) => `/children/${child}/documents`,
+  mediaGet: ({ document }) => `/media/${document}`,
+  classroomRosterGet: ({ room }) => `/classrooms/${room}/roster`,
+};
+
+let place;
+let people;
+let records;
+
+before(async () => {
+  await kf.start();
+  place = await nursery({ seats: 1 });
+  const { id, branch, room, as, admit, form, manager, guardiansOf, parentOf } = place;
+  await admit();
+  const owner = await as('OWNER');
+  // The classroom is full, so only the owner can place this child, and says why.
+  const child = ok(
+    await owner.post(
+      '/children',
+      form({
+        guardians: [
+          {
+            profile: {
+              full_name: 'Huda Samir',
+              phone: '+201112223344',
+              national_id: SECRET.guardianId,
+            },
+            relationship: 'MOTHER',
+            is_primary: true,
+          },
+        ],
+        medical_records: [
+          { category: 'ALLERGY', summary: 'Peanuts', notes: SECRET.alertNotes, is_alert: true },
+          {
+            category: 'CONDITION',
+            summary: SECRET.conditionSummary,
+            notes: SECRET.conditionNotes,
+            is_alert: false,
+          },
+        ],
+        placement_override: { reason: SECRET.overrideReason },
+      }),
+    ),
+    201,
+  );
+  ok(
+    await manager.post(`/children/${child.id}/authorized-pickups`, {
+      full_name: 'Samir',
+      relationship: 'Uncle',
+      phone: '+201009876543',
+      national_id: SECRET.pickupId,
+    }),
+    201,
+  );
+  const document = randomUUID();
+  await kf.sql(
+    `INSERT INTO media_assets (id, tenant_id, owner_type, owner_id, status, storage_key, filename,
+                               mime, size_bytes, sha256, request_key, attached_at)
+     VALUES ($1, $2, 'child_document', $3, 'READY', $4, 'x.pdf', 'application/pdf', 1, 'x', $5, now())`,
+    [document, id, child.id, `tenants/${id}/media/${document}`, document],
+  );
+  await kf.sql(
+    `INSERT INTO child_documents (tenant_id, child_id, doc_type, title, media_asset_id)
+     VALUES ($1, $2, 'OTHER', $3, $4)`,
+    [id, child.id, SECRET.documentTitle, document],
+  );
+  const [{ guardian }] = await guardiansOf(child.id);
+  records = { child: child.id, guardian: guardian.id, document, room };
+  people = {
+    OWNER: owner,
+    BRANCH_MANAGER: manager,
+    RECEPTIONIST: await as('RECEPTIONIST', { branchId: branch }),
+    TEACHER: await as('TEACHER', { classroomId: room }),
+    ACCOUNTANT: await as('ACCOUNTANT'),
+    PARENT: await parentOf(child.id),
+  };
+});
+after(() => kf.stop());
+
+test('the list of reads is complete', () => {
+  const missing = OPERATIONS.filter(
+    ({ operationId, method }) =>
+      method.toUpperCase() === 'GET' &&
+      /^(child|guardian|pickup|media)/.test(operationId) &&
+      !(operationId in READS),
+  ).map(({ operationId }) => operationId);
+  assert.deepEqual(missing, []);
+});
+
+test('FL-01, FL-02, FL-05, FL-06 — no read gives a role a value it must not have', async () => {
+  const found = [];
+  for (const [role, person] of Object.entries(people)) {
+    await kf.clearRateLimits();
+    for (const [operation, path] of Object.entries(READS)) {
+      let res = await person.get(path(records));
+      // Without the right to the full ids, the plain list is what the role reads.
+      if (operation === 'childPickupList' && res.status === 403)
+        res = await person.get(path(records).split('?')[0]);
+      assert.ok([200, 403].includes(res.status), `${role} ${operation}: ${res.status}`);
+      const text = JSON.stringify(res.body);
+      for (const [name, value] of Object.entries(SECRET)) {
+        const mayRead = ALLOWED[name][operation]?.includes(role) ?? false;
+        assert.equal(text.includes(value), mayRead, `${name} for ${role} in ${operation}`);
+        if (mayRead) found.push(name);
+      }
+      if (role === 'TEACHER')
+        for (const key of keysOf(res.body))
+          assert.doesNotMatch(key, /fee|invoice|balance|amount|price|payment|discount/i);
+    }
+  }
+  // Every planted value was really there to be found, apart from the one nobody gets.
+  assert.deepEqual(
+    [...new Set(found)].sort(),
+    Object.keys(SECRET)
+      .filter((name) => name !== 'guardianId')
+      .sort(),
+  );
+});
+
+test('another family, another classroom and another branch get nothing, and it is noted', async () => {
+  const { id, as, manager, form } = place;
+  const elsewhere = await kf.branch(id);
+  const otherRoom = await kf.classroom(id, elsewhere);
+  const other = ok(
+    await people.OWNER.post('/children', form({ branch_id: elsewhere, classroom_id: otherRoom })),
+    201,
+  );
+  assert.equal((await manager.get(`/children/${other.id}`)).status, 404);
+  const strangers = {
+    // A parent of a child here, only not of this one.
+    PARENT: await parentWith(other.id),
+    TEACHER: await as('TEACHER', { classroomId: otherRoom }),
+    RECEPTIONIST: await as('RECEPTIONIST', { branchId: elsewhere }),
+    BRANCH_MANAGER: await as('BRANCH_MANAGER', { branchId: elsewhere }),
+  };
+  const ids = {
+    children: records.child,
+    guardians: records.guardian,
+    media_assets: records.document,
+  };
+  const probes = Object.entries(ENDPOINT_PROBES).filter(([, { table }]) => table in ids);
+  assert.ok(probes.length >= 25, 'the probes of Sprint 2');
+  const refusals = async () => (await kf.auditRows(id, 'SEC-PERM-002')).length;
+  for (const [role, stranger] of Object.entries(strangers)) {
+    await kf.clearRateLimits();
+    for (const [operation, { table, method, path, body }] of probes) {
+      const before = await refusals();
+      const call = stranger[method.toLowerCase()];
+      const res = await call(path.replace('{id}', ids[table]), body, 1);
+      const { permissionCode } = OPERATIONS.find(({ operationId }) => operationId === operation);
+      const answer = `${role} ${operation}: ${res.status} ${res.body?.code}`;
+      if (res.status === 403) assert.equal(res.body.code, 'PERMISSION_DENIED', answer);
+      else assert.equal(res.status, 404, `${answer} (${permissionCode})`);
+      assert.equal(await refusals(), before + 1, `${answer} left one entry in the audit log`);
+    }
+  }
+  assert.equal(ok(await people.OWNER.get(`/children/${records.child}`)).status, 'ENROLLED');
+});
+
+/** `parentOf` reads the guardians as the branch manager, who does not reach that branch. */
+async function parentWith(childId) {
+  const [{ guardian_id: guardianId }] = await kf.sql(
+    'SELECT guardian_id FROM child_guardians WHERE child_id = $1',
+    [childId],
+  );
+  const user = await kf.user({ tenantId: place.id, role: 'PARENT' });
+  await kf.sql('UPDATE guardians SET user_id = $2 WHERE id = $1', [guardianId, user.id]);
+  return place.client(user);
+}

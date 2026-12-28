@@ -23,6 +23,8 @@ import {
   loginRequestSchema,
   medicalRecordCreateRequestSchema,
   medicalRecordUpdateRequestSchema,
+  childDocumentCreateRequestSchema,
+  mediaUploadRequestSchema,
   pickupCreateRequestSchema,
   pickupUpdateRequestSchema,
   organizationUpdateRequestSchema,
@@ -45,9 +47,11 @@ import {
   GuardianUpdateDto,
   MedicalRecordCreateDto,
   MedicalRecordUpdateDto,
+  ChildDocumentCreateDto,
   PickupCreateDto,
   PickupUpdateDto,
 } from '../dist/modules/children/presentation/children.dto.js';
+import { MediaUploadRequestDto } from '../dist/modules/media/presentation/media.dto.js';
 import {
   InvitationAcceptDto,
   LoginDto,
@@ -426,6 +430,41 @@ const CASES = [
     schema: medicalRecordUpdateRequestSchema,
     body: {},
     fields: MEDICAL,
+    optional: [],
+  },
+  {
+    dto: ChildDocumentCreateDto,
+    schema: childDocumentCreateRequestSchema,
+    body: { type: 'OTHER', title: 'x', media_id: ID.valid[0] },
+    fields: {
+      type: { valid: ['CONTRACT'], invalid: ['x', null] },
+      title: text(1, 200),
+      expires_on: nullable(DAY),
+      media_id: ID,
+    },
+    optional: [],
+  },
+  {
+    dto: MediaUploadRequestDto,
+    schema: mediaUploadRequestSchema,
+    body: {
+      filename: 'a.jpg',
+      mime: 'image/jpeg',
+      size: 1,
+      owner_type: 'child_photo',
+      owner_id: ID.valid[0],
+    },
+    fields: {
+      filename: text(1, 255),
+      mime: text(1, 100),
+      size: { valid: [1, 30_000_000], invalid: [0, 1.5, '1', null] },
+      owner_type: { valid: ['classroom_photo'], invalid: ['activity', null] },
+      owner_id: ID,
+      child_ids: {
+        valid: [[ID.valid[0]]],
+        invalid: [[], ['x'], Array(61).fill(ID.valid[0]), null],
+      },
+    },
     optional: [],
   },
   {

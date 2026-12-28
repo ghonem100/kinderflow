@@ -20,6 +20,7 @@ Children, their guardians, medical records, consents and the people who may coll
   more, the use case asks for a staff role (`requireStaff`).
 - A pickup entry from a parent, new or changed, authorizes nobody until a manager approves
   it (BR-01). The list is never cached.
+- Who may see a photo of a child is decided in `domain/photo-consent.ts` (BR-19).
 - The wording of the consents has had no legal review. It is versioned in
   `domain/consent-notice.ts`.
 - Nothing deletes a child. Withdrawal sets `retention_until`; the purge is Sprint 7 work.
