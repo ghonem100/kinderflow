@@ -115,6 +115,11 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kf_audit_writer') THEN
     CREATE ROLE kf_audit_writer LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
   END IF;
+  -- Owns the pre-tenant lookup functions and nothing else (ADR-012). NOLOGIN: it
+  -- is only ever reached through one of those functions.
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kf_resolver') THEN
+    CREATE ROLE kf_resolver NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+  END IF;
 END
 $$;
 
@@ -125,6 +130,7 @@ ALTER ROLE kf_api           NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 ALTER ROLE kf_worker        NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 ALTER ROLE kf_migrator      NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 ALTER ROLE kf_audit_writer  NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+ALTER ROLE kf_resolver      NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOLOGIN;
 
 -- ---------------------------------------------------------------------------
 -- Schema privileges.
@@ -140,7 +146,7 @@ REVOKE ALL ON SCHEMA public FROM PUBLIC;
 ALTER SCHEMA public OWNER TO kf_migrator;
 GRANT ALL ON SCHEMA public TO kf_migrator;
 
-GRANT USAGE ON SCHEMA public TO kf_api, kf_worker, kf_audit_writer;
+GRANT USAGE ON SCHEMA public TO kf_api, kf_worker, kf_audit_writer, kf_resolver;
 
 -- Database-level grants.
 --
@@ -192,6 +198,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE kf_migrator IN SCHEMA public
 -- passing. It gains nothing real, since it owns the audit table already. No
 -- runtime role is ever made a member.
 GRANT kf_audit_writer TO kf_migrator WITH INHERIT FALSE, SET TRUE;
+-- The same for the functions kf_resolver owns.
+GRANT kf_resolver TO kf_migrator WITH INHERIT FALSE, SET TRUE;
 
 -- Enum types are created by M-001 as kf_migrator; the runtime roles need USAGE
 -- on them to read a column that uses one.

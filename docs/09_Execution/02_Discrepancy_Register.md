@@ -355,16 +355,16 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
-## DISC-029 — Three status columns of M-002 have no approved member set
+## DISC-029 — Five enum columns of Sprint 1 have no approved member set
 
 | Field | Content |
 |---|---|
-| Document | Domain Model Part 3 rows 2, 3 and 5 require a status on `branches`, `classrooms` and `subscriptions`; Part 8's enum list names none of them |
-| Current implementation | `KF-S1-TENANT-001` adds `BranchStatus` (ACTIVE, ARCHIVED), `ClassroomStatus` (DRAFT, ACTIVE, ARCHIVED) and `SubscriptionStatus` (ACTIVE, ENDED) to `@kf/contracts` and the schema |
-| Approved design | Classroom's members are stated in Domain §2.1 (Draft→Active→Archived). Branch has one documented transition, `archive` (API Contract §2.3). Subscription has only "unique(tenant_id) where active" |
+| Document | Domain Model Part 3 rows 2, 3 and 5 require a status on `branches`, `classrooms` and `subscriptions`, rows 8 and 10 a user status and an MFA type; Part 8's enum list names none of them |
+| Current implementation | `KF-S1-TENANT-001` adds `BranchStatus` (ACTIVE, ARCHIVED), `ClassroomStatus` (DRAFT, ACTIVE, ARCHIVED) and `SubscriptionStatus` (ACTIVE, ENDED) to `@kf/contracts` and the schema; `KF-S1-AUTH-001` adds `UserStatus` (INVITED, ACTIVE, LOCKED, DEACTIVATED) and `MfaType` (TOTP) |
+| Approved design | Classroom's and user's members are stated in Domain §2.1 and §2.2. RBAC §1.1 designs TOTP only. Branch has one documented transition, `archive` (API Contract §2.3). Subscription has only "unique(tenant_id) where active" |
 | Impact | Low. Adding a member later is an additive migration |
 | Resolution applied | The smallest set each document supports. Past-due and suspended stay on the organization (`LifecycleStatus`, SAD §4.3), so a subscription row only says whether it is the current one |
-| Recommended resolution | Add the three to Domain Part 8 at its next revision |
+| Recommended resolution | Add the five to Domain Part 8 at its next revision |
 | ADR required | No |
 | Priority | **P3** |
 

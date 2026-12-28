@@ -13,8 +13,12 @@ export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set([
   'AuditLog',
   'Branch',
   'Classroom',
+  'MfaEnrollment',
+  'RefreshTokenFamily',
   'Subscription',
   'TenantSettings',
+  'User',
+  'UserRole',
 ]);
 
 /** Reference data. No tenant column; RLS class GLOBAL_READ or SELF_TENANT_ROOT. */
@@ -40,8 +44,12 @@ export const TENANT_SCOPED_TABLES: ReadonlySet<string> = new Set([
   'audit_log',
   'branches',
   'classrooms',
+  'mfa_enrollments',
+  'refresh_token_families',
   'subscriptions',
   'tenant_settings',
+  'user_roles',
+  'users',
 ]);
 
 /** Reference-data tables. Note: SELF_TENANT_ROOT belongs here — ADR-010 L-6. */

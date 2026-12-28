@@ -6,9 +6,8 @@
  * break-glass grant it must be refused like everyone else, RBAC §3).
  *
  * Tenant rows are written per table by the harness from `coverage.mjs`; the
- * identities are carried for the endpoint probes. They are not persisted until
- * M-002 creates `users` — at which point `users` gets a TABLE_FIXTURES entry and
- * these ids become its rows.
+ * identities are carried for the endpoint probes, which arrive with the Sprint 1
+ * endpoints.
  */
 import { ROLE_CODES } from '../../prisma/seed-data/role-permission-matrix.mjs';
 
