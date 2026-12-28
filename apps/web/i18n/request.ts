@@ -8,8 +8,9 @@ import { LOCALE_COOKIE } from '@/lib/locale-cookie';
  * so there is nothing for a search engine to index per language. Arabic is the
  * default whatever the browser asks for (Design §09).
  */
-export default getRequestConfig(async () => {
-  const saved = (await cookies()).get(LOCALE_COOKIE)?.value;
-  const locale = isLocale(saved) ? saved : DEFAULT_LOCALE;
+export default getRequestConfig(async ({ locale: requested }) => {
+  // `getTranslations({ locale })` asks for one language whatever the cookie says.
+  const wanted = requested ?? (await cookies()).get(LOCALE_COOKIE)?.value;
+  const locale = isLocale(wanted) ? wanted : DEFAULT_LOCALE;
   return { locale, messages: MESSAGES[locale], timeZone: DEFAULT_TIME_ZONE };
 });

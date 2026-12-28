@@ -27,6 +27,16 @@ Roles: `OWNER`, `BRANCH_MANAGER`, `ACCOUNTANT`, `RECEPTIONIST`, `TEACHER`, `PARE
 - An operation marked `x-idempotency: required` throws before sending if there is no key.
 - Teacher and parent results are kept on the device only when the query sets `meta: { offline: true }`. Never set it for medical or financial data.
 
+## Working offline
+
+Teacher, parent and gate pages open without a network. Teacher and gate also record events without one.
+
+- `app/sw.ts` is the service worker. It stores the build's static files and the surface's pages, and never an API response. It is not registered under `pnpm dev`, so use `pnpm build` and `next start` to see it.
+- `useWriteQueue().enqueue(endpoint, payload)` saves an event in IndexedDB and sends it when it can. An event leaves the queue only when the server answers for it.
+- A failed batch is retried with the same `Idempotency-Key` and the same body, first after about a second and at most every five minutes.
+- Syncing uses a mock until `KF-S3-SYNC-007`. `/stub-offline` adds test events to the teacher queue (development flag only).
+- Before sign-in is real, sign-out must clear the page cache, and queued events must record who made them. A shared tablet needs both.
+
 ## Rules
 
 - `lib/surfaces.ts` decides which role sees which page. The navigation and the 404 check both read it, so add a section there and nowhere else.

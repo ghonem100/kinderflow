@@ -857,7 +857,9 @@
 
 ---
 
-## KF-S0-FE-001 — Next.js bootstrap with route groups
+## KF-S0-FE-001 — Next.js bootstrap with route groups ✅ DONE
+
+> **Status:** DONE · 2026-12-28 (PR #11).
 
 **Objective** — Frontend skeleton with the five approved surface shells.
 
@@ -875,7 +877,9 @@
 
 ---
 
-## KF-S0-FE-002 — `@kf/tokens` build pipeline
+## KF-S0-FE-002 — `@kf/tokens` build pipeline ✅ DONE
+
+> **Status:** DONE · 2026-12-28 (PR #8).
 
 **Objective** — Design tokens as the single styling source.
 
@@ -891,7 +895,9 @@
 
 ---
 
-## KF-S0-FE-003 — `@kf/ui` initialization and first components
+## KF-S0-FE-003 — `@kf/ui` initialization and first components ✅ DONE
+
+> **Status:** DONE · 2026-12-28 (PR #12).
 
 **Objective** — Component library seeded with the primitives every surface needs.
 
@@ -911,7 +917,9 @@
 
 ---
 
-## KF-S0-FE-004 — `@kf/i18n`, RTL proof, and formatters
+## KF-S0-FE-004 — `@kf/i18n`, RTL proof, and formatters ✅ DONE
+
+> **Status:** DONE · 2026-12-28 (PR #15).
 
 **Objective** — Arabic-first internationalization proven before feature UI exists.
 
@@ -931,7 +939,9 @@
 
 ---
 
-## KF-S0-FE-005 — TanStack Query and generated API client
+## KF-S0-FE-005 — TanStack Query and generated API client ✅ DONE
+
+> **Status:** DONE · 2026-12-28 (PR #18).
 
 **Objective** — Typed data layer with the approved caching policy.
 
@@ -947,7 +957,11 @@
 
 ---
 
-## KF-S0-FE-006 — PWA shell and offline write-queue skeleton
+## KF-S0-FE-006 — PWA shell and offline write-queue skeleton ✅ DONE
+
+> **Status:** DONE · 2026-12-28.
+> **Deviation:** the queue drains from the open page, not through Background Sync, which Safari does not have. Adding it for Chromium belongs to KF-S3-SYNC-007, with the real endpoint and the 24 h escalation.
+> **Owed by the sign-in work (S1):** clear the stored pages on sign-out, and record who made each queued event, because gate and classroom tablets are shared.
 
 **Objective** — Offline foundation ahead of the safety-critical S3 work.
 

@@ -1,13 +1,19 @@
 import type { ReactNode } from 'react';
 import { GateShell } from '@/components/gate-shell';
+import { ServiceWorkerSetup } from '@/components/service-worker';
 import { DataProvider } from '@/lib/api/provider';
+import { WriteQueueProvider } from '@/lib/offline/provider';
 import { requireSurface } from '@/lib/require-access';
+import { pagesOf } from '@/lib/surfaces';
 
 export default async function GateLayout({ children }: { children: ReactNode }) {
-  await requireSurface('gate');
+  const access = await requireSurface('gate');
   return (
-    <GateShell>
-      <DataProvider surface="gate">{children}</DataProvider>
-    </GateShell>
+    <WriteQueueProvider surface="gate">
+      <ServiceWorkerSetup pages={pagesOf(access)} />
+      <GateShell>
+        <DataProvider surface="gate">{children}</DataProvider>
+      </GateShell>
+    </WriteQueueProvider>
   );
 }

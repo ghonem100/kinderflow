@@ -72,6 +72,14 @@ export const en: Messages = {
     code: 'Support code:',
     retry: 'Try again',
   },
+  offline: {
+    banner: 'Offline. Changes will sync when the connection returns.',
+    retrying: 'Sync failed. It will be tried again automatically.',
+    queued: '{count, plural, one {# change waiting} other {# changes waiting}}',
+    title: 'No internet connection',
+    body: 'This page is not saved on the device. Recorded changes are saved and will sync.',
+    retry: 'Try again',
+  },
   health: {
     checks: 'Services',
     up: 'Up',

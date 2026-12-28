@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { GateClock } from './gate-clock';
+import { OfflineBanner } from './offline-banner';
 import { OnlineStatus } from './online-status';
 import { MAIN_ID } from './skip-link';
 
@@ -16,6 +17,7 @@ export function GateShell({ children }: { children: ReactNode }) {
         <GateClock />
         <OnlineStatus />
       </header>
+      <OfflineBanner />
       <main id={MAIN_ID} tabIndex={-1} className="flex flex-1 flex-col p-8">
         {children}
       </main>

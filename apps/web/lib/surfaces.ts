@@ -113,6 +113,10 @@ export function hrefFor(entry: SurfaceAccess, section: SectionId): string {
   return section === entry.primary[0] ? `/${entry.surface}` : `/${entry.surface}/${section}`;
 }
 
+/** Every page of the surface that has a navigation entry. */
+export const pagesOf = (entry: SurfaceAccess): string[] =>
+  [...entry.primary, ...entry.secondary].map((section) => hrefFor(entry, section));
+
 export function homeFor(role: Role): string {
   return `/${ROLE_ACCESS[role][0]?.surface ?? ''}`;
 }
