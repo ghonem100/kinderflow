@@ -85,3 +85,19 @@ IdempotencyKeyRequiredHeader:
   schema:
     type: string
     format: uuid
+
+SessionIdParam:
+  name: jti
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+
+RoleAssignmentIdParam:
+  name: roleAssignmentId
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid

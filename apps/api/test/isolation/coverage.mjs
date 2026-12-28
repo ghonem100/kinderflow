@@ -186,6 +186,7 @@ export const TWO_TIER_FIXTURES = Object.freeze([
   },
 ]);
 
+const SOME_ID = '01890a5d-ac96-774b-bcce-b302099a8057';
 const byId = (table, method, path, body) => ({ table, method, path, body });
 
 /**
@@ -200,6 +201,14 @@ export const ENDPOINT_PROBES = Object.freeze({
   classroomUpdate: byId('classrooms', 'PATCH', '/classrooms/{id}', { capacity: 1 }),
   classroomArchive: byId('classrooms', 'POST', '/classrooms/{id}/archive'),
   classroomRosterGet: byId('classrooms', 'GET', '/classrooms/{id}/roster'),
+  userGet: byId('users', 'GET', '/users/{id}'),
+  userUpdate: byId('users', 'PATCH', '/users/{id}', { display_name: 'x' }),
+  userDeactivate: byId('users', 'POST', '/users/{id}/deactivate'),
+  userReactivate: byId('users', 'POST', '/users/{id}/reactivate'),
+  userSessionList: byId('users', 'GET', '/users/{id}/sessions'),
+  userSessionRevoke: byId('users', 'DELETE', `/users/{id}/sessions/${SOME_ID}`),
+  userRoleGrant: byId('users', 'POST', '/users/{id}/roles', { role: 'OWNER' }),
+  userRoleRevoke: byId('users', 'DELETE', `/users/{id}/roles/${SOME_ID}`),
 });
 
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
@@ -222,6 +231,10 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   branchCreate: OWN_TENANT,
   classroomList: 'a foreign branch in the filter gives an empty list; tenancy.integration.mjs',
   classroomCreate: 'a foreign branch in the body is 403 SCOPE_DENIED; tenancy.integration.mjs',
+  userList: OWN_TENANT,
+  userInvite:
+    'a foreign branch or classroom in the body is 403 SCOPE_DENIED; users.integration.mjs',
+  roleList: 'reference data',
   platformTenantList: PLATFORM,
   platformTenantGet: PLATFORM,
   platformTenantCreate: PLATFORM,

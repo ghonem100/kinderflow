@@ -4,6 +4,8 @@
  */
 import { IsEmail, IsOptional, IsString, Length, MaxLength, MinLength } from 'class-validator';
 
+import { IfPresent } from '../../../shared-kernel/http/validators.ts';
+
 export class PasswordForgotDto {
   @IsEmail()
   @MaxLength(320)
@@ -18,6 +20,13 @@ export class PasswordResetDto {
   @IsString()
   @Length(10, 256)
   readonly password!: string;
+}
+
+export class InvitationAcceptDto extends PasswordResetDto {
+  @IfPresent()
+  @IsString()
+  @Length(1, 120)
+  readonly display_name?: string;
 }
 
 export class LoginDto {

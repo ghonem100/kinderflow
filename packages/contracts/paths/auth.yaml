@@ -190,7 +190,7 @@ invitationsAccept:
     security: []
     x-permission-code: public
     x-rate-limit-tier: RL-A
-    x-audit-events: [SEC-AUTH-001]
+    x-audit-events: [SEC-AUTH-001, USER-ACTIVATED]
     x-idempotency: optional
     requestBody:
       required: true

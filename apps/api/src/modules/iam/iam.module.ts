@@ -1,37 +1,56 @@
 import { Module } from '@nestjs/common';
 
+import { TenancyModule } from '../tenancy/index.ts';
 import { ClassroomTeachers } from './application/classroom-teachers.ts';
 import { GrantScopeResolver } from './application/grant-scope.resolver.ts';
+import { InvitationService } from './application/invitation.service.ts';
 import { LoginService } from './application/login.service.ts';
 import { MeService } from './application/me.service.ts';
 import { PasswordResetService } from './application/password-reset.service.ts';
 import { PasswordService } from './application/password.service.ts';
+import { RoleGrants } from './application/role-grants.ts';
 import { SessionPrincipalResolver } from './application/session-principal.resolver.ts';
 import { SessionService } from './application/session.service.ts';
 import { TokenService } from './application/token.service.ts';
+import { UserService } from './application/user.service.ts';
 import { AccountRepository } from './infrastructure/account.repository.ts';
 import { LoginAttempts } from './infrastructure/login-attempts.ts';
 import { RolePermissions } from './infrastructure/role-permissions.ts';
 import { SessionRegistry } from './infrastructure/session-registry.ts';
+import { UserRepository } from './infrastructure/user.repository.ts';
 import { AuthController } from './presentation/auth.controller.ts';
+import { RolesController } from './presentation/roles.controller.ts';
+import { UsersController } from './presentation/users.controller.ts';
 
 @Module({
-  controllers: [AuthController],
+  imports: [TenancyModule],
+  controllers: [AuthController, UsersController, RolesController],
   providers: [
     AccountRepository,
     ClassroomTeachers,
     GrantScopeResolver,
+    InvitationService,
     LoginAttempts,
     LoginService,
     MeService,
     PasswordResetService,
     PasswordService,
+    RoleGrants,
     RolePermissions,
     SessionPrincipalResolver,
     SessionRegistry,
     SessionService,
     TokenService,
+    UserRepository,
+    UserService,
   ],
-  exports: [ClassroomTeachers, GrantScopeResolver, SessionPrincipalResolver, SessionService],
+  exports: [
+    ClassroomTeachers,
+    InvitationService,
+    RoleGrants,
+    GrantScopeResolver,
+    SessionPrincipalResolver,
+    SessionService,
+  ],
 })
 export class IamModule {}

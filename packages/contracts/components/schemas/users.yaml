@@ -1,0 +1,183 @@
+# §2.4 Users, roles and sessions.
+
+UserStatus:
+  type: string
+  enum: [INVITED, ACTIVE, LOCKED, DEACTIVATED]
+
+StaffRole:
+  type: string
+  enum: [OWNER, BRANCH_MANAGER, ACCOUNTANT, RECEPTIONIST, TEACHER]
+  description: >-
+    OWNER and ACCOUNTANT cover the whole nursery, BRANCH_MANAGER and RECEPTIONIST one
+    branch, TEACHER one classroom (RBAC §2.3).
+
+RoleAssignment:
+  type: object
+  required: [id, role, scope, branch_id, classroom_id]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    role:
+      type: string
+    scope:
+      type: string
+      enum: [tenant, branch, classroom, own-children, platform]
+    branch_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+  additionalProperties: false
+
+User:
+  type: object
+  required:
+    - id
+    - email
+    - display_name
+    - phone
+    - locale
+    - status
+    - roles
+    - last_login_at
+    - invitation_expires_at
+    - version
+    - created_at
+    - updated_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    email:
+      type: string
+    display_name:
+      type: string
+    phone:
+      type: [string, 'null']
+    locale:
+      type: [string, 'null']
+      description: Null follows the nursery's.
+    status:
+      $ref: '#/UserStatus'
+    roles:
+      type: array
+      items:
+        $ref: '#/RoleAssignment'
+    last_login_at:
+      type: [string, 'null']
+      format: date-time
+    invitation_expires_at:
+      type: [string, 'null']
+      format: date-time
+      description: When the open invitation runs out. Null when there is none.
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+UserInviteRequest:
+  type: object
+  required: [email, display_name, role]
+  properties:
+    email:
+      type: string
+      format: email
+      maxLength: 320
+    display_name:
+      type: string
+      minLength: 1
+      maxLength: 120
+    locale:
+      type: string
+      pattern: '^(ar|en)(-[A-Z]{2})?$'
+    role:
+      $ref: '#/StaffRole'
+    branch_id:
+      allOf:
+        - $ref: './common.yaml#/Uuid'
+      description: Required for BRANCH_MANAGER and RECEPTIONIST, and refused for other roles.
+    classroom_id:
+      allOf:
+        - $ref: './common.yaml#/Uuid'
+      description: Required for TEACHER, and refused for other roles.
+  additionalProperties: false
+
+RoleGrantRequest:
+  type: object
+  required: [role]
+  properties:
+    role:
+      $ref: '#/StaffRole'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    classroom_id:
+      $ref: './common.yaml#/Uuid'
+  additionalProperties: false
+
+UserUpdateRequest:
+  type: object
+  properties:
+    display_name:
+      type: string
+      minLength: 1
+      maxLength: 120
+    phone:
+      oneOf:
+        - $ref: './tenancy.yaml#/Phone'
+        - type: 'null'
+    locale:
+      oneOf:
+        - type: string
+          pattern: '^(ar|en)(-[A-Z]{2})?$'
+        - type: 'null'
+  additionalProperties: false
+
+UserSession:
+  type: object
+  required: [id, device, ip, signed_in_at, last_used_at, expires_at, current]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    device:
+      type: [string, 'null']
+    ip:
+      type: [string, 'null']
+    signed_in_at:
+      type: string
+      format: date-time
+    last_used_at:
+      type: string
+      format: date-time
+      description: The last refresh, so it can be up to 15 minutes behind.
+    expires_at:
+      type: string
+      format: date-time
+    current:
+      type: boolean
+      description: The session that made this request.
+  additionalProperties: false
+
+RoleDescription:
+  type: object
+  required: [role, scope, permissions, assignable]
+  properties:
+    role:
+      type: string
+    scope:
+      type: string
+      enum: [tenant, branch, classroom, own-children]
+    permissions:
+      type: array
+      items:
+        type: string
+    assignable:
+      type: boolean
+      description: Whether the caller may give this role.
+  additionalProperties: false
