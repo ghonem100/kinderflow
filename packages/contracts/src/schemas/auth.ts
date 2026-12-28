@@ -18,6 +18,8 @@ export const loginRequestSchema = z.object({
   email: emailSchema,
   /** Not the policy: a policy change must not lock an existing user out. */
   password: z.string().min(1).max(256),
+  /** The nursery's slug, for an address with accounts at several nurseries. */
+  tenant: z.string().min(1).max(63).optional(),
 });
 export type LoginRequestInput = z.infer<typeof loginRequestSchema>;
 

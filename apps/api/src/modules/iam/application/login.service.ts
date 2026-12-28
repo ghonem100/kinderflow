@@ -1,0 +1,110 @@
+/**
+ * Email and password sign-in (KF-S1-AUTH-003; RBAC §1, §7).
+ *
+ * NOTHING HERE SAYS WHETHER AN ACCOUNT EXISTS. An unknown address, an address that
+ * needs a nursery's slug and a wrong password give the same answer after the same
+ * work: one password hash, one audit entry, the same count towards a lock. The
+ * answers that do say something, a suspended nursery or a locked account, come only
+ * after the right password.
+ */
+import { Injectable } from '@nestjs/common';
+
+import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
+import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { AppError } from '../../../shared-kernel/errors/app-error.ts';
+import { tenantIsOpen } from '../domain/session-policy.ts';
+import { AccountRepository, type SignInTarget } from '../infrastructure/account.repository.ts';
+import { LoginAttempts } from '../infrastructure/login-attempts.ts';
+import { asActor } from './as-actor.ts';
+import { PasswordService } from './password.service.ts';
+import { SessionService, type Device, type SessionTokens } from './session.service.ts';
+
+export interface Credentials {
+  readonly email: string;
+  readonly password: string;
+  /** The nursery's slug. */
+  readonly tenant?: string | undefined;
+}
+
+const locked = (seconds: number): AppError =>
+  new AppError('AUTH_ACCOUNT_LOCKED', {
+    detail: `Too many failed attempts. Try again in ${Math.ceil(seconds / 60)} minutes.`,
+  });
+
+@Injectable()
+export class LoginService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accounts: AccountRepository,
+    private readonly attempts: LoginAttempts,
+    private readonly passwords: PasswordService,
+    private readonly sessions: SessionService,
+    private readonly audit: AuditWriter,
+  ) {}
+
+  async login(credentials: Credentials, device: Device): Promise<SessionTokens> {
+    const email = credentials.email.toLowerCase();
+    const attempt = await this.attempts.begin(email);
+    if (attempt.lockedFor > 0) throw locked(attempt.lockedFor);
+
+    const target = await this.accounts.forSignIn(email, credentials.tenant ?? null);
+    const hash = await this.prisma.unitOfWork(target?.tenantId ?? null, async () =>
+      target ? this.accounts.passwordHash(target.userId) : null,
+    );
+    // Outside any transaction: this is the slow part.
+    if (!(await this.passwords.verify(hash, credentials.password)) || !target || !hash) {
+      await this.recordFailure(target, attempt.locksFor > 0);
+      throw attempt.locksFor > 0
+        ? locked(attempt.locksFor)
+        : new AppError('AUTH_INVALID_CREDENTIALS');
+    }
+
+    const newHash = this.passwords.needsRehash(hash)
+      ? await this.passwords.hash(credentials.password)
+      : hash;
+    const result = await asActor(target.userId, () =>
+      this.prisma.unitOfWork(target.tenantId, () =>
+        this.open(target.userId, { checked: hash, next: newHash }, device),
+      ),
+    );
+    // The password was right, so the failures before it were the user's own.
+    await this.attempts.clear(email);
+    if (result instanceof AppError) throw result;
+    return result;
+  }
+
+  /** The refusals are returned, so that their audit entry is committed. */
+  private async open(
+    userId: string,
+    hash: { readonly checked: string; readonly next: string },
+    device: Device,
+  ): Promise<SessionTokens | AppError> {
+    const signedIn = await this.accounts.recordSignIn(userId, hash.checked, hash.next);
+    const account = await this.accounts.find(userId);
+    if (!signedIn || !account) {
+      await this.writeEvent('SEC-AUTH-002', userId);
+      return new AppError(
+        account?.status === 'LOCKED' ? 'AUTH_ACCOUNT_LOCKED' : 'AUTH_INVALID_CREDENTIALS',
+      );
+    }
+    if (account.tenant && !tenantIsOpen(account.tenant.status)) {
+      await this.writeEvent('SEC-AUTH-002', userId);
+      return new AppError('TENANT_SUSPENDED');
+    }
+    const session = await this.sessions.open(account, device);
+    await this.writeEvent('SEC-AUTH-001', userId);
+    return session;
+  }
+
+  /** With no account the entry goes to the platform's own chain, without the address. */
+  private recordFailure(target: SignInTarget | null, nowLocked: boolean): Promise<void> {
+    return this.prisma.unitOfWork(target?.tenantId ?? null, async () => {
+      await this.writeEvent('SEC-AUTH-002', target?.userId ?? null);
+      if (nowLocked) await this.writeEvent('SEC-AUTH-004', target?.userId ?? null);
+    });
+  }
+
+  private writeEvent(action: string, userId: string | null): Promise<void> {
+    return this.audit.write({ action, entityType: 'users', entityId: userId });
+  }
+}

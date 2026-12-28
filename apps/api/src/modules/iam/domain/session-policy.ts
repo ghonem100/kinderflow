@@ -14,7 +14,7 @@ export const ROTATION_GRACE_MS = 10_000;
 const ADMIN_SESSION_MS = 12 * HOUR;
 const EVERYDAY_SESSION_MS = 30 * DAY;
 
-const ROLE_SCOPE: Readonly<Record<string, ScopeLevel>> = Object.freeze({
+export const ROLE_SCOPE: Readonly<Record<string, ScopeLevel>> = Object.freeze({
   OWNER: 'tenant',
   ACCOUNTANT: 'tenant',
   BRANCH_MANAGER: 'branch',

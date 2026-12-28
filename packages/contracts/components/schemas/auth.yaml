@@ -15,6 +15,13 @@ LoginRequest:
       minLength: 1
       maxLength: 256
       description: Not checked against the policy, so that a policy change locks nobody out.
+    tenant:
+      type: string
+      minLength: 1
+      maxLength: 63
+      description: >-
+        The nursery's slug. Needed only by an address that has accounts at several
+        nurseries. Without it such a sign-in fails like a wrong password does.
   additionalProperties: false
 
 LoginResponse:
@@ -81,7 +88,7 @@ InvitationAcceptRequest:
 # §2.1 GET /auth/me — "Current user, roles, scopes, tenant".
 CurrentUserResponse:
   type: object
-  required: [id, email, tenant_id, roles]
+  required: [id, email, tenant_id, tenant, display_name, roles]
   properties:
     id:
       $ref: './common.yaml#/Uuid'
@@ -93,6 +100,20 @@ CurrentUserResponse:
         - $ref: './common.yaml#/Uuid'
         - type: 'null'
       description: Null for platform staff, who hold no tenant (Domain Part 3 row 8).
+    tenant:
+      oneOf:
+        - type: object
+          required: [id, slug, name]
+          properties:
+            id:
+              $ref: './common.yaml#/Uuid'
+            slug:
+              type: string
+            name:
+              $ref: './common.yaml#/LocalizedText'
+          additionalProperties: false
+        - type: 'null'
+      description: Null for platform staff.
     display_name:
       type: string
     roles:
@@ -102,7 +123,7 @@ CurrentUserResponse:
         grant, never part of a permission code (RBAC §2.3 / §2.4).
       items:
         type: object
-        required: [role, scope]
+        required: [role, scope, branch_id, classroom_id]
         properties:
           role:
             type: string

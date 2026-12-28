@@ -35,7 +35,7 @@ export const OPERATIONS: readonly OperationContract[] = [
     path: '/auth/login',
     permissionCode: 'public',
     rateLimitTier: 'RL-A',
-    auditEvents: ['SEC-AUTH-001', 'SEC-AUTH-002'],
+    auditEvents: ['SEC-AUTH-001', 'SEC-AUTH-002', 'SEC-AUTH-004'],
     idempotency: 'optional',
   },
   {

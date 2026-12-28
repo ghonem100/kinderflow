@@ -12,8 +12,19 @@ export interface Account {
   readonly status: string;
   readonly permissionsVersion: number;
   /** Null for platform staff. */
-  readonly tenantStatus: string | null;
+  readonly tenant: {
+    readonly id: string;
+    readonly slug: string;
+    readonly nameAr: string;
+    readonly nameEn: string;
+    readonly status: string;
+  } | null;
   readonly grants: readonly RoleGrant[];
+}
+
+export interface SignInTarget {
+  readonly userId: string;
+  readonly tenantId: string | null;
 }
 
 @Injectable()
@@ -33,13 +44,48 @@ export class AccountRepository {
       fullName: user.fullName,
       status: user.status,
       permissionsVersion: user.permissionsVersion,
-      tenantStatus: user.organization?.status ?? null,
+      tenant: user.organization,
       grants: user.roles.map(({ role, branchId, classroomId }) => ({
         role: role.code,
         branchId,
         classroomId,
       })),
     };
+  }
+
+  /**
+   * Which account an address signs in to (ADR-012), before any tenant is known.
+   * Null when there is none, and also when the address has accounts at several
+   * nurseries and `slug` does not say which: the caller cannot tell the two apart,
+   * and must not tell the client.
+   */
+  async forSignIn(email: string, slug: string | null): Promise<SignInTarget | null> {
+    const found = await this.prisma.base.$queryRaw<{ user_id: string; tenant_id: string | null }[]>`
+      SELECT user_id::text, tenant_id::text FROM auth_login_candidates(${email}, ${slug})`;
+    const [target] = found;
+    return target && found.length === 1
+      ? { userId: target.user_id, tenantId: target.tenant_id }
+      : null;
+  }
+
+  async passwordHash(userId: string): Promise<string | null> {
+    const user = await this.prisma.client.user.findFirst({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
+    return user?.passwordHash ?? null;
+  }
+
+  /**
+   * False when the account changed since its password was checked. The write also
+   * locks the row, which `SessionService.open` relies on.
+   */
+  async recordSignIn(userId: string, checkedHash: string, newHash: string): Promise<boolean> {
+    const { count } = await this.prisma.client.user.updateMany({
+      where: { id: userId, status: 'ACTIVE', passwordHash: checkedHash },
+      data: { lastLoginAt: new Date(), passwordHash: newHash },
+    });
+    return count === 1;
   }
 
   /** Makes every access token the user holds stale. Returns the new version. */

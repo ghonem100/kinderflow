@@ -149,6 +149,14 @@ export function authHarness() {
       if (role) await kf.grant(user, role);
       return user;
     },
+    async branch(tenantId) {
+      const [{ id }] = await kf.sql(
+        `INSERT INTO branches (tenant_id, name_ar, name_en, timezone, closing_time, updated_at)
+         VALUES ($1, 'فرع', 'Branch', 'Africa/Cairo', '16:00', now()) RETURNING id`,
+        [tenantId],
+      );
+      return id;
+    },
     async grant(user, role, { branchId = null, classroomId = null } = {}) {
       const rows = await kf.sql(
         `INSERT INTO user_roles (tenant_id, user_id, role_id, branch_id, classroom_id, updated_at)
