@@ -215,3 +215,42 @@ jobs:
 
       - name: Run the queue suite
         run: pnpm --filter @kf/api test:queue
+
+  # The whole dev stack from a fresh clone, through the supported entry point.
+  # Every other job starts only postgres and redis, so an image that stops
+  # pulling (MinIO's were deleted from Docker Hub in 2026-09) went unnoticed
+  # until a new developer hit it. This job brings up every service.
+  dev-stack:
+    name: dev-stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Bring up the dev stack
+        run: bash scripts/dev-setup.sh
+
+      - name: Object storage accepts a signed upload
+        run: |
+          curl -fsS -X PUT --aws-sigv4 aws:amz:us-east-1:s3 \
+            --user dev_only_probe_does_not_exist:x \
+            --data-binary probe http://localhost:9000/kf-media/ci-probe.txt -o /dev/null \
+            && { echo "unsigned/unknown key was accepted"; exit 1; } || true
+          set -a; . ./.env; set +a
+          curl -fsS -X PUT --aws-sigv4 aws:amz:us-east-1:s3 \
+            --user "$KF_S3_ACCESS_KEY_ID:$KF_S3_SECRET_ACCESS_KEY" \
+            --data-binary probe "$KF_S3_ENDPOINT/$KF_S3_BUCKET_MEDIA/ci-probe.txt" -o /dev/null
+          echo "signed upload accepted; unknown key rejected"
+
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose --env-file .env -f infrastructure/compose/dev.yml logs --tail 80

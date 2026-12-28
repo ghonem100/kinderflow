@@ -11,7 +11,7 @@
  * Defaults exist only for operational tunables whose absence is harmless (port,
  * log level, pool size, probe timeout).
  *
- * WHAT IS DELIBERATELY ABSENT. `KF_SMTP_*` and the `KF_MINIO_*` compose values
+ * WHAT IS DELIBERATELY ABSENT. `KF_SMTP_*` and the `KF_MINIO_*` compose values (now the SeaweedFS storage service)
  * exist in `.env.example`, but nothing in this process consumes them yet.
  * Validating a variable nobody reads is validating fiction (`.env.example`'s own
  * rule); each arrives with the task that first reads it. `KF_JWT_*` is the same:

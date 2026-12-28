@@ -33,7 +33,7 @@ ENV_FILE=".env"
 ENV_EXAMPLE=".env.example"
 
 # Services with a healthcheck that must go green before the stack is usable.
-CORE_SERVICES=(postgres redis mailpit minio)
+CORE_SERVICES=(postgres redis mailpit storage)
 
 WITH_TOOLS=0
 DO_RESET=0
@@ -215,21 +215,10 @@ for service in "${CORE_SERVICES[@]}"; do
 done
 [ "$WITH_TOOLS" -eq 1 ] && wait_healthy pgadmin
 
-# --- bucket bootstrap ------------------------------------------------------
-# The one-shot container runs to completion; surface a non-zero exit rather
-# than letting a silent bucket failure show up much later as an upload bug.
-log "Verifying object storage bootstrap"
-bootstrap_cid="$(compose ps -aq minio-bootstrap 2>/dev/null || true)"
-if [ -n "$bootstrap_cid" ]; then
-  bootstrap_rc="$(docker inspect --format '{{.State.ExitCode}}' "$bootstrap_cid" 2>/dev/null || echo 1)"
-  if [ "$bootstrap_rc" != "0" ]; then
-    compose logs minio-bootstrap >&2 || true
-    die "MinIO bucket bootstrap exited with code $bootstrap_rc."
-  fi
-  ok "Buckets '${KF_S3_BUCKET_MEDIA:-kf-media}' and '${KF_S3_BUCKET_BACKUPS:-kf-backups}' are present"
-else
-  die "The minio-bootstrap container did not run."
-fi
+# --- buckets ---------------------------------------------------------------
+# The storage service creates its buckets on startup, and its healthcheck
+# fails until both exist, so "storage is healthy" above already proves them.
+ok "Buckets '${KF_S3_BUCKET_MEDIA:-kf-media}' and '${KF_S3_BUCKET_BACKUPS:-kf-backups}' are present"
 
 # --- summary ---------------------------------------------------------------
 cat <<BANNER
@@ -246,8 +235,8 @@ cat <<BANNER
                  migrations  kf_migrator / ${KF_DB_MIGRATOR_PASSWORD:-}
   Redis        redis://localhost:${KF_REDIS_PORT:-6379}          (AOF enabled)
   Mailpit      http://localhost:${KF_MAILPIT_UI_PORT:-8025}       SMTP on ${KF_MAILPIT_SMTP_PORT:-1025}
-  MinIO API    http://localhost:${KF_MINIO_API_PORT:-9000}
-  MinIO console http://localhost:${KF_MINIO_CONSOLE_PORT:-9001}
+  S3 API       http://localhost:${KF_MINIO_API_PORT:-9000}      (SeaweedFS)
+  S3 admin UI  http://localhost:${KF_MINIO_CONSOLE_PORT:-9001}
                  ${KF_MINIO_ROOT_USER:-} / ${KF_MINIO_ROOT_PASSWORD:-}
 BANNER
 

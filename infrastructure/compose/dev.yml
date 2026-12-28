@@ -93,50 +93,57 @@ services:
       retries: 30
       start_period: 10s
 
-  minio:
-    image: minio/minio:latest@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
-    container_name: kf-minio
+  # S3-compatible object storage. SeaweedFS, not MinIO: MinIO stopped
+  # publishing community images, and on 2026-09-11 deleted minio/minio and
+  # minio/mc from Docker Hub, so the previously pinned digests no longer pull.
+  # SeaweedFS (Apache-2.0) speaks the same S3 API with SigV4 and path-style
+  # addressing, so the API's KF_S3_* settings do not change. Dev only:
+  # staging and production use the provider's S3 (Blueprint §9).
+  #
+  # The KF_MINIO_* variable names are kept so an existing .env keeps working.
+  # `weed mini` runs master, volume, filer and the S3 gateway in one process,
+  # creates the admin identity from AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY,
+  # and creates the buckets on startup if missing (idempotent), which replaces
+  # the old one-shot bucket container.
+  storage:
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    container_name: kf-storage
     restart: unless-stopped
-    command: ['server', '/data', '--console-address', ':9001']
+    command:
+      - mini
+      - -dir=/data
+      - -s3.port=9000
+      - -admin.port=9001
+      - -admin.user=${KF_MINIO_ROOT_USER}
+      - -admin.password=${KF_MINIO_ROOT_PASSWORD}
+      - -bucket=${KF_S3_BUCKET_MEDIA:-kf-media},${KF_S3_BUCKET_BACKUPS:-kf-backups}
     environment:
-      MINIO_ROOT_USER: ${KF_MINIO_ROOT_USER:?KF_MINIO_ROOT_USER is required}
-      MINIO_ROOT_PASSWORD: ${KF_MINIO_ROOT_PASSWORD:?KF_MINIO_ROOT_PASSWORD is required}
+      AWS_ACCESS_KEY_ID: ${KF_MINIO_ROOT_USER:?KF_MINIO_ROOT_USER is required}
+      AWS_SECRET_ACCESS_KEY: ${KF_MINIO_ROOT_PASSWORD:?KF_MINIO_ROOT_PASSWORD is required}
+      KF_S3_BUCKET_MEDIA: ${KF_S3_BUCKET_MEDIA:-kf-media}
+      KF_S3_BUCKET_BACKUPS: ${KF_S3_BUCKET_BACKUPS:-kf-backups}
     ports:
       - '${KF_MINIO_API_PORT:-9000}:9000'
       - '${KF_MINIO_CONSOLE_PORT:-9001}:9001'
     volumes:
-      - kf_minio_data:/data
+      # The image keeps filer metadata under /data, so one volume holds both
+      # the objects and the index; buckets survive a container recreate.
+      - kf_storage_data:/data
     healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
+      # Healthy means "buckets exist", not just "port open": a signed HEAD on
+      # each bucket, so a failed bucket creation turns the service unhealthy
+      # instead of surfacing later as an upload bug.
+      test:
+        - CMD-SHELL
+        - >-
+          for b in "$$KF_S3_BUCKET_MEDIA" "$$KF_S3_BUCKET_BACKUPS"; do
+          curl -fsS -o /dev/null -I --aws-sigv4 aws:amz:us-east-1:s3
+          --user "$$AWS_ACCESS_KEY_ID:$$AWS_SECRET_ACCESS_KEY"
+          "http://127.0.0.1:9000/$$b" || exit 1; done
       interval: 10s
       timeout: 5s
       retries: 30
       start_period: 15s
-
-  # One-shot. Creates the buckets, then exits 0. Idempotent by construction:
-  # `mb --ignore-existing` is a no-op on the second run.
-  minio-bootstrap:
-    image: minio/mc:latest@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727
-    container_name: kf-minio-bootstrap
-    depends_on:
-      minio:
-        condition: service_healthy
-    environment:
-      MINIO_ROOT_USER: ${KF_MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${KF_MINIO_ROOT_PASSWORD}
-      KF_S3_BUCKET_MEDIA: ${KF_S3_BUCKET_MEDIA:-kf-media}
-      KF_S3_BUCKET_BACKUPS: ${KF_S3_BUCKET_BACKUPS:-kf-backups}
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        set -eu
-        mc alias set kf http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
-        mc mb --ignore-existing "kf/$$KF_S3_BUCKET_MEDIA"
-        mc mb --ignore-existing "kf/$$KF_S3_BUCKET_BACKUPS"
-        echo "KinderFlow: buckets ready:"
-        mc ls kf
-    restart: 'no'
 
   pgadmin:
     image: dpage/pgadmin4:latest@sha256:2f4ce946ddf8360680d7eff4eaba1d91859eb6b4003e6623bad5c63a322c2f4d
@@ -183,5 +190,5 @@ services:
 volumes:
   kf_pg_data:
   kf_redis_data:
-  kf_minio_data:
+  kf_storage_data:
   kf_pgadmin_data:
