@@ -108,7 +108,7 @@ test('a nursery is created, its owner invited, and the list shows it', async ({
   });
 });
 
-test('a lost answer is retried with the same key, and changed details get a new one', async ({
+test('a lost answer is retried with the same key, also while the first try still runs', async ({
   page,
   context,
 }) => {
@@ -123,14 +123,29 @@ test('a lost answer is retried with the same key, and changed details get a new 
   await submit(page);
   await expect(sheet(page).getByRole('alert')).toContainText('trace-from-server');
   await submit(page);
+  await expect(sheet(page).getByRole('status')).toContainText('تم إنشاء');
+  const keys = registry.creates.map(({ key }) => key);
+  expect(keys).toHaveLength(3);
+  expect(new Set(keys).size).toBe(1);
+});
+
+test('a taken code is named beside its field, and changed details get a new key', async ({
+  page,
+  context,
+}) => {
+  await signIn(context, 'SUPER_ADMIN');
+  const registry = await fakeRegistry(context, []);
+  registry.fail.push(() => problem(409, 'DUPLICATE_RESOURCE'));
+  await page.goto('/platform');
+  await fillForm(page);
+  await submit(page);
   await expect(sheet(page).getByText('هذا الرمز مستخدم')).toBeVisible();
   await expect(sheet(page).getByLabel('رمز الحضانة')).toBeFocused();
   await sheet(page).getByLabel('رمز الحضانة').fill('sunrise-2');
   await submit(page);
   await expect(sheet(page).getByRole('status')).toContainText('تم إنشاء');
-  const [first, second, third] = registry.creates.map(({ key }) => key);
-  expect(second).toBe(first);
-  expect(third).not.toBe(first);
+  const [first, second] = registry.creates.map(({ key }) => key);
+  expect(second).not.toBe(first);
 });
 
 test('mistakes are named beside their fields and nothing is sent', async ({ page, context }) => {
