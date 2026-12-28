@@ -1,0 +1,9 @@
+# gitleaks fingerprints reviewed and accepted as false positives.
+# Each entry pins one finding in one commit; a new occurrence elsewhere still fails.
+#
+# The storage healthcheck in infrastructure/compose/dev.yml as first written in
+# PR #10: `--user "$$AWS_ACCESS_KEY_ID:$$AWS_SECRET_ACCESS_KEY"` names two
+# environment variables (compose's $$ escape), not a credential. The line was
+# rewritten in the same PR; this entry only lets the PR-range scan pass over
+# the commit that introduced it.
+cf3ba8789f743f97181d0a145367e876291b6ba0:infrastructure/compose/dev.yml:curl-auth-user:140
