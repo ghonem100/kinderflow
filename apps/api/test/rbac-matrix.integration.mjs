@@ -12,10 +12,9 @@ import { randomUUID } from 'node:crypto';
 import { OPERATIONS, ALL_PERMISSIONS } from '@kf/contracts';
 
 import { derivePairs } from '../prisma/seed-data/role-permission-matrix.mjs';
+import { NOT_SERVED } from './isolation/coverage.mjs';
 import { authHarness } from './support/auth-harness.mjs';
 
-/** In the contract, not served yet. The list may only get shorter. */
-const NOT_SERVED = ['authMfaEnroll', 'authMfaVerify'];
 const SERVED = OPERATIONS.filter((op) => !NOT_SERVED.includes(op.operationId));
 const GUARDED = SERVED.filter((op) => op.permissionCode.includes(':'));
 const OPEN_TO_ALL = SERVED.filter((op) => op.permissionCode === 'authenticated');

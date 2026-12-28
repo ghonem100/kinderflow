@@ -407,6 +407,30 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-033 — Three actions of Sprint 2 have no permission code of their own
+
+| Field | Content |
+|---|---|
+| Document | API Contract §2.5 vs. RBAC §3: `DELETE /children/{id}/guardians/{guardianId}` is written `guardian:*`, and the Guardians row has no D. Admission carries consents and medical records (`KF-S2-CHILD-003`) while a receptionist may only read alerts and an owner may not record consents. Parents get an account "by invitation" (RBAC §2.1), and no endpoint sends one: `POST /users/invite` takes staff roles only |
+| Current implementation | Unlinking uses `guardian:update`. `child:create` covers the whole admission form. `POST /guardians/{id}/invite` (`guardian:update`) is added to the contract |
+| Approved design | **Silent.** One endpoint has one code (RBAC §2.4). The Design System's admission flow ends with "Invite parent", so whoever admits a child sends the invitation |
+| Impact | Low for unlinking. Without the other two, a receptionist could not note an allergy at admission, and no parent could ever sign in |
+| Recommended resolution | Add the invite row to API Contract §2.5, and state in RBAC §3 that `child:create` covers the admission form |
+| ADR required | No |
+| Priority | **P2** — the founder may prefer that a branch manager invites parents |
+
+## DISC-034 — Those who may add a document or a pickup photo may not upload a file
+
+| Field | Content |
+|---|---|
+| Document | API Contract §2.10 (`POST /media/uploads`: `media:create`) vs. RBAC §3, where owners, branch managers and parents hold no `media:create`, yet create child documents or pickup entries with a photo |
+| Current implementation | Both upload operations are declared `authenticated`. The use case requires the code of what the file belongs to: `document:create`, `pickup:create`, `child:update`, or `media:create` for a classroom photo |
+| Approved design | **Contradictory.** A guard on `media:create` would make `document:create` useless to three of the four roles that hold it |
+| Impact | Medium if missed. As with DISC-030, only the declared code differs; nobody can attach a file to anything they could not already create |
+| Recommended resolution | Write "`authenticated` (the code of the owner type)" in §2.10 at its next revision |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -415,8 +439,8 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
-| P2 | 7 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025 (plus items contained within DISC-006/007) |
-| P3 | 13 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-031, DISC-032 |
+| P2 | 8 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033 (plus items contained within DISC-006/007) |
+| P3 | 14 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-031, DISC-032, DISC-034 |
 | Resolved | 8 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
 
 **No discrepancy requires reversing an approved architectural decision.**

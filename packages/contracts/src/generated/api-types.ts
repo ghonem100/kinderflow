@@ -589,6 +589,386 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Children in the caller’s scope
+         * @description Search matches part of an Arabic or English name, whatever the spelling of alef, taa marbuta or accents, and puts the closest first. Without `q`, oldest record first. Withdrawn children are listed only when `filter[status]` asks for them.
+         */
+        get: operations["childList"];
+        put?: never;
+        /**
+         * Admit a child
+         * @description One transaction: the child, the guardians and their links, and what the family said about health and consent. With a classroom the child is enrolled; without one, admitted. The answers to the consent questions are recorded as the first primary guardian’s. `child:create` covers the whole form.
+         */
+        post: operations["childCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One child */
+        get: operations["childGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update a child
+         * @description A classroom enrolls an admitted child. A new branch needs a new classroom, or none.
+         */
+        patch: operations["childUpdate"];
+        trace?: never;
+    };
+    "/children/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a child
+         * @description Starts the retention clock (BR-20). Nothing is deleted.
+         */
+        post: operations["childWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/guardians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Guardians of a child
+         * @description Primary guardians first. A parent sees only themself.
+         */
+        get: operations["childGuardianList"];
+        put?: never;
+        /**
+         * Link a guardian
+         * @description Name a guardian who is already registered, such as a sibling’s, or send a new one.
+         */
+        post: operations["childGuardianAdd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/guardians/{guardianId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unlink a guardian
+         * @description The guardian stays registered. The matrix has no code of its own for this (DISC-033).
+         */
+        delete: operations["childGuardianRemove"];
+        options?: never;
+        head?: never;
+        /** Change a link */
+        patch: operations["childGuardianUpdate"];
+        trace?: never;
+    };
+    "/children/{id}/authorized-pickups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who may collect a child
+         * @description Always read fresh. Active entries first.
+         */
+        get: operations["childPickupList"];
+        put?: never;
+        /**
+         * Add a pickup person
+         * @description A parent’s entry waits for the branch manager and authorizes nobody before that.
+         */
+        post: operations["childPickupCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/authorized-pickups/{pickupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a pickup person */
+        delete: operations["childPickupRemove"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a pickup person
+         * @description A parent’s change sends the entry back to the branch manager.
+         */
+        patch: operations["childPickupUpdate"];
+        trace?: never;
+    };
+    "/children/{id}/authorized-pickups/{pickupId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a pickup person */
+        post: operations["childPickupApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/medical-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Medical records of a child
+         * @description Teachers and receptionists get the alerts, without the notes (FL-05). Alerts first.
+         */
+        get: operations["childMedicalRecordList"];
+        put?: never;
+        /** Add a medical record */
+        post: operations["childMedicalRecordCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/medical-records/{recId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a medical record */
+        patch: operations["childMedicalRecordUpdate"];
+        trace?: never;
+    };
+    "/children/{id}/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the family agreed to
+         * @description Every question is listed. One that nobody answered counts as no.
+         */
+        get: operations["childConsentsGet"];
+        /**
+         * Record answers
+         * @description Questions that are left out keep their answer. A changed photo consent applies to the next photo link that is asked for.
+         */
+        put: operations["childConsentsUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Documents of a child */
+        get: operations["childDocumentList"];
+        put?: never;
+        /**
+         * Add a document
+         * @description Upload the file first, with `owner_type` child_document and the child as its owner.
+         */
+        post: operations["childDocumentCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/documents/{docId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a document
+         * @description The file is deleted later, by the storage lifecycle.
+         */
+        delete: operations["childDocumentRemove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guardians/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One guardian
+         * @description A parent reaches only themself.
+         */
+        get: operations["guardianGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a guardian */
+        patch: operations["guardianUpdate"];
+        trace?: never;
+    };
+    "/guardians/{id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite a guardian to the parent app
+         * @description Emails a link that works once, for seven days. Accepting it makes the account through which the guardian sees their children. Inviting again replaces the link.
+         */
+        post: operations["guardianInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a place to upload a file
+         * @description Needs the permission of what the file belongs to: `child:update` for a child’s photo, `pickup:create` for a pickup person’s, `document:create` for a document, and `media:create` for a classroom photo (DISC-034). A classroom photo names the children in it, whose photo consent must be on record.
+         */
+        post: operations["mediaUploadCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/uploads/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an upload
+         * @description Only the person who asked for the upload. The file is then checked; read it again until it is READY or QUARANTINED. Confirming twice changes nothing.
+         */
+        post: operations["mediaUploadComplete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A file, and short-lived links to it
+         * @description The links work for five minutes. A parent gets a photo of several children only when each of their own children in it has the group consent (BR-19). `links` is null until the file is READY. Files of a document or a pickup person need the permission to read those.
+         */
+        get: operations["mediaGet"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a file
+         * @description It is gone for everyone at once. Storage is freed later, by the storage lifecycle.
+         */
+        delete: operations["mediaRemove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/subscription": {
         parameters: {
             query?: never;
@@ -958,6 +1338,11 @@ export interface components {
             }[];
             children: {
                 child_id: components["schemas"]["Uuid"];
+                name: components["schemas"]["LocalizedText"];
+                /** Format: date */
+                date_of_birth: string;
+                photo_media_id: components["schemas"]["Uuid"] | null;
+                alerts: components["schemas"]["ChildAlert"][];
             }[];
             ratio: {
                 children_present: number;
@@ -1104,6 +1489,394 @@ export interface components {
                 invitation_expires_at: string;
             };
         };
+        /** @enum {string} */
+        ChildStatus: "ADMITTED" | "ENROLLED" | "PAUSED" | "WITHDRAWN" | "ARCHIVED_RETENTION" | "PURGED";
+        /** @enum {string} */
+        GuardianRelationship: "MOTHER" | "FATHER" | "GRANDPARENT" | "SIBLING" | "RELATIVE" | "LEGAL_GUARDIAN" | "OTHER";
+        /** @enum {string} */
+        MedicalRecordCategory: "ALLERGY" | "CONDITION" | "DIET" | "OTHER";
+        /** @enum {string} */
+        ConsentType: "PHOTO_INTERNAL" | "PHOTO_GROUP" | "DATA_PROCESSING";
+        /** @enum {string} */
+        ChildDocumentType: "BIRTH_CERTIFICATE" | "VACCINATION_RECORD" | "IDENTITY" | "MEDICAL_REPORT" | "CONTRACT" | "OTHER";
+        /** @description E.164. The length is checked for Egyptian and Gulf numbers. */
+        MobilePhone: string;
+        NationalId: string;
+        /** @description BR-05. Always shown, with an icon and the text. */
+        ChildAlert: {
+            id: components["schemas"]["Uuid"];
+            category: components["schemas"]["MedicalRecordCategory"];
+            summary: string;
+        };
+        /** @description What the caller’s role may see (RBAC §4). `view` tells them apart. */
+        Child: components["schemas"]["ChildFull"] | components["schemas"]["ChildClassroom"] | components["schemas"]["ChildBilling"] | components["schemas"]["ChildFamily"];
+        /** @description Owner, branch manager and receptionist. */
+        ChildFull: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "full";
+            name: components["schemas"]["LocalizedText"];
+            /** Format: date */
+            date_of_birth: string;
+            status: components["schemas"]["ChildStatus"];
+            branch_id: components["schemas"]["Uuid"];
+            classroom_id: components["schemas"]["Uuid"] | null;
+            /** Format: date */
+            enrolled_on: string | null;
+            /** @description For `GET /media/{id}`. Null without a photo. */
+            photo_media_id: components["schemas"]["Uuid"] | null;
+            alerts: components["schemas"]["ChildAlert"][];
+            /** @description Why the owner went over capacity or outside the age range. */
+            placement_override_reason: string | null;
+            /** Format: date */
+            withdrawn_on: string | null;
+            withdrawal_reason: string | null;
+            /**
+             * Format: date
+             * @description The record is kept at least until this day.
+             */
+            retention_until: string | null;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description Teacher (FL-01). */
+        ChildClassroom: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "classroom";
+            name: components["schemas"]["LocalizedText"];
+            /** Format: date */
+            date_of_birth: string;
+            status: components["schemas"]["ChildStatus"];
+            branch_id: components["schemas"]["Uuid"];
+            classroom_id: components["schemas"]["Uuid"] | null;
+            /** @description For `GET /media/{id}`. Null without a photo. */
+            photo_media_id: components["schemas"]["Uuid"] | null;
+            alerts: components["schemas"]["ChildAlert"][];
+        };
+        /** @description Accountant. */
+        ChildBilling: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "billing";
+            name: components["schemas"]["LocalizedText"];
+            status: components["schemas"]["ChildStatus"];
+            branch_id: components["schemas"]["Uuid"];
+            classroom_id: components["schemas"]["Uuid"] | null;
+            /** Format: date */
+            enrolled_on: string | null;
+            /** Format: date */
+            withdrawn_on: string | null;
+        };
+        /** @description Parent (FL-02). */
+        ChildFamily: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "family";
+            name: components["schemas"]["LocalizedText"];
+            /** Format: date */
+            date_of_birth: string;
+            status: components["schemas"]["ChildStatus"];
+            branch_id: components["schemas"]["Uuid"];
+            classroom_id: components["schemas"]["Uuid"] | null;
+            /** Format: date */
+            enrolled_on: string | null;
+            /** @description For `GET /media/{id}`. Null without a photo. */
+            photo_media_id: components["schemas"]["Uuid"] | null;
+            alerts: components["schemas"]["ChildAlert"][];
+        };
+        /** @description Owner only. Accepts a full classroom (BR-02) or an age outside its range (BR-03). */
+        PlacementOverride: {
+            reason: string;
+        };
+        GuardianProfile: {
+            full_name: string;
+            phone: components["schemas"]["MobilePhone"];
+            email?: string | null;
+            national_id?: components["schemas"]["NationalId"] | null;
+        };
+        /** @description Send `guardian_id` or `profile`, not both. */
+        GuardianLinkRequest: {
+            /** @description A guardian who is already registered. */
+            guardian_id?: components["schemas"]["Uuid"];
+            /** @description A new guardian. */
+            profile?: components["schemas"]["GuardianProfile"];
+            relationship: components["schemas"]["GuardianRelationship"];
+            is_primary: boolean;
+        };
+        ChildCreateRequest: {
+            name: components["schemas"]["NameInput"];
+            /** Format: date */
+            date_of_birth: string;
+            branch_id: components["schemas"]["Uuid"];
+            classroom_id?: components["schemas"]["Uuid"] | null;
+            /** @description At least one of them primary (BR-04). */
+            guardians: components["schemas"]["GuardianLinkRequest"][];
+            medical_records?: components["schemas"]["MedicalRecordCreateRequest"][];
+            consents?: components["schemas"]["ConsentAnswer"][];
+            placement_override?: components["schemas"]["PlacementOverride"];
+        };
+        ChildUpdateRequest: {
+            name?: components["schemas"]["NameInput"];
+            /** Format: date */
+            date_of_birth?: string;
+            branch_id?: components["schemas"]["Uuid"];
+            classroom_id?: components["schemas"]["Uuid"] | null;
+            /** @description An uploaded `child_photo` of this child. */
+            photo_media_id?: components["schemas"]["Uuid"] | null;
+            placement_override?: components["schemas"]["PlacementOverride"];
+        };
+        ChildWithdrawRequest: {
+            reason: string;
+            /**
+             * Format: date
+             * @description The last day. Today when left out; not in the future.
+             */
+            withdrawn_on?: string;
+        };
+        /** @description What the caller’s role may see. `view` tells them apart. */
+        Guardian: components["schemas"]["GuardianFull"] | components["schemas"]["GuardianContact"];
+        /** @description Owner, branch manager, receptionist, and the guardian themself. */
+        GuardianFull: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "full";
+            full_name: string;
+            phone: string;
+            email: string | null;
+            /** @description The last four characters, behind dots. */
+            national_id_masked: string | null;
+            /**
+             * @description Whether the guardian can sign in to the parent app.
+             * @enum {string}
+             */
+            account: "none" | "invited" | "active";
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description Teacher and accountant. */
+        GuardianContact: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "contact";
+            full_name: string;
+            phone: string;
+            email: string | null;
+        };
+        ChildGuardian: {
+            relationship: components["schemas"]["GuardianRelationship"];
+            is_primary: boolean;
+            guardian: components["schemas"]["Guardian"];
+        };
+        GuardianLinkUpdateRequest: {
+            relationship?: components["schemas"]["GuardianRelationship"];
+            is_primary?: boolean;
+        };
+        GuardianUpdateRequest: {
+            full_name?: string;
+            phone?: components["schemas"]["MobilePhone"];
+            email?: string | null;
+            national_id?: components["schemas"]["NationalId"] | null;
+        };
+        AuthorizedPickup: {
+            id: components["schemas"]["Uuid"];
+            child_id: components["schemas"]["Uuid"];
+            full_name: string;
+            relationship: string;
+            phone: string;
+            /** @description The last four characters, behind dots. */
+            national_id_masked: string | null;
+            /** @description Null unless `include=national_id` was asked for and allowed. */
+            national_id: string | null;
+            identity_descriptor: string | null;
+            photo_media_id: components["schemas"]["Uuid"] | null;
+            /**
+             * @description Only an active person may collect the child (BR-01).
+             * @enum {string}
+             */
+            status: "pending_approval" | "active" | "inactive";
+            /** Format: date-time */
+            approved_at: string | null;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PickupCreateRequest: {
+            full_name: string;
+            relationship: string;
+            phone: components["schemas"]["MobilePhone"];
+            national_id?: components["schemas"]["NationalId"] | null;
+            /** @description How to recognise the person when there is no photo. */
+            identity_descriptor?: string | null;
+            /** @description An uploaded `pickup_photo` of this child. */
+            photo_media_id?: components["schemas"]["Uuid"] | null;
+        };
+        PickupUpdateRequest: {
+            full_name?: string;
+            relationship?: string;
+            phone?: components["schemas"]["MobilePhone"];
+            national_id?: components["schemas"]["NationalId"] | null;
+            /** @description How to recognise the person when there is no photo. */
+            identity_descriptor?: string | null;
+            /** @description An uploaded `pickup_photo` of this child. */
+            photo_media_id?: components["schemas"]["Uuid"] | null;
+            /** @description Suspends an approved person, or lets them collect again. Not for parents. */
+            is_active?: boolean;
+        };
+        /** @description What the caller’s role may see (FL-05). `view` tells them apart. */
+        MedicalRecord: components["schemas"]["MedicalRecordFull"] | components["schemas"]["MedicalAlert"];
+        /** @description Owner, branch manager and parent. */
+        MedicalRecordFull: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "full";
+            child_id: components["schemas"]["Uuid"];
+            category: components["schemas"]["MedicalRecordCategory"];
+            summary: string;
+            notes: string | null;
+            is_alert: boolean;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description Teacher and receptionist. */
+        MedicalAlert: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "alert";
+            child_id: components["schemas"]["Uuid"];
+            category: components["schemas"]["MedicalRecordCategory"];
+            summary: string;
+        };
+        MedicalRecordCreateRequest: {
+            category: components["schemas"]["MedicalRecordCategory"];
+            /** @description One line. For an alert, it is what teachers and the gate see. */
+            summary: string;
+            notes?: string | null;
+            is_alert?: boolean;
+        };
+        MedicalRecordUpdateRequest: {
+            category?: components["schemas"]["MedicalRecordCategory"];
+            /** @description One line. For an alert, it is what teachers and the gate see. */
+            summary?: string;
+            notes?: string | null;
+            is_alert?: boolean;
+        };
+        Consent: {
+            type: components["schemas"]["ConsentType"];
+            granted: boolean;
+            /** @description The guardian who answered. Null when nobody has. */
+            granted_by: components["schemas"]["Uuid"] | null;
+            /** Format: date-time */
+            decided_at: string | null;
+        };
+        ConsentSet: {
+            consents: components["schemas"]["Consent"][];
+            /** @description For `If-Match`. Zero before the first answer. */
+            version: number;
+        };
+        ConsentAnswer: {
+            type: components["schemas"]["ConsentType"];
+            granted: boolean;
+        };
+        ConsentUpdateRequest: {
+            /** @description The guardian who answered. A parent may leave it out, since it is always themself. */
+            guardian_id?: components["schemas"]["Uuid"];
+            consents: components["schemas"]["ConsentAnswer"][];
+        };
+        ChildDocument: {
+            id: components["schemas"]["Uuid"];
+            child_id: components["schemas"]["Uuid"];
+            type: components["schemas"]["ChildDocumentType"];
+            title: string;
+            /** Format: date */
+            expires_on: string | null;
+            media: components["schemas"]["MediaFile"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        ChildDocumentCreateRequest: {
+            type: components["schemas"]["ChildDocumentType"];
+            title: string;
+            /** Format: date */
+            expires_on?: string | null;
+            /** @description An uploaded `child_document` of this child. */
+            media_id: components["schemas"]["Uuid"];
+        };
+        /** @enum {string} */
+        MediaStatus: "UPLOADING" | "PROCESSING" | "READY" | "QUARANTINED" | "PURGED";
+        /**
+         * @description What the file belongs to. `owner_id` is the child for the first three, and the classroom for the last.
+         * @enum {string}
+         */
+        MediaOwnerType: "child_photo" | "pickup_photo" | "child_document" | "classroom_photo";
+        MediaFile: {
+            id: components["schemas"]["Uuid"];
+            status: components["schemas"]["MediaStatus"];
+            filename: string;
+            mime: string;
+            /** @description What it takes in storage. Until it is READY, the size that was announced. */
+            size_bytes: number;
+        };
+        MediaAsset: {
+            id: components["schemas"]["Uuid"];
+            status: components["schemas"]["MediaStatus"];
+            filename: string;
+            mime: string;
+            /** @description What it takes in storage. Until it is READY, the size that was announced. */
+            size_bytes: number;
+            owner_type: components["schemas"]["MediaOwnerType"];
+            owner_id: components["schemas"]["Uuid"];
+            /** @description The children in a classroom photo whom the caller may see. */
+            child_ids: components["schemas"]["Uuid"][];
+            /** @description Null until the file is READY. */
+            links: components["schemas"]["MediaLinks"] | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        MediaLinks: {
+            url: string;
+            /** @description Null for a file that is not an image. */
+            thumb_url: string | null;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        MediaUploadRequest: {
+            filename: string;
+            /** @description JPEG, PNG or WebP, and PDF for a document. */
+            mime: string;
+            /** @description In bytes. At most 10 MB for an image and 20 MB for a PDF. */
+            size: number;
+            owner_type: components["schemas"]["MediaOwnerType"];
+            owner_id: components["schemas"]["Uuid"];
+            /** @description Required for a classroom photo, and refused for the rest. Every child in the photo. */
+            child_ids?: components["schemas"]["Uuid"][];
+        };
+        MediaUpload: {
+            id: components["schemas"]["Uuid"];
+            upload: components["schemas"]["UploadTarget"];
+        };
+        UploadTarget: {
+            url: string;
+            /** @enum {string} */
+            method: "PUT";
+            /** @description Send exactly these. */
+            headers: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expires_at: string;
+        };
         AuditFieldChange: {
             before: string | number | boolean | null;
             after: string | number | boolean | null;
@@ -1220,6 +1993,10 @@ export interface components {
         IdParam: string;
         SessionIdParam: string;
         RoleAssignmentIdParam: string;
+        GuardianIdParam: string;
+        PickupIdParam: string;
+        MedicalRecordIdParam: string;
+        DocumentIdParam: string;
         /** @description `ar` or `en`. Selects the language of `detail` and localized labels. */
         AcceptLanguageHeader: "ar" | "en";
         /** @description The value of the `kf_csrf` cookie. */
@@ -2470,6 +3247,1106 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Part of a name, at least two characters. */
+                q?: string;
+                /** @description Only children of this branch. */
+                "filter[branch_id]"?: string;
+                /** @description Only children of this classroom. */
+                "filter[classroom_id]"?: string;
+                /** @description Only children with this status. */
+                "filter[status]"?: components["schemas"]["ChildStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of children. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Child"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childCreate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID. Required where the operation declares x-idempotency required; optional elsewhere. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKeyHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Admitted. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Child"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description STATE_TRANSITION_INVALID. The branch or the classroom is not open. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description CLASSROOM_CAPACITY_EXCEEDED or AGE_RANGE_VIOLATION, unless the owner sent `placement_override`. VALIDATION_FAILED otherwise, with a pointer to each field. Without a primary guardian the pointer is `/guardians`. SUBSCRIPTION_LIMIT_REACHED at the plan’s number of children. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The child. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Child"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Child"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description VERSION_CONFLICT, or STATE_TRANSITION_INVALID for a child who has left. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description CLASSROOM_CAPACITY_EXCEEDED or AGE_RANGE_VIOLATION, unless the owner sent `placement_override`. VALIDATION_FAILED otherwise, with a pointer to each field. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childWithdraw: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildWithdrawRequest"];
+            };
+        };
+        responses: {
+            /** @description Withdrawn. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Child"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description VERSION_CONFLICT, or STATE_TRANSITION_INVALID for a child who has already left. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childGuardianList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The guardians. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChildGuardian"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childGuardianAdd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardianLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Linked. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChildGuardian"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description DUPLICATE_RESOURCE. This guardian is already linked to the child. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childGuardianRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+                guardianId: components["parameters"]["GuardianIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlinked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description LAST_PRIMARY_GUARDIAN. The child would be left without a primary guardian. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childGuardianUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+                guardianId: components["parameters"]["GuardianIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardianLinkUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChildGuardian"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description LAST_PRIMARY_GUARDIAN. The child would be left without a primary guardian. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childPickupList: {
+        parameters: {
+            query?: {
+                /** @description National IDs in full, to check a person’s papers. Owner and branch manager only; audited (FL-06). */
+                include?: "national_id";
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pickup list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AuthorizedPickup"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childPickupCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AuthorizedPickup"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childPickupRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+                pickupId: components["parameters"]["PickupIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childPickupUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+                pickupId: components["parameters"]["PickupIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AuthorizedPickup"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childPickupApprove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+                pickupId: components["parameters"]["PickupIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approved. Approving twice changes nothing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AuthorizedPickup"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childMedicalRecordList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The records. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MedicalRecord"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childMedicalRecordCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicalRecordCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MedicalRecord"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childMedicalRecordUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+                recId: components["parameters"]["MedicalRecordIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicalRecordUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MedicalRecord"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childConsentsGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The consents. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConsentSet"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childConsentsUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConsentSet"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childDocumentList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The documents, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChildDocument"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childDocumentCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildDocumentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChildDocument"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description DUPLICATE_RESOURCE. The file is already a document. STATE_TRANSITION_INVALID when it was not uploaded. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childDocumentRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+                docId: components["parameters"]["DocumentIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    guardianGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The guardian. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Guardian"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    guardianUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardianUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Guardian"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    guardianInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invited, and the email is on its way. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Guardian"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description STATE_TRANSITION_INVALID when the guardian already has an account. DUPLICATE_RESOURCE when the address belongs to someone else’s. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description VALIDATION_FAILED. The guardian has no email address. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    mediaUploadCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Upload the file to `upload.url`, then confirm. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MediaUpload"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description PERMISSION_DENIED or SCOPE_DENIED for the owner. CONSENT_REQUIRED when a child in the photo has no consent on record. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description RESOURCE_NOT_FOUND. The owner does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description MEDIA_TYPE_UNSUPPORTED, MEDIA_TOO_LARGE, or STORAGE_QUOTA_EXCEEDED, whose detail says how much is used and that a larger plan has more. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            /** @description STORAGE_UNAVAILABLE. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    mediaUploadComplete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MediaAsset"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description RESOURCE_NOT_FOUND. No such upload of the caller’s. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description STATE_TRANSITION_INVALID. Nothing was uploaded to the link. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description MEDIA_TOO_LARGE. The file is larger than what was asked for. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            /** @description STORAGE_UNAVAILABLE. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    mediaGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MediaAsset"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description CONSENT_REQUIRED, or PERMISSION_DENIED for what the file belongs to. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    mediaRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
     };

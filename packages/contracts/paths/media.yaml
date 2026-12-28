@@ -1,0 +1,195 @@
+# §2.10 Media — RL-C.
+# The file goes from the client straight to storage, over a signed link. Nothing is
+# shown before the worker has checked it.
+
+mediaUploads:
+  post:
+    tags: [media]
+    operationId: mediaUploadCreate
+    summary: Ask for a place to upload a file
+    description: >-
+      Needs the permission of what the file belongs to: `child:update` for a child’s
+      photo, `pickup:create` for a pickup person’s, `document:create` for a document,
+      and `media:create` for a classroom photo (DISC-034). A classroom photo names the
+      children in it, whose photo consent must be on record.
+    x-permission-code: authenticated
+    x-rate-limit-tier: RL-C
+    x-audit-events: [MEDIA-UPLOAD-REQUESTED]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/media.yaml#/MediaUploadRequest'
+    responses:
+      '201':
+        description: Upload the file to `upload.url`, then confirm.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/media.yaml#/MediaUpload'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        description: >-
+          PERMISSION_DENIED or SCOPE_DENIED for the owner. CONSENT_REQUIRED when a
+          child in the photo has no consent on record.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '404':
+        description: RESOURCE_NOT_FOUND. The owner does not exist.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        description: >-
+          MEDIA_TYPE_UNSUPPORTED, MEDIA_TOO_LARGE, or STORAGE_QUOTA_EXCEEDED, whose
+          detail says how much is used and that a larger plan has more.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+      '503':
+        description: STORAGE_UNAVAILABLE.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+
+mediaUploadComplete:
+  post:
+    tags: [media]
+    operationId: mediaUploadComplete
+    summary: Confirm an upload
+    description: >-
+      Only the person who asked for the upload. The file is then checked; read it
+      again until it is READY or QUARANTINED. Confirming twice changes nothing.
+    x-permission-code: authenticated
+    x-rate-limit-tier: RL-C
+    x-audit-events: [MEDIA-UPLOADED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Confirmed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/media.yaml#/MediaAsset'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        description: RESOURCE_NOT_FOUND. No such upload of the caller’s.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '409':
+        description: STATE_TRANSITION_INVALID. Nothing was uploaded to the link.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        description: MEDIA_TOO_LARGE. The file is larger than what was asked for.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+      '503':
+        description: STORAGE_UNAVAILABLE.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+
+mediaAsset:
+  get:
+    tags: [media]
+    operationId: mediaGet
+    summary: A file, and short-lived links to it
+    description: >-
+      The links work for five minutes. A parent gets a photo of several children only
+      when each of their own children in it has the group consent (BR-19). `links` is
+      null until the file is READY. Files of a document or a pickup person need the
+      permission to read those.
+    x-permission-code: media:read
+    x-rate-limit-tier: RL-C
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The file.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/media.yaml#/MediaAsset'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        description: CONSENT_REQUIRED, or PERMISSION_DENIED for what the file belongs to.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  delete:
+    tags: [media]
+    operationId: mediaRemove
+    summary: Delete a file
+    description: >-
+      It is gone for everyone at once. Storage is freed later, by the storage
+      lifecycle.
+    x-permission-code: media:delete
+    x-rate-limit-tier: RL-C
+    x-audit-events: [MEDIA-REMOVED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '204':
+        description: Deleted.
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

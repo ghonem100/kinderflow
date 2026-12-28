@@ -305,16 +305,54 @@ export const ENDPOINT_PROBES = Object.freeze({
   userRoleRevoke: byId('users', 'DELETE', `/users/{id}/roles/${SOME_ID}`),
 });
 
+/**
+ * In the contract, not served yet: the screens are built against the contract while the
+ * endpoints are. The task that serves an operation takes it out of this list and gives
+ * it a probe or an exemption. rbac-matrix.integration.mjs reads the list too.
+ */
+export const NOT_SERVED = Object.freeze([
+  'authMfaEnroll',
+  'authMfaVerify',
+  'childList',
+  'childCreate',
+  'childGet',
+  'childUpdate',
+  'childWithdraw',
+  'childGuardianList',
+  'childGuardianAdd',
+  'childGuardianUpdate',
+  'childGuardianRemove',
+  'guardianGet',
+  'guardianUpdate',
+  'guardianInvite',
+  'childPickupList',
+  'childPickupCreate',
+  'childPickupUpdate',
+  'childPickupRemove',
+  'childPickupApprove',
+  'childMedicalRecordList',
+  'childMedicalRecordCreate',
+  'childMedicalRecordUpdate',
+  'childConsentsGet',
+  'childConsentsUpdate',
+  'childDocumentList',
+  'childDocumentCreate',
+  'childDocumentRemove',
+  'mediaUploadCreate',
+  'mediaUploadComplete',
+  'mediaGet',
+  'mediaRemove',
+]);
+
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
 const PLATFORM =
   'platform plane: no tenant role holds the permission, and it shows the registry only';
 
 /** Operations with a permission code that cannot name another tenant's resource. */
 export const ENDPOINT_EXEMPTIONS = Object.freeze({
-  authMfaEnroll:
-    'acts on the session user only; the request carries no resource identifier, so there is no cross-tenant target to name',
-  authMfaVerify:
-    'acts on the session user only; the request carries no resource identifier, so there is no cross-tenant target to name',
+  ...Object.fromEntries(
+    NOT_SERVED.map((id) => [id, 'in the contract, but no endpoint answers yet']),
+  ),
   organizationGet: OWN_TENANT,
   organizationUpdate: OWN_TENANT,
   settingsGet: OWN_TENANT,

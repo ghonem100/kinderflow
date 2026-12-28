@@ -361,10 +361,23 @@ ClassroomRoster:
       type: array
       items:
         type: object
-        required: [child_id]
+        required: [child_id, name, date_of_birth, photo_media_id, alerts]
         properties:
           child_id:
             $ref: './common.yaml#/Uuid'
+          name:
+            $ref: './common.yaml#/LocalizedText'
+          date_of_birth:
+            type: string
+            format: date
+          photo_media_id:
+            oneOf:
+              - $ref: './common.yaml#/Uuid'
+              - type: 'null'
+          alerts:
+            type: array
+            items:
+              $ref: './children.yaml#/ChildAlert'
         additionalProperties: false
     ratio:
       type: [object, 'null']
