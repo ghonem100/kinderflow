@@ -85,6 +85,8 @@ interface ConfirmProps {
   readonly title: ReactNode;
   readonly body: ReactNode;
   readonly action: ReactNode;
+  /** Off for a step that takes nothing away. */
+  readonly destructive?: boolean;
   readonly pending: boolean;
   /** Why the last try failed. */
   readonly failure?: ReactNode;
@@ -92,11 +94,12 @@ interface ConfirmProps {
   readonly onClose: () => void;
 }
 
-/** Asks before something is taken away (Design §01: at most two choices). */
+/** Asks before a step that matters, such as taking something away (Design §01: at most two choices). */
 export function Confirm({
   title,
   body,
   action,
+  destructive = true,
   pending,
   failure,
   onConfirm,
@@ -138,7 +141,11 @@ export function Confirm({
         <Button variant="secondary" onClick={onClose}>
           {t('cancel')}
         </Button>
-        <Button variant="destructive" loading={pending} onClick={onConfirm}>
+        <Button
+          variant={destructive ? 'destructive' : 'primary'}
+          loading={pending}
+          onClick={onConfirm}
+        >
           {action}
         </Button>
       </div>

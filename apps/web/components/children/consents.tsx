@@ -8,13 +8,14 @@ import {
 } from '@kf/contracts';
 import { formatDate } from '@kf/i18n';
 import { Badge, Button, Select, toast } from '@kf/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { CircleCheck, CircleDashed, CircleX } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Failure } from '@/components/forms/parts';
 import { useViewer } from '@/components/roles';
-import { Sheet } from '@/components/sheet';
+import { Confirm, Sheet } from '@/components/sheet';
+import { ApiError } from '@/lib/api/error';
 import { useApi } from '@/lib/api/provider';
 import { useForm } from '@/lib/use-form';
 import { useChildKeys, useGuardians, versionTag, type ConsentSet } from './data';
@@ -51,7 +52,8 @@ export function ConsentBadge({ consent }: { consent: Consent }) {
 export function Consents({ childId }: { childId: string }) {
   const t = useTranslations('consents');
   const locale = useLocale();
-  const { can } = useViewer();
+  const { can, is } = useViewer();
+  const parent = is('PARENT');
   const consents = useConsents(childId);
   const guardians = useGuardians(childId);
   const [open, setOpen] = useState<ConsentSet | null>(null);
@@ -63,7 +65,7 @@ export function Consents({ childId }: { childId: string }) {
       <Loaded query={consents}>
         {(set) => (
           <>
-            {can('consent:update') ? (
+            {can('consent:update') && !parent ? (
               <Button variant="secondary" className="mb-4" onClick={() => setOpen(set)}>
                 {t('record')}
               </Button>
@@ -86,6 +88,9 @@ export function Consents({ childId }: { childId: string }) {
                         {name ? t('answeredBy', { name, date }) : t('answeredOn', { date })}
                       </p>
                     ) : null}
+                    {parent && can('consent:update') ? (
+                      <OwnAnswer childId={childId} version={set.version} consent={consent} />
+                    ) : null}
                   </Card>
                 );
               })}
@@ -94,6 +99,79 @@ export function Consents({ childId }: { childId: string }) {
         )}
       </Loaded>
       {open ? <RecordAnswers childId={childId} set={open} onClose={() => setOpen(null)} /> : null}
+    </>
+  );
+}
+
+interface OwnAnswerProps {
+  readonly childId: string;
+  readonly version: number;
+  readonly consent: Consent;
+}
+
+/** A parent answers one question at a time, and reads what the answer does before it counts. */
+function OwnAnswer({ childId, version, consent: { type, granted, decided_at } }: OwnAnswerProps) {
+  const t = useTranslations();
+  const api = useApi();
+  const { refresh } = useChildKeys(childId);
+  const [asking, setAsking] = useState<boolean | null>(null);
+  const answer = useMutation({
+    mutationFn: (value: boolean) =>
+      api.request('put', '/children/{id}/consents', {
+        params: { id: childId },
+        ifMatch: versionTag(version),
+        body: { consents: [{ type, granted: value }] },
+      }),
+    onSuccess: () => {
+      toast.success(t('common.saved'));
+      setAsking(null);
+    },
+    onError: (error) => {
+      // The other parent answered in the meantime: show that answer first.
+      if (error instanceof ApiError && error.code === 'VERSION_CONFLICT') setAsking(null);
+    },
+    onSettled: () => refresh(),
+  });
+  const choices = decided_at === null ? [true, false] : [!granted];
+  const close = () => {
+    answer.reset();
+    setAsking(null);
+  };
+  return (
+    <>
+      {asking === null ? <Failure error={answer.error} /> : null}
+      <div className="flex flex-wrap gap-3 border-t border-default pt-3">
+        {choices.map((value) => (
+          <Button
+            key={String(value)}
+            variant="secondary"
+            onClick={() => {
+              answer.reset();
+              setAsking(value);
+            }}
+          >
+            {t(
+              value
+                ? 'consents.agree'
+                : decided_at === null
+                  ? 'consents.decline'
+                  : 'consents.withdraw',
+            )}
+          </Button>
+        ))}
+      </div>
+      {asking === null ? null : (
+        <Confirm
+          title={t(`consents.${type}.question`)}
+          body={t(`consents.${type}.${asking ? 'yes' : 'no'}`)}
+          action={t(asking ? 'consents.confirmYes' : 'consents.confirmNo')}
+          destructive={false}
+          pending={answer.isPending}
+          failure={<Failure error={answer.error} />}
+          onConfirm={() => answer.mutate(asking)}
+          onClose={close}
+        />
+      )}
     </>
   );
 }
