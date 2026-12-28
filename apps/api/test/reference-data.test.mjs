@@ -226,7 +226,7 @@ test('every other Part 8 enum IS in the schema — Blueprint §4 says "all"', ()
   const pending = new Set(ENUMS_PENDING_DEFINITION);
   const expected = Object.keys(ENUMS).filter((n) => !pending.has(n));
 
-  assert.equal(expected.length, 14);
+  assert.equal(expected.length, 17);
   for (const name of expected) {
     assert.ok(name in schemaEnums, `${name} is missing from schema.prisma`);
   }

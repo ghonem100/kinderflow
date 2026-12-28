@@ -11,11 +11,16 @@ export const TENANT_FIELD = 'tenantId' as const;
 /** Models the extension scopes, and that require an RLS policy. */
 export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set([
   'AuditLog',
+  'Branch',
+  'Classroom',
+  'Subscription',
+  'TenantSettings',
 ]);
 
 /** Reference data. No tenant column; RLS class GLOBAL_READ or SELF_TENANT_ROOT. */
 export const GLOBAL_MODELS: ReadonlySet<string> = new Set([
   'FeatureFlag',
+  'Organization',
   'Permission',
   'PromptVersion',
   'Role',
@@ -33,11 +38,16 @@ export const GLOBAL_MODELS: ReadonlySet<string> = new Set([
  */
 export const TENANT_SCOPED_TABLES: ReadonlySet<string> = new Set([
   'audit_log',
+  'branches',
+  'classrooms',
+  'subscriptions',
+  'tenant_settings',
 ]);
 
 /** Reference-data tables. Note: SELF_TENANT_ROOT belongs here — ADR-010 L-6. */
 export const GLOBAL_TABLES: ReadonlySet<string> = new Set([
   'feature_flags',
+  'organizations',
   'permissions',
   'prompt_versions',
   'role_permissions',

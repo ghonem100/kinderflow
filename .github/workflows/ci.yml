@@ -249,6 +249,10 @@ jobs:
       - name: Run the audit suite
         run: pnpm --filter @kf/api test:audit
 
+      # The migration chain, the seed, and the constraints on the tables.
+      - name: Run the schema suite
+        run: pnpm --filter @kf/api test:schema
+
   # KF-S0-FE-001 — browser tests against the production web build, including
   # the axe gate from Design System §13 (zero WCAG 2.1 AA violations).
   web-e2e:
