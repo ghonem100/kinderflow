@@ -19,6 +19,7 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 
+import { AuditModule } from './shared-kernel/audit/audit.module.ts';
 import { ConfigModule } from './shared-kernel/config/config.module.ts';
 import { ConfigError, loadConfig, type AppConfig } from './shared-kernel/config/config.schema.ts';
 import { DatabaseModule } from './shared-kernel/database/database.module.ts';
@@ -45,6 +46,7 @@ try {
     LoggingModule.forRoot(config),
     DatabaseModule,
     RedisModule,
+    AuditModule,
     QueueModule,
     SystemHeartbeatModule,
   ],

@@ -37,6 +37,7 @@ const PASSWORDS = {
   super: process.env.KF_POSTGRES_PASSWORD,
   kf_migrator: process.env.KF_DB_MIGRATOR_PASSWORD,
   kf_api: process.env.KF_DB_API_PASSWORD,
+  kf_audit_writer: process.env.KF_DB_AUDIT_WRITER_PASSWORD,
 };
 
 const url = (user, password, database) =>
@@ -59,6 +60,7 @@ export function scratchDatabase(prefix = 'kf_iso') {
     super: (db = name) => url(SUPER_USER, PASSWORDS.super, db),
     migrator: url('kf_migrator', PASSWORDS.kf_migrator, name),
     api: url('kf_api', PASSWORDS.kf_api, name),
+    auditWriter: url('kf_audit_writer', PASSWORDS.kf_audit_writer, name),
   };
 
   async function create() {

@@ -215,3 +215,36 @@ jobs:
 
       - name: Run the queue suite
         run: pnpm --filter @kf/api test:queue
+
+  # KF-S0-API-004 — audit writer. Append-only grants, the kf_audit_writer insert
+  # path, chain linearity under concurrency and tamper detection are claims about
+  # a real PostgreSQL, so they get a job rather than a unit test.
+  audit:
+    name: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Start PostgreSQL (dev compose stack)
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f infrastructure/compose/dev.yml up -d --wait postgres
+
+      - name: Run the audit suite
+        run: pnpm --filter @kf/api test:audit

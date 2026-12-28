@@ -1,6 +1,8 @@
 import { Module, type DynamicModule, type Type } from '@nestjs/common';
-import { APP_FILTER, DiscoveryModule } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
 
+import { AuditContextInterceptor } from './shared-kernel/audit/audit-context.interceptor.ts';
+import { AuditModule } from './shared-kernel/audit/audit.module.ts';
 import { AuthModule, type AuthModuleOptions } from './shared-kernel/auth/auth.module.ts';
 import type { AppConfig } from './shared-kernel/config/config.schema.ts';
 import { ConfigModule } from './shared-kernel/config/config.module.ts';
@@ -35,10 +37,14 @@ export class AppModule {
         DatabaseModule,
         RedisModule,
         AuthModule.forRoot(options.auth),
+        AuditModule,
         HealthModule,
         ...(options.extraModules ?? []),
       ],
-      providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
+      providers: [
+        { provide: APP_FILTER, useClass: ProblemDetailsFilter },
+        { provide: APP_INTERCEPTOR, useClass: AuditContextInterceptor },
+      ],
     };
   }
 }
