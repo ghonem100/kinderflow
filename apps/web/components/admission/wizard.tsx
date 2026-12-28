@@ -14,7 +14,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { ChildNameFields } from '@/components/children/child-forms';
 import { ConsentQuestion, answersFrom } from '@/components/children/consents';
 import { today, useChildKeys, useGuardians } from '@/components/children/data';
-import { Account, GuardianFields, LinkFields } from '@/components/children/guardians';
+import { GuardianPicker, type PickedGuardian } from '@/components/children/guardian-picker';
+import { Account, LinkFields } from '@/components/children/guardians';
 import { MedicalFields } from '@/components/children/medical';
 import { PlacementFields } from '@/components/children/placement';
 import { Loaded } from '@/components/children/section';
@@ -37,7 +38,8 @@ interface Draft {
   /** Goes with the content, so that sending it again after a restart cannot admit the child twice. */
   readonly key: string;
   readonly step: number;
-  readonly guardians: number;
+  /** One entry for each guardian: someone registered before, or null for a new person. */
+  readonly guardians: readonly (PickedGuardian | null)[];
   readonly records: number;
   readonly answers: Readonly<Record<string, string | boolean>>;
   /** An ID number was typed. The number itself is never kept on the device. */
@@ -119,6 +121,14 @@ interface WizardProps {
   readonly onDone: (child: Admitted) => void;
 }
 
+interface GuardianRow {
+  readonly key: string;
+  readonly picked: PickedGuardian | null;
+}
+const guardianRow = (picked: PickedGuardian | null): GuardianRow => ({
+  key: crypto.randomUUID(),
+  picked,
+});
 const rowsOf = (count: number) => Array.from({ length: count }, () => crypto.randomUUID());
 
 function Wizard({ draft, onChange, onRestart, onDone }: WizardProps) {
@@ -127,12 +137,20 @@ function Wizard({ draft, onChange, onRestart, onDone }: WizardProps) {
   const { refresh } = useChildKeys('');
   const [step, setStep] = useState(draft?.step ?? 0);
   // Rows have keys of their own, so removing one keeps what was typed in the others.
-  const [guardians, setGuardians] = useState(() => rowsOf(draft?.guardians ?? 1));
+  const [guardians, setGuardians] = useState(() => (draft?.guardians ?? [null]).map(guardianRow));
   const [records, setRecords] = useState(() => rowsOf(draft?.records ?? 0));
   // What a delayed save reads: the state when it runs, not when it was asked for.
-  const latest = useRef({ step, guardians: guardians.length, records: records.length });
+  const latest = useRef({
+    step,
+    guardians: guardians.map(({ picked }) => picked),
+    records: records.length,
+  });
   useEffect(() => {
-    latest.current = { step, guardians: guardians.length, records: records.length };
+    latest.current = {
+      step,
+      guardians: guardians.map(({ picked }) => picked),
+      records: records.length,
+    };
   });
   const parts = useRef<(HTMLDivElement | null)[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -328,7 +346,7 @@ function Wizard({ draft, onChange, onRestart, onDone }: WizardProps) {
                   {primaryProblem}
                 </p>
               ) : null}
-              {guardians.map((key, index) => (
+              {guardians.map(({ key, picked }, index) => (
                 <Row
                   key={key}
                   title={t('admission.guardian', { number: index + 1 })}
@@ -336,12 +354,23 @@ function Wizard({ draft, onChange, onRestart, onDone }: WizardProps) {
                     ? {
                         onRemove: () => {
                           form.forget();
-                          setGuardians(guardians.filter((row) => row !== key));
+                          setGuardians(guardians.filter((row) => row.key !== key));
                         },
                       }
                     : {})}
                 >
-                  <GuardianFields at={`/guardians/${index}/profile`} messageFor={form.messageFor} />
+                  <GuardianPicker
+                    at={`/guardians/${index}`}
+                    picked={picked}
+                    onPick={(guardian) => {
+                      form.forget();
+                      setGuardians(
+                        guardians.map((row) => (row.key === key ? { key, picked: guardian } : row)),
+                      );
+                    }}
+                    taken={guardians.flatMap((row) => row.picked?.id ?? [])}
+                    messageFor={form.messageFor}
+                  />
                   <LinkFields
                     at={`/guardians/${index}`}
                     primary={index === 0}
@@ -355,7 +384,7 @@ function Wizard({ draft, onChange, onRestart, onDone }: WizardProps) {
                 variant="secondary"
                 icon={<Plus />}
                 className="self-start"
-                onClick={() => setGuardians([...guardians, ...rowsOf(1)])}
+                onClick={() => setGuardians([...guardians, guardianRow(null)])}
               >
                 {t('admission.addGuardian')}
               </Button>

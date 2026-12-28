@@ -18,6 +18,7 @@ import { ApiError } from '@/lib/api/error';
 import { useApi } from '@/lib/api/provider';
 import { useForm } from '@/lib/use-form';
 import { useChildKeys, useGuardians, versionTag, type ChildGuardian } from './data';
+import { GuardianPicker, type PickedGuardian } from './guardian-picker';
 import { Avatar } from './media';
 import { Card, Loaded } from './section';
 
@@ -268,6 +269,8 @@ function AddGuardian({ childId, onClose }: SheetProps) {
   const t = useTranslations();
   const api = useApi();
   const { refresh } = useChildKeys(childId);
+  const guardians = useGuardians(childId);
+  const [picked, setPicked] = useState<PickedGuardian | null>(null);
   const form = useForm({
     schema: guardianLinkRequestSchema,
     send: (body: RequestBodyOf<'/children/{id}/guardians', 'post'>) =>
@@ -282,7 +285,16 @@ function AddGuardian({ childId, onClose }: SheetProps) {
     <Sheet title={t('guardians.add')} onClose={onClose}>
       <form {...form.handlers} noValidate className="flex flex-col gap-4">
         <Failure error={form.failure} />
-        <GuardianFields at="/profile" messageFor={form.messageFor} />
+        <GuardianPicker
+          at=""
+          picked={picked}
+          onPick={(guardian) => {
+            form.forget();
+            setPicked(guardian);
+          }}
+          taken={guardians.data?.map(({ guardian }) => guardian.id) ?? []}
+          messageFor={form.messageFor}
+        />
         <LinkFields at="" messageFor={form.messageFor} />
         <Button type="submit" loading={form.pending} className="mt-2">
           {t('common.save')}

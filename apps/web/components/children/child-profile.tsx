@@ -12,7 +12,7 @@ import { Consents } from './consents';
 import { useAge, useChild, usePlaceOf, type Child } from './data';
 import { Documents } from './documents';
 import { Guardians } from './guardians';
-import { Avatar, useMedia } from './media';
+import { Avatar, PhotoStatus } from './media';
 import { Medical } from './medical';
 import { Pickups } from './pickups';
 import { Facts, Loaded } from './section';
@@ -69,8 +69,8 @@ function Header({ child }: { child: Child }) {
   const { branch, classroom } = usePlaceOf(child);
   const { can } = useViewer();
   const [open, setOpen] = useState<'edit' | 'withdraw' | null>(null);
-  const photo = 'photo_media_id' in child ? child.photo_media_id : null;
-  const { data: media } = useMedia(photo);
+  const { photo_media_id: photo, photo_thumb_url: thumb } =
+    'photo_media_id' in child ? child : { photo_media_id: null, photo_thumb_url: null };
   const other = locale === 'ar' ? 'en' : 'ar';
   const place = [branch, classroom].filter((name) => name && name !== '…');
   const editable = child.view === 'full' && !hasLeft(child) ? child : null;
@@ -78,7 +78,7 @@ function Header({ child }: { child: Child }) {
   return (
     <header className="mb-6 flex flex-col gap-4">
       <div className="flex flex-wrap items-start gap-4">
-        <Avatar name={child.name[locale]} mediaId={photo} size="xl" />
+        <Avatar name={child.name[locale]} thumb={thumb} mediaId={photo} size="xl" />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           <h1 className="text-h1 font-semibold">
             <bdi>{child.name[locale]}</bdi>
@@ -104,11 +104,7 @@ function Header({ child }: { child: Child }) {
           </Button>
         ) : null}
       </div>
-      {media?.status === 'PROCESSING' || media?.status === 'QUARANTINED' ? (
-        <p role="status" className="text-body-sm text-secondary">
-          {t(media.status === 'PROCESSING' ? 'photoWaiting' : 'photoRejected')}
-        </p>
-      ) : null}
+      <PhotoStatus mediaId={thumb ? null : photo} />
       {'alerts' in child ? <AlertChips alerts={child.alerts} /> : null}
       {child.view === 'full' && child.withdrawn_on ? (
         <div className="rounded-md bg-warning-100 p-4">

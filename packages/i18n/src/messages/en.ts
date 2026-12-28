@@ -195,6 +195,7 @@ export const en: Messages = {
     photo: 'Photo',
     photoAdd: 'Choose a photo',
     photoChange: 'Change photo',
+    fileRejected: 'The file did not pass the check. Choose another one.',
     uploading: 'Uploading the file',
     notes: 'Details',
     overrideReason: 'Reason for the exception',
@@ -298,6 +299,14 @@ export const en: Messages = {
     another: 'Admit another child',
   },
   guardians: {
+    find: 'Find a registered guardian',
+    findHelp:
+      'If they have another child here, search by name or phone number instead of entering their details.',
+    results: 'Search results',
+    notFound: "Nothing found. Enter the guardian's details.",
+    childrenOf: 'Guardian of {names}',
+    registered: '{name} is already registered',
+    someoneElse: 'Choose someone else',
     add: 'Add a guardian',
     empty: 'No guardians are registered.',
     primary: 'Primary guardian',
@@ -377,6 +386,19 @@ export const en: Messages = {
     open: 'Open',
     removeTitle: 'Remove “{title}”?',
     removeBody: 'Nobody will be able to open the document after that.',
+  },
+  approvals: {
+    intro:
+      'People whom parents added to collect their children. None of them may collect a child before you approve.',
+    empty: 'Nothing is waiting for approval.',
+    for: 'To collect <link>{name}</link>',
+    sent: 'Sent on {date}',
+    approve: 'Approve {name}',
+    refuse: 'Refuse {name}',
+    refuseShort: 'Refuse',
+    refuseTitle: 'Refuse {name}?',
+    refuseBody:
+      'The request is deleted and this person cannot collect the child. The parent can add them again.',
   },
   pickups: {
     add: 'Add a person',

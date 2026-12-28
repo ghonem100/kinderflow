@@ -55,6 +55,9 @@ const initialsOf = (name: string): string =>
 interface AvatarProps {
   readonly name: string;
   readonly size?: keyof typeof SIZES;
+  /** A link that came with the record. It saves a request for each photo in a list. */
+  readonly thumb?: string | null;
+  /** Asks for the link, and waits for a photo that is still being checked. */
   readonly mediaId?: string | null;
 }
 
@@ -62,9 +65,9 @@ interface AvatarProps {
  * A person's photo, or their initials while it loads, when there is none, and
  * when consent does not allow it (Design §05). The name always stands beside it.
  */
-export function Avatar({ name, size = 'md', mediaId = null }: AvatarProps) {
-  const { data } = useMedia(mediaId);
-  const url = data?.links?.thumb_url ?? data?.links?.url;
+export function Avatar({ name, size = 'md', thumb = null, mediaId = null }: AvatarProps) {
+  const { data } = useMedia(thumb ? null : mediaId);
+  const url = thumb ?? data?.links?.thumb_url ?? data?.links?.url;
   const [broken, setBroken] = useState<string | null>(null);
   const shape = cn('shrink-0 rounded-full', SIZES[size]);
   if (url && url !== broken) {
@@ -83,6 +86,19 @@ export function Avatar({ name, size = 'md', mediaId = null }: AvatarProps) {
     >
       {name ? initialsOf(name) : <UserRound className="size-5" />}
     </span>
+  );
+}
+
+/** Why a photo that was added does not show yet. */
+export function PhotoStatus({ mediaId }: { mediaId: string | null }) {
+  const t = useTranslations('children');
+  const { data } = useMedia(mediaId);
+  const message = { PROCESSING: 'photoWaiting', QUARANTINED: 'photoRejected' } as const;
+  if (data?.status !== 'PROCESSING' && data?.status !== 'QUARANTINED') return null;
+  return (
+    <p role="status" className="text-body-sm text-secondary">
+      {t(message[data.status])}
+    </p>
   );
 }
 
@@ -159,12 +175,16 @@ export function FileField({
   const [chosen, setChosen] = useState<{ id: string; name: string } | null>(null);
   const [refused, setRefused] = useState<ReturnType<typeof refuse>>(null);
   const documents = ownerType === 'child_document';
-  const mediaId = chosen?.id ?? current;
+  const { data: check } = useMedia(chosen?.id ?? null);
+  const rejected = check?.status === 'QUARANTINED';
+  const mediaId = (rejected ? null : chosen?.id) ?? current;
   const problem = refused
     ? t(`errors.${refused}`)
     : upload.error
       ? t(errorMessageKey(upload.error))
-      : error;
+      : rejected
+        ? t('fields.fileRejected')
+        : error;
 
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

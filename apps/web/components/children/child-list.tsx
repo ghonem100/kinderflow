@@ -6,19 +6,17 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ApiErrorCard } from '@/components/api-error-card';
 import { useViewer } from '@/components/roles';
 import { useApi } from '@/lib/api/provider';
 import { queryKey } from '@/lib/api/query';
 import { recordHref } from '@/lib/surfaces';
+import { useSearch } from '@/lib/use-search';
 import { AlertChips } from './alerts';
 import { useAge, usePlaces, type Child } from './data';
 import { Avatar } from './media';
 
-const TYPING_PAUSE_MS = 300;
-/** The API refuses a shorter search. */
-const MIN_SEARCH = 2;
 /** PURGED children have no record left to open. */
 const STATUSES = CHILD_STATUS.filter((status) => status !== 'PURGED');
 
@@ -31,19 +29,9 @@ export function ChildList() {
   const api = useApi();
   const { surface, can } = useViewer();
   const { branches, classrooms } = usePlaces();
-  const [typed, setTyped] = useState('');
-  const [search, setSearch] = useState('');
+  const { typed, setTyped, search, tooShort, clear: clearSearch } = useSearch();
   const [filters, setFilters] = useState(NO_FILTERS);
   const teacher = surface === 'teacher';
-
-  useEffect(() => {
-    const text = typed.trim();
-    const timer = setTimeout(
-      () => setSearch([...text].length >= MIN_SEARCH ? text : ''),
-      TYPING_PAUSE_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [typed]);
 
   const {
     data,
@@ -72,8 +60,7 @@ export function ChildList() {
   const children = data?.pages.flatMap((page) => page.data);
   const filtered = search !== '' || Object.values(filters).some(Boolean);
   const clear = () => {
-    setTyped('');
-    setSearch('');
+    clearSearch();
     setFilters(NO_FILTERS);
   };
   const add = can('child:create') ? (
@@ -94,11 +81,7 @@ export function ChildList() {
         <Input
           type="search"
           label={t('children.search')}
-          helper={
-            typed.trim() && [...typed.trim()].length < MIN_SEARCH
-              ? t('children.searchHelp')
-              : undefined
-          }
+          helper={tooShort ? t('children.searchHelp') : undefined}
           dir="auto"
           maxLength={100}
           value={typed}
@@ -229,7 +212,10 @@ function ChildTable({ rows }: { rows: readonly Child[] }) {
           >
             <td role="cell" className={cell}>
               <div className="flex items-start gap-3">
-                <Avatar name={child.name[locale]} />
+                <Avatar
+                  name={child.name[locale]}
+                  thumb={'photo_thumb_url' in child ? child.photo_thumb_url : null}
+                />
                 <div className="flex min-w-0 flex-col items-start gap-2">
                   <Link
                     href={recordHref(surface, 'children', child.id)}
