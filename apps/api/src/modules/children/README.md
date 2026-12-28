@@ -1,21 +1,22 @@
 # `modules/children` — ChildrenFamilies
 
-**Domain Model:** Part 2 §2.3 Children & Families (Students, Parents, Authorized Pickup, Medical, Documents, Consents)
-**SAD:** §3.1 Module Map, row **ChildrenFamilies** — Child profiles, guardians, medical info/alerts, documents, authorized pickup list, consent flags.
+**Domain Model:** Part 2 §2.3. **SAD:** §3.1, row ChildrenFamilies.
 
-Empty by design (`KF-S0-API-001` requirement 7): the folder exists so the
-boundary linter has a real tree before the first endpoint lands.
+Children, their guardians, medical records and consents.
 
-When the module gets code, it follows SAD §3.2 and Blueprint §3:
+| You want to                                | Use                                                              |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| read or change anything about a child      | `ChildAccess.find`, `hold` or `lock` first: it decides the scope |
+| list children                              | `ChildAccess.scope(access)` in the Prisma filter                 |
+| answer by role                             | `domain/views.ts` picks the form, `presentation/views.ts` builds |
+| know who sits in a classroom, from outside | `ClassroomChildren.of(tenantId, classroomId)`                    |
+| react to a change, from outside            | `DomainEvents.on('ChildEnrolled', …)` in the worker              |
+| store a national id or a medical note      | `FieldCipher`, never a plain column                              |
 
-```
-children/
-  domain/          entities and rules — never imports NestJS
-  application/     use cases and ports
-  infrastructure/  Prisma repositories and adapters
-  presentation/    controllers and DTOs (every route carries @ApiContract)
-  index.ts         the module's public surface: application services + event contracts only
-```
-
-Other modules reach this one only through `index.ts` or domain events — never
-by deep import, and never by touching its tables.
+- A child out of reach is a 404. Inside the tenant it is recorded as SEC-PERM-002, across
+  tenants as SEC-PERM-003.
+- Parents hold `guardian:update` for themself only. Where the same code would let them do
+  more, the use case asks for a staff role (`requireStaff`).
+- The wording of the consents has had no legal review. It is versioned in
+  `domain/consent-notice.ts`.
+- Nothing deletes a child. Withdrawal sets `retention_until`; the purge is Sprint 7 work.

@@ -7,11 +7,16 @@ import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import type { Access } from '../../../shared-kernel/auth/access.ts';
 import { CrossTenantTripwire } from '../../../shared-kernel/auth/tripwire.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import {
+  present,
+  requireValid,
+  requireVersion,
+  requireWritten,
+} from '../../../shared-kernel/database/versioned.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
 import { checkAgeRange } from '../domain/rules.ts';
-import { lockBranch } from '../infrastructure/row-lock.ts';
-import { present, requireValid, requireVersion, requireWritten } from './versioned.ts';
+import { lockBranch, lockClassroom } from '../infrastructure/row-lock.ts';
 
 export interface ClassroomFields {
   readonly branch_id: string;
@@ -123,12 +128,21 @@ export class ClassroomService {
     });
   }
 
-  /** Sprint 2 adds the refusal while children are enrolled (`CLASSROOM_HAS_CHILDREN`). */
+  /**
+   * Refused while children sit in it. Their module depends on this one, so the count is
+   * read here instead of asked for.
+   */
   archive(tenantId: string, access: Access, id: string, version: number): Promise<Classroom> {
     return this.prisma.unitOfWork(tenantId, async () => {
+      await this.find(access, id);
+      await lockClassroom(id);
       const before = await this.find(access, id);
       if (before.status === 'ARCHIVED') return before;
       requireVersion(before, version);
+      const seated = await this.prisma.client.child.count({
+        where: { classroomId: id, status: { in: ['ENROLLED', 'PAUSED'] }, deletedAt: null },
+      });
+      if (seated > 0) throw new AppError('CLASSROOM_HAS_CHILDREN');
       return this.write('CLASSROOM-ARCHIVED', before, { status: 'ARCHIVED' });
     });
   }

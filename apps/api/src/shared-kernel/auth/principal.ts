@@ -9,7 +9,7 @@ import type { PermissionCode } from '@kf/contracts';
 import type { Request } from 'express';
 
 import type { Access } from './access.ts';
-import type { ScopeBinding } from './scope.ts';
+import type { RoleScope, ScopeBinding } from './scope.ts';
 
 export interface Principal {
   readonly userId: string;
@@ -50,12 +50,12 @@ export abstract class ScopeResolver {
   abstract scopes(
     principal: Principal,
     permission: PermissionCode,
-  ): Promise<readonly ScopeBinding[]> | readonly ScopeBinding[];
+  ): Promise<readonly RoleScope[]> | readonly RoleScope[];
 }
 
 /** Nobody holds any scope. Fails closed. */
 export class NoScopeResolver extends ScopeResolver {
-  scopes(): readonly ScopeBinding[] {
+  scopes(): readonly RoleScope[] {
     return [];
   }
 }

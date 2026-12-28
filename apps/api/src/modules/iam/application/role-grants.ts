@@ -23,7 +23,7 @@ export interface GrantRequest {
 
 /** A role with a place that was checked. */
 export interface Grant {
-  readonly role: StaffRole | 'SUPER_ADMIN';
+  readonly role: StaffRole | 'SUPER_ADMIN' | 'PARENT';
   readonly place: Place | null;
 }
 

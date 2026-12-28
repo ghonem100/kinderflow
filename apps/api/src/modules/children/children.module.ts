@@ -1,0 +1,33 @@
+import { Module } from '@nestjs/common';
+
+import { IamModule } from '../iam/index.ts';
+import { TenancyModule } from '../tenancy/index.ts';
+import { ChildAccess } from './application/child-access.ts';
+import { ChildService } from './application/child.service.ts';
+import { ClassroomChildren } from './application/classroom-children.ts';
+import { ConsentService } from './application/consent.service.ts';
+import { GuardianService } from './application/guardian.service.ts';
+import { MedicalService } from './application/medical.service.ts';
+import { Placement } from './application/placement.ts';
+import { CareController } from './presentation/care.controller.ts';
+import { ChildrenController } from './presentation/children.controller.ts';
+import {
+  ChildGuardiansController,
+  GuardiansController,
+} from './presentation/guardians.controller.ts';
+
+@Module({
+  imports: [IamModule, TenancyModule],
+  controllers: [ChildrenController, ChildGuardiansController, GuardiansController, CareController],
+  providers: [
+    ChildAccess,
+    ChildService,
+    ClassroomChildren,
+    ConsentService,
+    GuardianService,
+    MedicalService,
+    Placement,
+  ],
+  exports: [ClassroomChildren],
+})
+export class ChildrenModule {}

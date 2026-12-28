@@ -4,9 +4,14 @@ import { Injectable } from '@nestjs/common';
 import type { Organization, TenantSettings } from '../../../generated/prisma/client.ts';
 import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import {
+  present,
+  requireValid,
+  requireVersion,
+  requireWritten,
+} from '../../../shared-kernel/database/versioned.ts';
 import { checkQuietHours } from '../domain/rules.ts';
 import { fromTimeColumn, toTimeColumn } from '../infrastructure/time-of-day.ts';
-import { present, requireValid, requireVersion, requireWritten } from './versioned.ts';
 
 export interface OrganizationChanges {
   readonly name?: { readonly ar: string; readonly en: string };

@@ -864,6 +864,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/guardians": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Guardians in the caller’s scope
+         * @description Search matches part of a name or of a phone number, the closest first. Without `q`, oldest record first. A parent finds only themself.
+         */
+        get: operations["guardianList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/authorized-pickups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pickup entries of all children in the caller’s scope
+         * @description Oldest first. With `filter[status]` pending_approval it is the approval queue. Always read fresh.
+         */
+        get: operations["pickupList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/guardians/{id}": {
         parameters: {
             query?: never;
@@ -954,7 +994,7 @@ export interface paths {
         };
         /**
          * A file, and short-lived links to it
-         * @description The links work for five minutes. A parent gets a photo of several children only when each of their own children in it has the group consent (BR-19). `links` is null until the file is READY. Files of a document or a pickup person need the permission to read those.
+         * @description The links work for five minutes. A parent gets a photo of several children only when every child in it has the group consent (BR-19). `links` is null until the file is READY. Files of a document or a pickup person need the permission to read those.
          */
         get: operations["mediaGet"];
         put?: never;
@@ -1582,6 +1622,8 @@ export interface components {
             status: components["schemas"]["ChildStatus"];
             branch_id: components["schemas"]["Uuid"];
             classroom_id: components["schemas"]["Uuid"] | null;
+            branch_name: components["schemas"]["LocalizedText"];
+            classroom_name: components["schemas"]["LocalizedText"] | null;
             /** Format: date */
             enrolled_on: string | null;
             /** @description For `GET /media/{id}`. Null without a photo. */
@@ -1779,6 +1821,20 @@ export interface components {
             granted_by: components["schemas"]["Uuid"] | null;
             /** Format: date-time */
             decided_at: string | null;
+        };
+        GuardianListItem: {
+            guardian: components["schemas"]["Guardian"];
+            /** @description Their children whom the caller may see, to tell two people of one name apart. */
+            children: components["schemas"]["ChildReference"][];
+        };
+        ChildReference: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedText"];
+        };
+        PickupListItem: {
+            pickup: components["schemas"]["AuthorizedPickup"];
+            child: components["schemas"]["ChildReference"];
+            branch_id: components["schemas"]["Uuid"];
         };
         ConsentSet: {
             consents: components["schemas"]["Consent"][];
@@ -3320,6 +3376,15 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            /** @description SUBSCRIPTION_LIMIT_REACHED. The plan has no room for another child. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             403: components["responses"]["Forbidden"];
             /** @description STATE_TRANSITION_INVALID. The branch or the classroom is not open. */
             409: {
@@ -3330,7 +3395,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description CLASSROOM_CAPACITY_EXCEEDED or AGE_RANGE_VIOLATION, unless the owner sent `placement_override`. VALIDATION_FAILED otherwise, with a pointer to each field. Without a primary guardian the pointer is `/guardians`. SUBSCRIPTION_LIMIT_REACHED at the plan’s number of children. */
+            /** @description CLASSROOM_CAPACITY_EXCEEDED or AGE_RANGE_VIOLATION, unless the owner sent `placement_override`. VALIDATION_FAILED otherwise, with a pointer to each field. Without a primary guardian the pointer is `/guardians`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4044,6 +4109,76 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    guardianList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Part of a name or phone number, at least two characters. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["GuardianListItem"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    pickupList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only entries with this status. */
+                "filter[status]"?: "pending_approval" | "active" | "inactive";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PickupListItem"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };
     };

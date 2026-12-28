@@ -198,7 +198,10 @@ export class ScopeGuard implements CanActivate {
     const context = kfContext(req);
     if (!context.principal) throw new AppError('AUTH_REQUIRED');
 
-    const access = new Access(await this.resolver.scopes(context.principal, spec.permission));
+    const access = new Access(
+      await this.resolver.scopes(context.principal, spec.permission),
+      context.principal.userId,
+    );
     if (!permits(spec.scope, access)) throw await this.denials.denied(req, spec, 'SCOPE_DENIED');
     context.access = access;
     return true;
@@ -214,6 +217,8 @@ function permits(scope: RouteScope | undefined, access: Access): boolean {
     case 'branch':
     case 'classroom':
       return staff;
+    case 'child':
+      return staff || access.parentUserId !== null;
     case 'platform':
       return access.platform;
     default:

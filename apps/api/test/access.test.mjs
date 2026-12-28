@@ -7,7 +7,10 @@ import { scopesOf, sessionWindow } from '../dist/modules/iam/domain/session-poli
 
 const reach = (...grants) => {
   const access = new Access(
-    scopesOf(grants.map((g) => ({ branchId: null, classroomId: null, ...g }))),
+    grants.flatMap((g) =>
+      scopesOf([{ branchId: null, classroomId: null, ...g }]).map((s) => ({ ...s, role: g.role })),
+    ),
+    'user',
   );
   return {
     b1: access.coversBranch('b1'),
@@ -26,7 +29,7 @@ test('each role reaches what RBAC §2.3 says', () => {
   assert.deepEqual(reach({ role: 'TEACHER', classroomId: 'c1' }), { ...NONE, c1: true });
 });
 
-test('AC2 — a parent reaches nothing until S2 replaces the stub', () => {
+test('a parent reaches no branch and no classroom', () => {
   assert.deepEqual(reach({ role: 'PARENT' }), NONE);
 });
 
@@ -45,4 +48,19 @@ test('one admin role is enough for the 12-hour cap, and losing it does not lift 
   assert.deepEqual(at(['TEACHER', 'BRANCH_MANAGER']), { expiresAt: cap, absoluteExpiresAt: cap });
   assert.deepEqual(at(['TEACHER'], cap), { expiresAt: cap, absoluteExpiresAt: cap });
   assert.equal(at(['PARENT']).absoluteExpiresAt, null);
+});
+
+test('the roles at a place are those whose scope covers it', () => {
+  const access = new Access(
+    [
+      { level: 'branch', id: 'b1', role: 'BRANCH_MANAGER' },
+      { level: 'classroom', id: 'c9', role: 'TEACHER' },
+      { level: 'own-children', role: 'PARENT' },
+    ],
+    'user',
+  );
+  assert.deepEqual([...access.rolesAt({ branchId: 'b1', classroomId: 'c1' })], ['BRANCH_MANAGER']);
+  assert.deepEqual([...access.rolesAt({ branchId: 'b9', classroomId: 'c9' })], ['TEACHER']);
+  assert.deepEqual([...access.rolesAt({ branchId: 'b9', classroomId: null })], []);
+  assert.equal(access.parentUserId, 'user');
 });

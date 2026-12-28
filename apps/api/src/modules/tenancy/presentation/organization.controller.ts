@@ -55,9 +55,11 @@ export class OrganizationController {
   @Get('subscription')
   @ApiContract(fromContract(OPERATIONS, 'subscriptionGet', { scope }))
   async subscription(@Req() req: Request) {
-    const active = await this.prisma.unitOfWork(tenantOf(req), () => this.plans.active());
-    if (!active) throw new AppError('RESOURCE_NOT_FOUND');
-    return { data: subscriptionView(active) };
+    return this.prisma.unitOfWork(tenantOf(req), async () => {
+      const active = await this.plans.active();
+      if (!active) throw new AppError('RESOURCE_NOT_FOUND');
+      return { data: subscriptionView(active, await this.plans.childrenInUse()) };
+    });
   }
 
   @Get('feature-flags')

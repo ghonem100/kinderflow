@@ -170,6 +170,10 @@ paths:
     $ref: './paths/children.yaml#/childDocuments'
   /children/{id}/documents/{docId}:
     $ref: './paths/children.yaml#/childDocument'
+  /guardians:
+    $ref: './paths/children.yaml#/guardians'
+  /authorized-pickups:
+    $ref: './paths/children.yaml#/pickups'
   /guardians/{id}:
     $ref: './paths/children.yaml#/guardian'
   /guardians/{id}/invite:
@@ -427,6 +431,12 @@ components:
       $ref: './components/schemas/children.yaml#/MedicalRecordUpdateRequest'
     Consent:
       $ref: './components/schemas/children.yaml#/Consent'
+    GuardianListItem:
+      $ref: './components/schemas/children.yaml#/GuardianListItem'
+    ChildReference:
+      $ref: './components/schemas/children.yaml#/ChildReference'
+    PickupListItem:
+      $ref: './components/schemas/children.yaml#/PickupListItem'
     ConsentSet:
       $ref: './components/schemas/children.yaml#/ConsentSet'
     ConsentAnswer:

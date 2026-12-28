@@ -9,7 +9,13 @@
  * outside it is answered like one that does not exist.
  */
 import { AppError } from '../errors/app-error.ts';
-import type { ScopeBinding } from './scope.ts';
+import type { RoleScope, ScopeBinding } from './scope.ts';
+
+/** Where a record is. */
+export interface Location {
+  readonly branchId: string;
+  readonly classroomId?: string | null;
+}
 
 export class Access {
   /** The whole tenant. */
@@ -17,14 +23,16 @@ export class Access {
   readonly branchIds: readonly string[];
   readonly classroomIds: readonly string[];
   /**
-   * Parents. STUB until S2 links children to guardians: it reaches nothing, and the
-   * ScopeGuard refuses a caller who has only this on every route that is not
-   * declared `self`.
+   * A parent: the account whose own children the permission covers. Null for everyone
+   * else. Only routes declared `child` or `self` let a caller in who has just this.
    */
-  readonly ownChildren: boolean;
+  readonly parentUserId: string | null;
   readonly platform: boolean;
 
-  constructor(scopes: readonly ScopeBinding[]) {
+  constructor(
+    private readonly scopes: readonly RoleScope[],
+    userId: string,
+  ) {
     const ids = (level: ScopeBinding['level']): string[] =>
       scopes.flatMap((scope) => (scope.level === level && scope.id ? [scope.id] : []));
     const has = (level: ScopeBinding['level']): boolean =>
@@ -32,7 +40,7 @@ export class Access {
     this.tenant = has('tenant');
     this.branchIds = ids('branch');
     this.classroomIds = ids('classroom');
-    this.ownChildren = has('own-children');
+    this.parentUserId = has('own-children') ? userId : null;
     this.platform = has('platform');
   }
 
@@ -42,6 +50,15 @@ export class Access {
 
   coversClassroom(classroom: { readonly id: string; readonly branchId: string }): boolean {
     return this.coversBranch(classroom.branchId) || this.classroomIds.includes(classroom.id);
+  }
+
+  /** The staff roles that reach this place, for answers that differ by role. */
+  rolesAt({ branchId, classroomId }: Location): ReadonlySet<string> {
+    const reaches = ({ level, id }: ScopeBinding): boolean =>
+      level === 'tenant' ||
+      (level === 'branch' && id === branchId) ||
+      (level === 'classroom' && id === classroomId);
+    return new Set(this.scopes.filter(reaches).map(({ role }) => role));
   }
 
   /**
@@ -65,7 +82,9 @@ export class Access {
  *   tenant     one record or a list that everyone holding the permission sees whole
  *   branch     the use case filters by `Access` at branch level
  *   classroom  the use case filters by `Access` at classroom level
+ *   child      staff at classroom level, and parents: the use case filters with
+ *              `ChildAccess`, which also knows the caller's own children
  *   self       the use case decides from who is asking (own account, own sessions)
  *   platform   the platform plane
  */
-export type RouteScope = 'tenant' | 'branch' | 'classroom' | 'self' | 'platform';
+export type RouteScope = 'tenant' | 'branch' | 'classroom' | 'child' | 'self' | 'platform';

@@ -42,6 +42,14 @@ export class PlanService {
   }
 
   /**
+   * Inside a unit of work: the children in care, which is what the plan limits. Read here
+   * because the Children module depends on this one.
+   */
+  childrenInUse(): Promise<number> {
+    return this.prisma.client.child.count({ where: { withdrawnOn: null, deletedAt: null } });
+  }
+
+  /**
    * Inside a unit of work: refuses when `total`, counted with the new one, goes over
    * the plan. For counts and capacity; storage and AI have their own error codes.
    */

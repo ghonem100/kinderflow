@@ -7,11 +7,15 @@ import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import type { Access } from '../../../shared-kernel/auth/access.ts';
 import { CrossTenantTripwire } from '../../../shared-kernel/auth/tripwire.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import {
+  present,
+  requireVersion,
+  requireWritten,
+} from '../../../shared-kernel/database/versioned.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
 import { lockBranch } from '../infrastructure/row-lock.ts';
 import { toTimeColumn } from '../infrastructure/time-of-day.ts';
-import { present, requireVersion, requireWritten } from './versioned.ts';
 
 export interface BranchFields {
   readonly name: { readonly ar: string; readonly en: string };
@@ -135,7 +139,10 @@ export class BranchService {
       const open = await this.prisma.client.classroom.count({
         where: { branchId: id, status: { not: 'ARCHIVED' } },
       });
-      if (open > 0) throw new AppError('BRANCH_NOT_EMPTY');
+      const waiting = await this.prisma.client.child.count({
+        where: { branchId: id, withdrawnOn: null, deletedAt: null },
+      });
+      if (open + waiting > 0) throw new AppError('BRANCH_NOT_EMPTY');
       return this.write('BRANCH-ARCHIVED', before, { status: 'ARCHIVED' });
     });
   }

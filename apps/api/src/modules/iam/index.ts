@@ -5,6 +5,7 @@ export { FirstAccounts, type FirstAccount } from './application/first-accounts.t
 export { GrantScopeResolver } from './application/grant-scope.resolver.ts';
 export { UserNames } from './application/user-names.ts';
 export { InvitationService, type IssuedInvitation } from './application/invitation.service.ts';
+export { ParentAccounts } from './application/parent-accounts.ts';
 export { RoleGrants } from './application/role-grants.ts';
 export { SessionPrincipalResolver } from './application/session-principal.resolver.ts';
 export { SessionService, type RevocationReason } from './application/session.service.ts';
