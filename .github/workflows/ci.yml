@@ -236,8 +236,48 @@ jobs:
           corepack enable
           corepack prepare --activate
 
-      - name: Bring up the dev stack
+      - name: Bring up the dev stack (migrate + seed, OPS-002a AC1)
         run: bash scripts/dev-setup.sh
+
+      # OPS-002a AC2: a second run succeeds and changes no data. The
+      # fingerprint covers every row of the six tier-1 tables, updated_at
+      # included, so a re-seed that rewrites rows fails this, not just one
+      # that duplicates them.
+      - name: Second run leaves the seeded data identical (AC2)
+        run: |
+          fingerprint() {
+            docker compose --env-file .env -f infrastructure/compose/dev.yml exec -T postgres \
+              psql -U postgres -d kf_dev -At -c "
+                SELECT string_agg(t || ':' || n || ':' || h, ' ' ORDER BY t) FROM (
+                  SELECT 'subscription_plans' t, count(*) n, md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) h FROM subscription_plans x
+                  UNION ALL SELECT 'roles', count(*), md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM roles x
+                  UNION ALL SELECT 'permissions', count(*), md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM permissions x
+                  UNION ALL SELECT 'role_permissions', count(*), md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM role_permissions x
+                  UNION ALL SELECT 'feature_flags', count(*), md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM feature_flags x
+                  UNION ALL SELECT 'prompt_versions', count(*), md5(coalesce(string_agg(x::text, '|' ORDER BY x::text), '')) FROM prompt_versions x
+                ) s"
+          }
+          before="$(fingerprint)"
+          echo "after run 1: $before"
+          case "$before" in *"roles:0:"*|*"permissions:0:"*) echo "seed wrote nothing"; exit 1 ;; esac
+          bash scripts/dev-setup.sh
+          after="$(fingerprint)"
+          echo "after run 2: $after"
+          [ "$before" = "$after" ] || { echo "second run changed the seeded data"; exit 1; }
+
+      # OPS-002 AC2, now satisfiable (OPS-002a AC4): the API boots from .env
+      # and reaches Postgres, Redis and S3.
+      - name: The API connects to every dependency (AC4)
+        run: |
+          pnpm --filter @kf/api build
+          set -a; . ./.env; set +a
+          node apps/api/dist/main.js > api.log 2>&1 &
+          for i in $(seq 1 30); do
+            code="$(curl -s -o ready.json -w '%{http_code}' "http://localhost:${KF_API_PORT:-3000}/api/v1/health/ready" || true)"
+            [ "$code" = "200" ] && { cat ready.json; echo; exit 0; }
+            sleep 2
+          done
+          echo "readiness never went 200 (last: $code)"; cat ready.json || true; cat api.log; exit 1
 
       - name: Object storage accepts a signed upload
         run: |

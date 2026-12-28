@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # KinderFlow — one-command local development environment (KF-S0-OPS-002).
 #
-#   scripts/dev-setup.sh              bring the stack up and wait for health
+#   scripts/dev-setup.sh              bring the stack up, wait for health,
+#                                     migrate, and seed tier-1 reference data
 #   scripts/dev-setup.sh --tools      also start pgAdmin
 #   scripts/dev-setup.sh --reset      destroy volumes first, then rebuild
 #   scripts/dev-setup.sh --down       stop the stack, keep the data
@@ -44,7 +45,7 @@ for arg in "$@"; do
     --reset) DO_RESET=1 ;;
     --down) DO_DOWN=1 ;;
     -h | --help)
-      sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -220,6 +221,32 @@ done
 # fails until both exist, so "storage is healthy" above already proves them.
 ok "Buckets '${KF_S3_BUCKET_MEDIA:-kf-media}' and '${KF_S3_BUCKET_BACKUPS:-kf-backups}' are present"
 
+# --- migrate and seed (KF-S0-OPS-002a) --------------------------------------
+# Both steps run on the host, against the stack that just went healthy, as
+# kf_migrator (KF_DATABASE_MIGRATION_URL). Both are idempotent: `migrate
+# deploy` applies only what is pending, and the tier-1 seed's guarded upserts
+# write nothing on a second run. So re-running this script is always safe.
+#
+# The demo tenant is NOT provisioned here yet. M-001 holds reference data only;
+# the tenant tables and the provisioning workflow arrive in Sprint 1
+# (KF-S1-TENANT-008). A step that printed "demo tenant ready" with nothing to
+# create would make a half-built environment look complete, so the banner says
+# what is missing instead.
+if [ ! -d node_modules ] || [ ! -d apps/api/node_modules ]; then
+  log "Installing workspace dependencies (first run only)"
+  pnpm install --frozen-lockfile
+fi
+
+log "Applying database migrations"
+pnpm --filter @kf/api exec prisma migrate deploy ||
+  die "prisma migrate deploy failed. Check KF_DATABASE_MIGRATION_URL in .env and the Postgres log."
+ok "Migrations applied"
+
+log "Seeding tier-1 reference data"
+pnpm --filter @kf/api run seed ||
+  die "The tier-1 seed failed. See its output above."
+ok "Tier-1 reference data present (plans, roles, permissions, feature flags, prompts)"
+
 # --- summary ---------------------------------------------------------------
 cat <<BANNER
 
@@ -251,33 +278,12 @@ fi
 
 cat <<'BANNER'
 
+  Database     migrated and seeded with tier-1 reference data.
+               No demo tenant yet: tenant tables arrive with KF-S1-TENANT-008.
+
   Apps run on the host, not in Docker, so they hot-reload (Sprint 0 Guide 2.1).
 
   Reset the data:  scripts/dev-setup.sh --reset
   Stop, keep data: scripts/dev-setup.sh --down
 
 BANNER
-
-# ===========================================================================
-# HAND-OFF: database migration and seeding
-#
-# The Sprint 0 Guide describes this script as
-#     compose up -> migrate -> seed tier-1 -> seed demo tenant -> print URLs
-# The three middle steps are NOT implemented here, and their absence is
-# deliberate rather than forgotten (KF-S0-OPS-002, decision D-17).
-#
-# Nothing exists to run yet: Prisma, the schema, migrations M-000/M-001 and the
-# seed scripts all arrive with KF-S0-API-003, which is itself blocked on ADR-010
-# from the TR-10 spike (KF-S0-RLS-001) — and that spike needs this stack. The
-# ordering is a genuine dependency chain, not an oversight.
-#
-# Adding them here is tracked as KF-S0-OPS-002a, to be executed immediately
-# after KF-S0-API-003 lands. That task appends, after the health wait:
-#     pnpm --filter @kf/api exec prisma migrate deploy
-#     pnpm --filter @kf/api run seed:tier1
-#     pnpm --filter @kf/api run seed:demo-tenant
-#
-# This script deliberately does NOT stub those steps. A stub that prints
-# "seeding..." and does nothing is worse than an absence: it makes a broken
-# environment look healthy.
-# ===========================================================================
