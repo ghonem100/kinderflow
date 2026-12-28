@@ -968,7 +968,11 @@
 
 ---
 
-## KF-S0-DOC-001 — README, development guide, architecture overview
+## KF-S0-DOC-001 — README, development guide, architecture overview ✅ DONE
+
+> **Status:** DONE · 2026-12-28. Closes DISC-002.
+> **Dry run:** performed by the implementing agent on a fresh clone, following only the README and the development guide, through every test tier. It found that `pnpm --filter @kf/api dev` could not start (it looked for `tsc` in the package's own `.bin`, but `typescript` is a root dependency), fixed in the same PR. A run by a person who did not take part in Phases 0–8 is **still outstanding** and belongs to the Sprint 0 exit checklist's "Onboarding" row.
+> **Corrected against the task notes:** `pnpm lint:migrations` is no longer red by design, because M-001 landed; the guide says why it would fail on an empty scope. `prisma migrate dev` cannot be used (it resets the shadow database and loses `uuid_generate_v7()`), so the guide documents `prisma migrate diff`.
 
 **Objective** — Make the repository self-explanatory; resolve DISC-002.
 

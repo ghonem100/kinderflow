@@ -521,6 +521,7 @@ Full ADRs in `docs/Decisions/` (one file each). Summary:
 | ADR-007 | Modular Monolith | Team size, deployment simplicity, extraction-ready boundaries; microservices deferred by evidence, not fashion |
 | ADR-008 | Shared DB + shared schema + RLS | §4.1 decision matrix; single-migration ops at 1,000+ tenants; engine-level isolation |
 | ADR-009 | PWA-first | Founder decision D3; one codebase, no store gatekeeping at MVP; native V2 for push/biometrics depth |
+| ADR-010 | Prisma × RLS integration: client extension + `SET LOCAL` per transaction | Proven by the TR-10 spike (26/26 probes); module code holds no tenant handling; overhead is a fixed ~1.8 ms per operation, budgeted at ≤3 ms p95 |
 
 ---
 
