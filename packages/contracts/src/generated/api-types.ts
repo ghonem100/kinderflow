@@ -386,7 +386,7 @@ export interface paths {
         };
         /**
          * Children and assigned staff
-         * @description `children` is empty until Sprint 2 and `ratio` is null until Sprint 3.
+         * @description `ratio` counts the children who are here now, and the staff assigned to the classroom.
          */
         get: operations["classroomRosterGet"];
         put?: never;
@@ -1076,7 +1076,7 @@ export interface paths {
         put?: never;
         /**
          * Correct a day, or ask for it
-         * @description BR-12. A correction by the owner or the branch manager counts at once; one by other staff waits for approval. Works on open and closed days.
+         * @description BR-12. A correction by the branch manager counts at once; one by other staff waits for approval. Works on open and closed days.
          */
         post: operations["attendanceAmendmentCreate"];
         delete?: never;

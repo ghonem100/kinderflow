@@ -413,6 +413,26 @@ export const ENDPOINT_PROBES = Object.freeze({
     direction: 'CHECK_IN',
     device_recorded_at: '2026-09-01T06:00:00Z',
   }),
+  attendanceDayGet: byId('attendance_days', 'GET', '/attendance-days/{id}'),
+  childAttendanceDayList: byId('children', 'GET', '/children/{id}/attendance-days'),
+  attendanceAmendmentCreate: byId('attendance_days', 'POST', '/attendance-days/{id}/amendments', {
+    kind: 'ADD',
+    direction: 'CHECK_IN',
+    occurred_at: '2026-09-01T06:00:00Z',
+    reason: 'x',
+  }),
+  attendanceAmendmentApprove: byId(
+    'attendance_amendments',
+    'POST',
+    '/attendance-amendments/{id}/approve',
+  ),
+  attendanceAmendmentReject: byId(
+    'attendance_amendments',
+    'POST',
+    '/attendance-amendments/{id}/reject',
+    { reason: 'x' },
+  ),
+  branchPresenceGet: byId('branches', 'GET', '/branches/{id}/presence'),
   childDocumentList: byId('children', 'GET', '/children/{id}/documents'),
   childDocumentCreate: byId('children', 'POST', '/children/{id}/documents', {
     type: 'OTHER',
@@ -444,17 +464,9 @@ export const ENDPOINT_PROBES = Object.freeze({
 export const NOT_SERVED = Object.freeze([
   'authMfaEnroll',
   'authMfaVerify',
-  'attendanceAmendmentApprove',
-  'attendanceAmendmentCreate',
-  'attendanceAmendmentList',
-  'attendanceAmendmentReject',
-  'attendanceDayGet',
-  'attendanceDayList',
   'attendanceEventReview',
   'attendanceEventSync',
   'attendanceReviewList',
-  'branchPresenceGet',
-  'childAttendanceDayList',
   'syncStateGet',
 ]);
 
@@ -483,6 +495,10 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   childList: 'a foreign branch in the filter gives an empty list; children.integration.mjs',
   childCreate:
     'a foreign branch, classroom or guardian in the body is refused; children.integration.mjs',
+  attendanceDayList:
+    'a foreign branch in the filter gives an empty list; attendance-days.integration.mjs',
+  attendanceAmendmentList:
+    'a foreign branch in the filter gives an empty list; attendance-days.integration.mjs',
   guardianList: OWN_TENANT,
   pickupList: OWN_TENANT,
   roleList: 'reference data',

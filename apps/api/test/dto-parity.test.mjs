@@ -25,7 +25,9 @@ import {
   medicalRecordUpdateRequestSchema,
   childDocumentCreateRequestSchema,
   mediaUploadRequestSchema,
+  attendanceAmendmentCreateRequestSchema,
   attendanceEventCreateRequestSchema,
+  attendanceRejectRequestSchema,
   pickupCreateRequestSchema,
   pickupUpdateRequestSchema,
   organizationUpdateRequestSchema,
@@ -38,7 +40,11 @@ import {
   userUpdateRequestSchema,
 } from '@kf/contracts';
 
-import { AttendanceEventCreateDto } from '../dist/modules/attendance/presentation/attendance.dto.js';
+import {
+  AttendanceAmendmentCreateDto,
+  AttendanceEventCreateDto,
+  AttendanceRejectDto,
+} from '../dist/modules/attendance/presentation/attendance.dto.js';
 import {
   ChildCreateDto,
   ChildUpdateDto,
@@ -521,6 +527,33 @@ CASES.push({
   fields: { ...EVENT_FIELDS, device_id: ID_OR_NULL },
   optional: [],
 });
+const AMENDED = {
+  direction: { valid: ['CHECK_OUT'], invalid: ['OUT', '', null] },
+  occurred_at: INSTANT,
+  pickup_person_id: ID_OR_NULL,
+  presented_person: nullable(text(0, 200)),
+  reason: text(1, 500),
+};
+CASES.push(
+  {
+    dto: AttendanceAmendmentCreateDto,
+    schema: attendanceAmendmentCreateRequestSchema,
+    body: { kind: 'ADD', reason: 'x' },
+    fields: {
+      ...AMENDED,
+      kind: { valid: ['CORRECT', 'VOID'], invalid: ['REVIEW', '', null] },
+      entry_id: ID,
+    },
+    optional: [],
+  },
+  {
+    dto: AttendanceRejectDto,
+    schema: attendanceRejectRequestSchema,
+    body: { reason: 'x' },
+    fields: { reason: text(1, 500) },
+    optional: [],
+  },
+);
 
 const pipe = createValidationPipe();
 const accepts = (metatype, body) =>

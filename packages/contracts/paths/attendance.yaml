@@ -359,7 +359,7 @@ attendanceDayAmendments:
     operationId: attendanceAmendmentCreate
     summary: Correct a day, or ask for it
     description: >-
-      BR-12. A correction by the owner or the branch manager counts at once; one by other staff waits for
+      BR-12. A correction by the branch manager counts at once; one by other staff waits for
       approval. Works on open and closed days.
     x-permission-code: attendance:amend
     x-rate-limit-tier: RL-B

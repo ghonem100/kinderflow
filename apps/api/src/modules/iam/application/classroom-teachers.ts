@@ -12,6 +12,20 @@ export interface Teacher {
 export class ClassroomTeachers {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Inside a unit of work: how many there are in each of these classrooms. */
+  async count(classroomIds: readonly string[]): Promise<(classroomId: string) => number> {
+    const grants = await this.prisma.client.userRole.findMany({
+      where: {
+        classroomId: { in: [...classroomIds] },
+        role: { code: 'TEACHER' },
+        user: { status: 'ACTIVE', deletedAt: null },
+      },
+      select: { classroomId: true, userId: true },
+      distinct: ['classroomId', 'userId'],
+    });
+    return (id) => grants.filter(({ classroomId }) => classroomId === id).length;
+  }
+
   of(tenantId: string, classroomId: string): Promise<Teacher[]> {
     return this.prisma.unitOfWork(tenantId, async () => {
       const users = await this.prisma.client.user.findMany({
