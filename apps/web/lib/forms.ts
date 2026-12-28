@@ -147,6 +147,7 @@ const BY_FIELD: Readonly<Record<string, keyof Messages['fields']['invalid']>> = 
   type: 'choice',
   title: 'title',
   expires_on: 'date',
+  valid_until: 'date',
   withdrawn_on: 'date',
   media_id: 'file',
   occurred_at: 'time',

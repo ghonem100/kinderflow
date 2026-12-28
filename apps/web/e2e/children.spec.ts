@@ -1,7 +1,16 @@
 /** KF-S2-FE-CON-002 acceptance: the list of children and one child's record, by role. */
 import { expect, test, type Page } from '@playwright/test';
 import { LOCALE_COOKIE } from '../lib/locale-cookie';
-import { ALLERGY, LAYLA, MONA, OTHER_BRANCH, child, defaults, fakeChildren } from './children-api';
+import {
+  ALLERGY,
+  LAYLA,
+  MONA,
+  OTHER_BRANCH,
+  child,
+  defaults,
+  fakeChildren,
+  pickup,
+} from './children-api';
 import { expectAccessible, problem, signIn } from './support';
 
 const rows = (page: Page) => page.getByRole('row').filter({ has: page.getByRole('cell') });
@@ -308,6 +317,25 @@ test('pickups: waiting entries say so, and full ID numbers are asked for', async
   expect(api.writes[0]?.path).toMatch(/approve$/);
   expect(api.writes[0]?.headers['if-match']).toBe('"1"');
   await expectAccessible(page);
+});
+
+test('pickups: a permission that ended does not read as authorized, and can be renewed', async ({
+  page,
+  context,
+}) => {
+  await signIn(context, 'BRANCH_MANAGER');
+  const api = await fakeChildren(context);
+  api.data.pickups = [pickup('سارة سالم', 'active', { valid_until: '2026-01-31' })];
+  await page.goto(`${RECORD}?tab=pickups`);
+  const entry = page.getByRole('listitem').filter({ hasText: 'سارة سالم' });
+  await expect(entry).toContainText('انتهى التصريح في 31 يناير 2026');
+  await expect(entry.getByText('مصرح له', { exact: true })).toHaveCount(0);
+  await entry.getByRole('button', { name: /تعديل/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByLabel('آخر يوم في التصريح')).toHaveValue('2026-01-31');
+  await sheet.getByLabel('آخر يوم في التصريح').fill('');
+  await sheet.getByRole('button', { name: 'حفظ' }).click();
+  await expect.poll(() => api.writes[0]?.body).toEqual({ valid_until: null });
 });
 
 test('only the owner withdraws a child, and a withdrawn record cannot be edited', async ({

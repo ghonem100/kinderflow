@@ -590,6 +590,12 @@ export const en: Messages = {
       'The request is deleted and this person cannot collect the child. The parent can add them again.',
   },
   pickups: {
+    expired: 'Permission ended',
+    until: 'May collect until {date}',
+    ended: 'The permission ended on {date}',
+    validUntil: 'Last day of the permission',
+    validUntilHelp:
+      'Leave empty for a lasting permission. After this day the gate refuses the person.',
     add: 'Add a person',
     edit: "Edit {name}'s details",
     empty: 'Nobody is authorized to collect the child.',
