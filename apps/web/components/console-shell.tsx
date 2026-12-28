@@ -2,12 +2,13 @@
 
 import { clsx } from 'clsx';
 import { Bell, CircleUser, Menu, PanelRightClose, PanelRightOpen, Search, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { SECTION_LABEL, SURFACE_LABEL } from '@/lib/labels';
 import { hrefFor, type SectionId, type SurfaceAccess } from '@/lib/surfaces';
 import { BottomNav, bottomNavItem } from './bottom-nav';
+import { LocaleSwitch } from './locale-switch';
 import { SectionIcon } from './section-icon';
 import { MAIN_ID, SkipLink } from './skip-link';
 
@@ -20,6 +21,7 @@ interface NavListProps {
 }
 
 function NavList({ access, collapsed = false }: NavListProps) {
+  const t = useTranslations();
   const pathname = usePathname();
   const item = (section: SectionId) => {
     const href = hrefFor(access, section);
@@ -29,7 +31,7 @@ function NavList({ access, collapsed = false }: NavListProps) {
         <Link
           href={href}
           aria-current={active ? 'page' : undefined}
-          title={collapsed ? SECTION_LABEL[section] : undefined}
+          title={collapsed ? t(`sections.${section}`) : undefined}
           className={clsx(
             'focus-ring flex min-h-touch items-center gap-3 rounded-md px-3 font-medium',
             collapsed && 'justify-center',
@@ -39,14 +41,14 @@ function NavList({ access, collapsed = false }: NavListProps) {
           )}
         >
           <SectionIcon section={section} />
-          <span className={clsx(collapsed && 'sr-only')}>{SECTION_LABEL[section]}</span>
+          <span className={clsx(collapsed && 'sr-only')}>{t(`sections.${section}`)}</span>
         </Link>
       </li>
     );
   };
 
   return (
-    <nav aria-label="التنقل الرئيسي" className="flex-1 overflow-y-auto p-3">
+    <nav aria-label={t('shell.mainNavigation')} className="flex-1 overflow-y-auto p-3">
       <ul className="flex flex-col gap-1">{access.primary.map(item)}</ul>
       {access.secondary.length > 0 ? (
         <ul className="mt-4 flex flex-col gap-1 border-t border-default pt-4">
@@ -70,6 +72,7 @@ interface ConsoleShellProps {
  * neutral-900 topbar so it cannot be mistaken for a tenant (Design §4.1).
  */
 export function ConsoleShell({ access, children }: ConsoleShellProps) {
+  const t = useTranslations();
   const pathname = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -105,20 +108,20 @@ export function ConsoleShell({ access, children }: ConsoleShellProps) {
           className="focus-ring m-3 flex min-h-touch items-center justify-center gap-3 rounded-md text-secondary hover:bg-sunken"
         >
           <CollapseIcon aria-hidden className="size-5 ltr:-scale-x-100" />
-          <span className={clsx(collapsed && 'sr-only')}>طي القائمة</span>
+          <span className={clsx(collapsed && 'sr-only')}>{t('shell.collapseMenu')}</span>
         </button>
       </aside>
 
       <dialog
         ref={drawer}
-        aria-label="القائمة"
+        aria-label={t('shell.menu')}
         className="ms-0 me-auto my-0 h-dvh max-h-none w-sidebar flex-col bg-surface text-primary shadow-3 backdrop:bg-neutral-950/50 open:flex"
       >
         <div className="flex min-h-topbar items-center justify-between px-4">
           <span className="text-h3 font-semibold text-primary-600">KinderFlow</span>
           <button
             type="button"
-            aria-label="إغلاق القائمة"
+            aria-label={t('shell.closeMenu')}
             onClick={() => drawer.current?.close()}
             className={iconButton}
           >
@@ -137,33 +140,41 @@ export function ConsoleShell({ access, children }: ConsoleShellProps) {
         >
           <button
             type="button"
-            aria-label="فتح القائمة"
+            aria-label={t('shell.openMenu')}
             onClick={openDrawer}
             className={clsx(iconButton, 'hidden md:flex lg:hidden')}
           >
             <Menu aria-hidden className="size-5" />
           </button>
-          <nav aria-label="مسار الصفحة" className="min-w-0 flex-1">
+          <nav aria-label={t('shell.breadcrumb')} className="min-w-0 flex-1">
             <ol className="flex items-center gap-2 text-body-sm">
-              <li className="hidden text-secondary sm:block">{SURFACE_LABEL[access.surface]}</li>
+              <li className="hidden text-secondary sm:block">
+                {t(`surfaces.${platform ? 'platform' : 'console'}`)}
+              </li>
               {current ? (
                 <li aria-current="page" className="truncate font-medium">
                   <span aria-hidden className="hidden pe-2 text-secondary sm:inline">
                     /
                   </span>
-                  {SECTION_LABEL[current]}
+                  {t(`sections.${current}`)}
                 </li>
               ) : null}
             </ol>
           </nav>
+          <LocaleSwitch />
           {/* Slots from Design §4.1. Each is enabled by the task that owns it. */}
-          <button type="button" aria-label="بحث" disabled className={iconButton}>
+          <button type="button" aria-label={t('shell.search')} disabled className={iconButton}>
             <Search aria-hidden className="size-5" />
           </button>
-          <button type="button" aria-label="الإشعارات" disabled className={iconButton}>
+          <button
+            type="button"
+            aria-label={t('shell.notifications')}
+            disabled
+            className={iconButton}
+          >
             <Bell aria-hidden className="size-5" />
           </button>
-          <button type="button" aria-label="الحساب" disabled className={iconButton}>
+          <button type="button" aria-label={t('shell.account')} disabled className={iconButton}>
             <CircleUser aria-hidden className="size-5" />
           </button>
         </header>
@@ -183,7 +194,7 @@ export function ConsoleShell({ access, children }: ConsoleShellProps) {
             className={clsx(bottomNavItem, 'rounded-md text-secondary')}
           >
             <Menu aria-hidden className="size-5" />
-            المزيد
+            {t('shell.more')}
           </button>
         </BottomNav>
       </div>

@@ -206,5 +206,7 @@ export const FOCUS = { width: 2, offset: 2 } as const;
 /** §03. */
 export const FONT = {
   ar: '"IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui',
-  en: '"IBM Plex Sans", system-ui',
+  // Arabic names appear in the English interface too, so the Arabic face comes
+  // before the system font.
+  en: '"IBM Plex Sans", "IBM Plex Sans Arabic", system-ui',
 } as const;
