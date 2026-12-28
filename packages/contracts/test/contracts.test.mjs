@@ -36,7 +36,6 @@ import {
   ERRORS,
   errorTypeUri,
   ENUMS,
-  ENUMS_PENDING_DEFINITION,
   ALL_DOMAIN_EVENTS,
   isDomainEventName,
   OPERATIONS,
@@ -408,19 +407,14 @@ test('the problem type URI is derived from the code', () => {
 // Enums
 // ===========================================================================
 
-test('all sixteen Part 8 enums are present, plus the nine of DISC-029 and DISC-032', () => {
-  assert.equal(Object.keys(ENUMS).length, 25);
+test('all sixteen Part 8 enums are present, plus twelve of DISC-029, DISC-032 and DISC-038', () => {
+  assert.equal(Object.keys(ENUMS).length, 28);
   assert.ok('MediaStatus' in ENUMS, 'Part 8 writes "Media Status"; DISC-018 corrects the spelling');
   assert.equal('Media Status' in ENUMS, false);
 });
 
-test('enums with no approved member set are empty and declared as such', () => {
-  // PlanCode left this list on 2026-09-06 (founder: SMALL/MEDIUM/LARGE), which
-  // is what unblocked KF-S0-API-003's subscription_plans seed.
-  assert.deepEqual([...ENUMS_PENDING_DEFINITION].sort(), ['NotificationChannel', 'SyncStatus']);
-  for (const name of ENUMS_PENDING_DEFINITION) {
-    assert.equal(ENUMS[name].length, 0, `${name} must stay empty until DISC-017 is answered`);
-  }
+test('every enum has members — DISC-017', () => {
+  for (const [name, members] of Object.entries(ENUMS)) assert.ok(members.length > 0, name);
 });
 
 test('the enums that could be established carry their members', () => {

@@ -4,6 +4,7 @@ import {
   Ban,
   Banknote,
   Bell,
+  BellRing,
   BookOpen,
   CheckCheck,
   Circle,
@@ -11,9 +12,11 @@ import {
   CircleCheck,
   CircleDashed,
   CirclePause,
+  CirclePlus,
   CircleX,
   Clock,
   CloudUpload,
+  Copy,
   Ellipsis,
   Eye,
   FilePen,
@@ -27,6 +30,8 @@ import {
   Lock,
   LogIn,
   LogOut,
+  Mail,
+  MessageSquare,
   Moon,
   OctagonAlert,
   Package,
@@ -54,7 +59,7 @@ import type { ENUMS } from '@kf/contracts';
  * The single table of status presentation (Design §05): one color, icon and
  * label per domain enum value. `satisfies` makes a new or renamed value in
  * `@kf/contracts` a compile error here, and the test repeats the check at run
- * time. SyncStatus and NotificationChannel have no members yet (DISC-017).
+ * time.
  *
  * Categories, such as a payment method, are neutral: color means state.
  */
@@ -141,8 +146,18 @@ export const STATUS = {
     CHECK_IN: as('success', LogIn, 'وصول', 'Check-in'),
     CHECK_OUT: as('neutral', LogOut, 'انصراف', 'Check-out'),
   },
-  SyncStatus: {},
-  NotificationChannel: {},
+  SyncStatus: {
+    APPLIED: as('success', CircleCheck, 'سُجّل', 'Recorded'),
+    DUPLICATE: as('neutral', Copy, 'مكرر', 'Duplicate'),
+    PENDING_REVIEW: as('warning', Eye, 'بانتظار المراجعة', 'Pending review'),
+    REJECTED: as('danger', CircleX, 'مرفوض', 'Rejected'),
+  },
+  NotificationChannel: {
+    IN_APP: as('neutral', Bell, 'داخل التطبيق', 'In the app'),
+    PUSH: as('neutral', BellRing, 'إشعار فوري', 'Push'),
+    EMAIL: as('neutral', Mail, 'بريد إلكتروني', 'Email'),
+    SMS: as('neutral', MessageSquare, 'رسالة نصية', 'Text message'),
+  },
   NotificationStatus: {
     PENDING: as('warning', Clock, 'بانتظار الإرسال', 'Pending'),
     SENT: as('info', Send, 'أُرسل', 'Sent'),
@@ -221,6 +236,21 @@ export const STATUS = {
     MEDICAL_REPORT: as('neutral', HeartPulse, 'تقرير طبي', 'Medical report'),
     CONTRACT: as('neutral', FilePen, 'عقد', 'Contract'),
     OTHER: as('neutral', StickyNote, 'أخرى', 'Other'),
+  },
+  AttendanceDayStatus: {
+    OPEN: as('info', Clock, 'مفتوح', 'Open'),
+    CLOSED: as('neutral', Lock, 'مغلق', 'Closed'),
+  },
+  AttendanceAmendmentKind: {
+    ADD: as('info', CirclePlus, 'إضافة', 'Added'),
+    CORRECT: as('info', FilePen, 'تصحيح', 'Corrected'),
+    VOID: as('neutral', Trash2, 'إلغاء', 'Voided'),
+    REVIEW: as('neutral', Search, 'مراجعة', 'Reviewed'),
+  },
+  AttendanceAmendmentStatus: {
+    PENDING: as('warning', Clock, 'بانتظار الموافقة', 'Pending approval'),
+    APPROVED: as('success', CircleCheck, 'معتمد', 'Approved'),
+    REJECTED: as('danger', CircleX, 'مرفوض', 'Rejected'),
   },
 } as const satisfies {
   readonly [E in StatusEnum]: Readonly<Record<StatusValue<E>, StatusPresentation>>;

@@ -11,7 +11,7 @@ Children, their guardians, medical records, consents and the people who may coll
 | answer by role                             | `domain/views.ts` picks the form, `presentation/views.ts` builds       |
 | know who sits in a classroom, from outside | `ClassroomChildren.of(tenantId, classroomId)`                          |
 | react to a change, from outside            | `DomainEvents.on('ChildEnrolled', …)` in the worker                    |
-| know whether a person may collect a child  | `PickupAuthorization.allows(childId, pickupId)`, inside a unit of work |
+| know whether a person may collect a child  | `PickupAuthorization.decide(childId, pickupId)`, inside a unit of work |
 | store a national id or a medical note      | `FieldCipher`, never a plain column                                    |
 
 - A child out of reach is a 404. Inside the tenant it is recorded as SEC-PERM-002, across

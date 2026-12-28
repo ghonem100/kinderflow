@@ -17,13 +17,6 @@
 //     `kf_migrator` is NOCREATEROLE and `pg_stat_statements` needs a preloaded
 //     library, so neither can come from a migration run as `kf_migrator`. See
 //     `infrastructure/postgres/bootstrap.sql` and DISC-021.
-//
-//   · No `SyncStatus`, no `NotificationChannel`. Both are Part 8 enums whose
-//     member sets no approved document defines (DISC-017), and PostgreSQL
-//     cannot usefully hold a valueless enum. Neither has a table before M-005,
-//     so nothing here is blocked; whichever migration first needs one creates
-//     it once the gap is answered. `@kf/contracts` carries them as `never` so a
-//     use fails to compile rather than guessing a member.
 
 generator client {
   provider = "prisma-client"
@@ -43,7 +36,7 @@ datasource db {
 // Enums — Domain Part 8. Members and their document citations live in
 // `@kf/contracts/enums`; the parity test asserts these two agree.
 //
-// All fourteen are created by M-001 even though none of M-001's own tables uses
+// The first fourteen are created by M-001 even though none of M-001's own tables uses
 // one, because Blueprint §4's M-001 row says "Enums (all, Domain Part 8)".
 // M-002…M-007 are the consumers.
 // ---------------------------------------------------------------------------
@@ -58,6 +51,53 @@ enum LifecycleStatus {
   DELETED
 
   @@map("lifecycle_status")
+}
+
+/// How a recorded attendance event was taken in (API Contract §5; DISC-017). Never
+/// changes on the row. REJECTED is an answer only: what a manager refused.
+enum SyncStatus {
+  APPLIED
+  DUPLICATE
+  PENDING_REVIEW
+  REJECTED
+
+  @@map("sync_status")
+}
+
+/// SAD §2 and §10; DISC-017. Its first table is `notifications`.
+enum NotificationChannel {
+  IN_APP
+  PUSH
+  EMAIL
+  SMS
+
+  @@map("notification_channel")
+}
+
+/// Domain §2.4 L.
+enum AttendanceDayStatus {
+  OPEN
+  CLOSED
+
+  @@map("attendance_day_status")
+}
+
+/// What an amendment does to the day (DISC-038).
+enum AttendanceAmendmentKind {
+  ADD
+  CORRECT
+  VOID
+  REVIEW
+
+  @@map("attendance_amendment_kind")
+}
+
+enum AttendanceAmendmentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("attendance_amendment_status")
 }
 
 /// Child lifecycle. Domain §2.3; retention per BR-20 / D8.
@@ -480,10 +520,11 @@ model Branch {
   updatedAt              DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt              DateTime?    @map("deleted_at") @db.Timestamptz(6)
 
-  organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  classrooms   Classroom[]
-  userRoles    UserRole[]
-  children     Child[]
+  organization   Organization    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  classrooms     Classroom[]
+  userRoles      UserRole[]
+  children       Child[]
+  attendanceDays AttendanceDay[]
 
   @@unique([tenantId, id])
   @@index([tenantId, status])
@@ -610,12 +651,14 @@ model User {
   updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt          DateTime?  @map("deleted_at") @db.Timestamptz(6)
 
-  organization    Organization?        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  refreshFamilies RefreshTokenFamily[]
-  mfaEnrollments  MfaEnrollment[]
-  roles           UserRole[]
+  organization        Organization?        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  refreshFamilies     RefreshTokenFamily[]
+  mfaEnrollments      MfaEnrollment[]
+  roles               UserRole[]
   /// At most one, by partial unique index.
-  guardians       Guardian[]
+  guardians           Guardian[]
+  recordedAttendance  AttendanceEvent[]    @relation("EventRecorder")
+  submittedAttendance AttendanceEvent[]    @relation("EventSubmitter")
 
   @@unique([tenantId, email])
   @@unique([tenantId, id])
@@ -756,6 +799,7 @@ model Child {
   documents                ChildDocument[]
   photo                    MediaAsset?               @relation(fields: [tenantId, photoMediaId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   classroomPhotos          MediaAssetChild[]
+  attendanceDays           AttendanceDay[]
 
   @@unique([tenantId, id])
   @@index([tenantId, branchId, status])
@@ -829,6 +873,8 @@ model AuthorizedPickup {
   /// How the gate recognises the person when there is no photo.
   identityDescriptor   String?   @map("identity_descriptor") @db.VarChar(300)
   photoMediaId         String?   @map("photo_media_id") @db.Uuid
+  /// The last day the person may collect the child. NULL has no end.
+  validUntil           DateTime? @map("valid_until") @db.Date
   /// The gate accepts this person. Only an approved entry can have it.
   isActive             Boolean   @default(false) @map("is_active")
   submittedBy          String?   @map("submitted_by") @db.Uuid
@@ -840,8 +886,10 @@ model AuthorizedPickup {
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  child Child       @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  photo MediaAsset? @relation(fields: [tenantId, photoMediaId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  child                Child                 @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  photo                MediaAsset?           @relation(fields: [tenantId, photoMediaId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  attendanceEvents     AttendanceEvent[]
+  attendanceAmendments AttendanceAmendment[]
 
   @@unique([tenantId, id])
   @@index([tenantId, childId, isActive])
@@ -970,6 +1018,137 @@ model ChildDocument {
 
   @@index([tenantId, childId, docType])
   @@map("child_documents")
+}
+
+// ---------------------------------------------------------------------------
+// M-005a — attendance. Domain Part 3 rows 24 to 26; Domain §2.4; BR-01, BR-11, BR-12.
+//
+// An event is never changed. What counts is the view `attendance_entries`: the applied
+// events, with the approved amendments in place of what they correct. The database
+// checks on that view that a day goes in, out, in, out.
+// ---------------------------------------------------------------------------
+
+/// Domain Part 3 row 24 — AU, OL. One child on one day of the branch's calendar.
+/// @kf-tenancy tenant-scoped
+model AttendanceDay {
+  id          String              @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String              @map("tenant_id") @db.Uuid
+  childId     String              @map("child_id") @db.Uuid
+  /// Where the child was that day. They may move later.
+  branchId    String              @map("branch_id") @db.Uuid
+  classroomId String?             @map("classroom_id") @db.Uuid
+  date        DateTime            @db.Date
+  status      AttendanceDayStatus @default(OPEN)
+  closedAt    DateTime?           @map("closed_at") @db.Timestamptz(6)
+  /// The day closed with the child still checked in. Nobody invents the check-out.
+  needsReview Boolean             @default(false) @map("needs_review")
+  version     Int                 @default(1)
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child      Child                 @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch     Branch                @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  events     AttendanceEvent[]
+  amendments AttendanceAmendment[]
+
+  @@unique([tenantId, childId, date])
+  @@unique([tenantId, id])
+  /// The target of `attendance_events`: the day and its child, together.
+  @@unique([tenantId, id, childId])
+  @@index([tenantId, branchId, date])
+  @@map("attendance_days")
+}
+
+/// Domain Part 3 row 25 — AU. Immutable, by trigger.
+/// @kf-tenancy tenant-scoped
+model AttendanceEvent {
+  id                   String              @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId             String              @map("tenant_id") @db.Uuid
+  attendanceDayId      String              @map("attendance_day_id") @db.Uuid
+  childId              String              @map("child_id") @db.Uuid
+  branchId             String              @map("branch_id") @db.Uuid
+  direction            AttendanceDirection
+  /// By the server's clock. For an offline event, the device's time corrected.
+  occurredAt           DateTime            @map("occurred_at") @db.Timestamptz(6)
+  /// What the device's clock said, right or wrong.
+  deviceRecordedAt     DateTime            @map("device_recorded_at") @db.Timestamptz(6)
+  /// Made on the device: the same event sent twice is one row.
+  clientEventId        String              @map("client_event_id") @db.Uuid
+  deviceId             String?             @map("device_id") @db.Uuid
+  syncStatus           SyncStatus          @map("sync_status")
+  /// Why the event waits for a person: a code of the error catalog.
+  reviewCode           String?             @map("review_code") @db.VarChar(64)
+  /// The event that this one repeats.
+  duplicateOf          String?             @map("duplicate_of") @db.Uuid
+  pickupPersonId       String?             @map("pickup_person_id") @db.Uuid
+  /// The name of someone who is not on the child's list.
+  presentedPerson      String?             @map("presented_person") @db.VarChar(200)
+  /// The gate already said no: the child stayed.
+  blockedAtGate        Boolean             @default(false) @map("blocked_at_gate")
+  /// Minutes after closing time, when that is past the grace. Kept, because the closing
+  /// time may change.
+  lateByMinutes        Int?                @map("late_by_minutes")
+  note                 String?             @db.VarChar(500)
+  /// BR-05: what the person at the gate confirmed they had read.
+  acknowledgedAlertIds String[]            @default([]) @map("acknowledged_alert_ids") @db.Uuid
+  recordedBy           String              @map("recorded_by") @db.Uuid
+  /// Who sent it, when a colleague's device did: the claim about recorded_by is theirs.
+  submittedBy          String?             @map("submitted_by") @db.Uuid
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  day        AttendanceDay         @relation(fields: [tenantId, attendanceDayId, childId], references: [tenantId, id, childId], onDelete: Restrict, onUpdate: Restrict)
+  recorder   User                  @relation("EventRecorder", fields: [tenantId, recordedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  submitter  User?                 @relation("EventSubmitter", fields: [tenantId, submittedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  pickup     AuthorizedPickup?     @relation(fields: [tenantId, pickupPersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  survivor   AttendanceEvent?      @relation("Repeats", fields: [tenantId, attendanceDayId, duplicateOf], references: [tenantId, attendanceDayId, id], onDelete: Restrict, onUpdate: Restrict)
+  repeats    AttendanceEvent[]     @relation("Repeats")
+  amendments AttendanceAmendment[]
+
+  @@unique([tenantId, clientEventId])
+  /// The target of amendments: an event of the same day.
+  @@unique([tenantId, attendanceDayId, id])
+  @@index([tenantId, branchId, occurredAt])
+  @@map("attendance_events")
+}
+
+/// Domain Part 3 row 26 — AU. A correction, or a manager's decision on an event that
+/// waits. Decided once, then immutable, by trigger.
+/// @kf-tenancy tenant-scoped
+model AttendanceAmendment {
+  id              String                    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId        String                    @map("tenant_id") @db.Uuid
+  attendanceDayId String                    @map("attendance_day_id") @db.Uuid
+  kind            AttendanceAmendmentKind
+  /// The event it corrects, voids or decides on.
+  eventId         String?                   @map("event_id") @db.Uuid
+  /// The earlier amendment it corrects or voids.
+  replacesId      String?                   @map("replaces_id") @db.Uuid
+  /// What is right. NULL when nothing takes the place of the old entry.
+  direction       AttendanceDirection?
+  occurredAt      DateTime?                 @map("occurred_at") @db.Timestamptz(6)
+  pickupPersonId  String?                   @map("pickup_person_id") @db.Uuid
+  /// Who collected the child, when that person is not on the list.
+  presentedPerson String?                   @map("presented_person") @db.VarChar(200)
+  lateByMinutes   Int?                      @map("late_by_minutes")
+  reason          String                    @db.VarChar(500)
+  status          AttendanceAmendmentStatus @default(PENDING)
+  requestedBy     String                    @map("requested_by") @db.Uuid
+  decidedBy       String?                   @map("decided_by") @db.Uuid
+  decidedAt       DateTime?                 @map("decided_at") @db.Timestamptz(6)
+  decisionNote    String?                   @map("decision_note") @db.VarChar(500)
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  day        AttendanceDay         @relation(fields: [tenantId, attendanceDayId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  event      AttendanceEvent?      @relation(fields: [tenantId, attendanceDayId, eventId], references: [tenantId, attendanceDayId, id], onDelete: Restrict, onUpdate: Restrict)
+  replaces   AttendanceAmendment?  @relation("Replaces", fields: [tenantId, attendanceDayId, replacesId], references: [tenantId, attendanceDayId, id], onDelete: Restrict, onUpdate: Restrict)
+  replacedBy AttendanceAmendment[] @relation("Replaces")
+  pickup     AuthorizedPickup?     @relation(fields: [tenantId, pickupPersonId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, attendanceDayId, id])
+  @@index([tenantId, status])
+  @@map("attendance_amendments")
 }
 
 // ---------------------------------------------------------------------------

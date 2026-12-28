@@ -23,7 +23,7 @@ import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
 import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
 import { MediaFiles } from '../../media/index.ts';
 import { pickupStatus, type PickupStatus } from '../domain/pickups.ts';
-import { IN_CARE } from '../domain/rules.ts';
+import { dayOf, IN_CARE } from '../domain/rules.ts';
 import { mayApprovePickup, mayReadNationalId } from '../domain/views.ts';
 import { ChildAccess, type ChildRow } from './child-access.ts';
 import { ChildMedia } from './child-media.ts';
@@ -36,6 +36,7 @@ export interface PickupFields {
   readonly national_id?: string | null;
   readonly identity_descriptor?: string | null;
   readonly photo_media_id?: string | null;
+  readonly valid_until?: string | null;
 }
 export interface PickupChanges extends Partial<PickupFields> {
   readonly is_active?: boolean;
@@ -232,11 +233,12 @@ export class PickupService {
 
   /** The columns that may be left out, once the new photo is in place. */
   private async optional(childId: string, from: string | null, fields: Partial<PickupFields>) {
-    const { photo_media_id: photoMediaId } = fields;
+    const { photo_media_id: photoMediaId, valid_until: validUntil } = fields;
     if (photoMediaId !== undefined)
       await this.media.replacePhoto('pickup_photo', childId, { from, to: photoMediaId });
     return {
       ...(photoMediaId !== undefined && { photoMediaId }),
+      ...(validUntil !== undefined && { validUntil: validUntil && dayOf(validUntil) }),
       ...nationalIdColumns(this.cipher, FIELD, fields.national_id),
     };
   }
@@ -316,4 +318,5 @@ const snapshot = (row: AuthorizedPickup) => ({
   nationalIdCiphertext: row.nationalIdCiphertext,
   identityDescriptor: row.identityDescriptor,
   photoMediaId: row.photoMediaId,
+  validUntil: row.validUntil,
 });

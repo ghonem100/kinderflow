@@ -100,6 +100,7 @@ export const pickupCreateRequestSchema = z.object({
   national_id: nationalIdSchema.nullable().optional(),
   identity_descriptor: z.string().max(300).nullable().optional(),
   photo_media_id: uuidSchema.nullable().optional(),
+  valid_until: day.nullable().optional(),
 });
 export type PickupCreateRequestInput = z.infer<typeof pickupCreateRequestSchema>;
 

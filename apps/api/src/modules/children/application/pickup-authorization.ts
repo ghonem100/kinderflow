@@ -1,23 +1,60 @@
 /**
- * The gate's question (BR-01), for the attendance module in Sprint 3: may this person
- * collect this child now? Always read from the database.
+ * The gate's question (BR-01; KF-S3-ATT-002): may this person collect this child? Every
+ * path that checks a child out asks it here, and it is always read from the database.
  */
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
-import { mayCollect } from '../domain/pickups.ts';
-import { IN_CARE } from '../domain/rules.ts';
+import { refusalOf, type PickupRefusal } from '../domain/pickups.ts';
+import { isInCare, todayIn } from '../domain/rules.ts';
+
+export interface PickupDecision {
+  /** Null: the person may collect the child. */
+  readonly refusal: PickupRefusal | null;
+  /** The person, if the nursery knows them, on whatever list they are. */
+  readonly person: { readonly id: string; readonly fullName: string } | null;
+}
 
 @Injectable()
 export class PickupAuthorization {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Inside a unit of work. An entry of another child is a no, like a missing one. */
-  async allows(childId: string, pickupId: string): Promise<boolean> {
-    const entry = await this.prisma.client.authorizedPickup.findFirst({
-      where: { id: pickupId, childId, child: { deletedAt: null, status: { in: [...IN_CARE] } } },
-      select: { isActive: true, approvedAt: true, deletedAt: true },
+  /**
+   * Inside a unit of work. Lock the child first (`ChildAccess.hold`): a change to its
+   * list then comes before this question or after the check-out, never between.
+   */
+  async decide(
+    childId: string,
+    pickupId: string | null,
+    at: Date = new Date(),
+  ): Promise<PickupDecision> {
+    const child = await this.prisma.client.child.findFirst({
+      where: { id: childId },
+      select: { id: true, status: true, deletedAt: true, branch: { select: { timezone: true } } },
     });
-    return entry !== null && mayCollect(entry);
+    if (!child) return { refusal: 'CHILD_NOT_IN_CARE', person: null };
+    const entry =
+      pickupId === null
+        ? undefined
+        : await this.prisma.client.authorizedPickup.findFirst({
+            where: { id: pickupId },
+            select: {
+              id: true,
+              childId: true,
+              fullName: true,
+              isActive: true,
+              approvedAt: true,
+              deletedAt: true,
+              validUntil: true,
+            },
+          });
+    return {
+      refusal: refusalOf({
+        child: { id: child.id, inCare: child.deletedAt === null && isInCare(child.status) },
+        entry,
+        today: todayIn(child.branch.timezone, at),
+      }),
+      person: entry ? { id: entry.id, fullName: entry.fullName } : null,
+    };
   }
 }

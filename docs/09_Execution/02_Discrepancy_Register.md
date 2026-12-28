@@ -218,7 +218,8 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Impact | **Blocks part of `KF-S0-API-003`.** M-001 creates these as PostgreSQL enums and the tier-1 seed inserts `subscription_plans` rows keyed by `PlanCode`. Part 8's own note says additive changes are safe but renames need expand-contract, so a guessed member becomes a migration rather than an edit |
 | Recommended resolution | Founder answers three questions: the stored domain of `sync_status`; whether `IN_APP` is a notification channel alongside push/email/SMS; and the three plan codes. Then `enums.ts` is filled and the gap closes. Members are **not** invented in the meantime — the empty tuple fails the build at the point of use, which is the correct place to find out |
 | ADR required | No — documentation gap, not a design decision |
-| Priority | **P1** — `PlanCode` and `SyncStatus` are needed by `KF-S0-API-003` (M-001 seed, M-005 attendance) |
+| Resolution (2026-12-28, with `KF-S3-ATT-001`) | `SyncStatus` is `APPLIED, DUPLICATE, PENDING_REVIEW, REJECTED`, the four of API Contract §5. The first three are stored; `REJECTED` is only an answer to the device, and a check keeps it out of the table. `NotificationChannel` is `IN_APP, PUSH, EMAIL, SMS`: the three of SAD §10 and the in-app one of SAD §2. A channel without a provider is simply not used |
+| Priority | **Resolved** |
 
 ## DISC-018 — Domain Part 8 spells an enum "Media Status", with a space
 
@@ -467,6 +468,42 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-038 — What a correction of attendance holds, and who decides on an event that waits
+
+| Field | Content |
+|---|---|
+| Document | Domain Model §2.4 and Part 3 rows 24 to 26; API Contract §2.6 and §5.3; `KF-S3-ATT-001`, `KF-S3-ATT-008`, `KF-S3-SYNC-005` |
+| Current implementation | Three enums besides those of Part 8: `AttendanceDayStatus` (`OPEN`, `CLOSED`, with a flag for review), `AttendanceAmendmentKind` (`ADD`, `CORRECT`, `VOID`, `REVIEW`) and `AttendanceAmendmentStatus`. Events never change. A manager's decision on an event that waited is an amendment of kind `REVIEW`, so the view `attendance_entries` shows what counts: the applied events with the approved amendments in their place. Both triggers check the order on that view |
+| Approved design | Names the three tables and the rules, and lists no members. It does not say where a manager's decision on a waiting event is kept |
+| Impact | High if missed: without `VOID` a check-in of the wrong child could never be taken back, and a decision kept on the event would break BR-12 |
+| Recommended resolution | Add the enums to Part 8 and the view to Part 3 at the next revision |
+| ADR required | No |
+| Priority | **P2** |
+
+## DISC-039 — A pickup permission had no end
+
+| Field | Content |
+|---|---|
+| Document | `KF-S3-ATT-002` (the decision matrix names an expired entry) vs. Domain Model Part 3 row 18 and API Contract §2.5 |
+| Current implementation | `authorized_pickups.valid_until`, optional, the last day on which the person may collect the child, counted in the branch's time zone |
+| Approved design | **Silent.** No column says when a permission ends |
+| Impact | Low. Without it, someone let in for a week stays on the list until a person removes them |
+| Recommended resolution | Add the column to Part 3 at its next revision |
+| ADR required | No |
+| Priority | **P3** |
+
+## DISC-040 — The family PIN of the gate has no data behind it
+
+| Field | Content |
+|---|---|
+| Document | Design System §11 and `KF-S3-FE-GATE-002` (a 4-digit family PIN as a fallback) vs. Domain Model and API Contract |
+| Current implementation | None. The gate finds a child by QR code and by name, both offline |
+| Approved design | **Silent.** No table or endpoint has a PIN, and nothing says who issues it or what a family is. Four digits also collide in a large branch |
+| Impact | Low. Identifying a child authorizes nothing (BR-01) |
+| Recommended resolution | Decide after the pilot whether search and QR are enough |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -474,10 +511,10 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Priority | Count | IDs |
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
-| P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
-| P2 | 9 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036 (plus items contained within DISC-006/007) |
-| P3 | 15 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037 |
-| Resolved | 9 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031 |
+| P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
+| P2 | 10 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038 (plus items contained within DISC-006/007) |
+| P3 | 17 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040 |
+| Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 
 **No discrepancy requires reversing an approved architectural decision.**
 

@@ -151,6 +151,7 @@ export const pickupView = (row: PickupRow): Schemas['AuthorizedPickup'] => ({
   photo_media_id: row.photoMediaId,
   photo_thumb_url: row.photoThumbUrl,
   status: pickupStatus(row),
+  valid_until: row.validUntil && isoDay(row.validUntil),
   approved_at: row.approvedAt?.toISOString() ?? null,
   ...stamps(row),
 });
