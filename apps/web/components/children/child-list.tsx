@@ -212,7 +212,10 @@ function ChildTable({ rows }: { rows: readonly Child[] }) {
           >
             <td role="cell" className={cell}>
               <div className="flex items-start gap-3">
-                <Avatar name={child.name[locale]} />
+                <Avatar
+                  name={child.name[locale]}
+                  thumb={'photo_thumb_url' in child ? child.photo_thumb_url : null}
+                />
                 <div className="flex min-w-0 flex-col items-start gap-2">
                   <Link
                     href={recordHref(surface, 'children', child.id)}

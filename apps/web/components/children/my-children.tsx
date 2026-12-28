@@ -52,7 +52,11 @@ function ChildCard({ child }: { child: Child }) {
   const { classroom, branch } = usePlaceOf(child);
   return (
     <li className="relative flex items-start gap-4 rounded-md bg-surface p-4 shadow-1">
-      <Avatar name={child.name[locale]} size="lg" />
+      <Avatar
+        name={child.name[locale]}
+        thumb={'photo_thumb_url' in child ? child.photo_thumb_url : null}
+        size="lg"
+      />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
         {/* The whole card opens the record, and the name is what a screen reader hears. */}
         <Link
@@ -85,7 +89,7 @@ export function ChildSwitcher({ current }: { current: string }) {
   return (
     <nav aria-label={t('switch')} className="mb-4 overflow-x-auto">
       <ul className="flex gap-2 p-1">
-        {data.map(({ id, name }) => (
+        {data.map(({ id, name, ...child }) => (
           <li key={id}>
             <Link
               href={`${recordHref('parent', 'children', id)}${tab ? `?tab=${encodeURIComponent(tab)}` : ''}`}
@@ -97,7 +101,10 @@ export function ChildSwitcher({ current }: { current: string }) {
                   : 'border-default bg-surface',
               )}
             >
-              <Avatar name={name[locale]} />
+              <Avatar
+                name={name[locale]}
+                thumb={'photo_thumb_url' in child ? child.photo_thumb_url : null}
+              />
               <bdi>{name[locale]}</bdi>
             </Link>
           </li>

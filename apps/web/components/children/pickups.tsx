@@ -17,7 +17,7 @@ import { useApi } from '@/lib/api/provider';
 import { useForm } from '@/lib/use-form';
 import { useChildKeys, versionTag, type AuthorizedPickup } from './data';
 import { Action, Contact } from './guardians';
-import { Avatar, FileField } from './media';
+import { Avatar, FileField, PhotoStatus } from './media';
 import { Card, Loaded } from './section';
 
 type Open = { kind: 'add' } | { kind: 'edit' | 'remove'; pickup: AuthorizedPickup };
@@ -112,7 +112,12 @@ export function PickupCard({ pickup, heading, children }: PickupCardProps) {
     <Card>
       {heading}
       <div className="flex items-center gap-4">
-        <Avatar name={pickup.full_name} mediaId={pickup.photo_media_id} size="lg" />
+        <Avatar
+          name={pickup.full_name}
+          thumb={pickup.photo_thumb_url}
+          mediaId={pickup.photo_media_id}
+          size="lg"
+        />
         <div className="min-w-0">
           <h3 className="font-semibold">
             <bdi>{pickup.full_name}</bdi>
@@ -128,6 +133,7 @@ export function PickupCard({ pickup, heading, children }: PickupCardProps) {
       {pickup.status === 'pending_approval' ? (
         <p className="font-medium text-warning-600">{t('pendingWarning')}</p>
       ) : null}
+      <PhotoStatus mediaId={pickup.photo_thumb_url ? null : pickup.photo_media_id} />
       <Contact phone={pickup.phone} />
       {id ? (
         <p className="text-body-sm text-secondary">

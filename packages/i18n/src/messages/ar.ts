@@ -190,6 +190,7 @@ export const ar = {
     photo: 'الصورة',
     photoAdd: 'اختيار صورة',
     photoChange: 'تغيير الصورة',
+    fileRejected: 'لم يجتز الملف الفحص. اختر ملفًا آخر.',
     uploading: 'جارٍ رفع الملف',
     notes: 'التفاصيل',
     overrideReason: 'سبب الاستثناء',

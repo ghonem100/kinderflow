@@ -195,6 +195,7 @@ export const en: Messages = {
     photo: 'Photo',
     photoAdd: 'Choose a photo',
     photoChange: 'Change photo',
+    fileRejected: 'The file did not pass the check. Choose another one.',
     uploading: 'Uploading the file',
     notes: 'Details',
     overrideReason: 'Reason for the exception',
