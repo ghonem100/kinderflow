@@ -227,8 +227,8 @@ ok "Buckets '${KF_S3_BUCKET_MEDIA:-kf-media}' and '${KF_S3_BUCKET_BACKUPS:-kf-ba
 # deploy` applies only what is pending, and the tier-1 seed's guarded upserts
 # write nothing on a second run. So re-running this script is always safe.
 #
-# The demo tenant is NOT provisioned here yet. M-001 holds reference data only;
-# the tenant tables and the provisioning workflow arrive in Sprint 1
+# The demo tenant is NOT provisioned here yet. The tenancy tables exist (M-002),
+# but the provisioning workflow that fills them arrives in Sprint 1
 # (KF-S1-TENANT-008). A step that printed "demo tenant ready" with nothing to
 # create would make a half-built environment look complete, so the banner says
 # what is missing instead.
@@ -241,6 +241,13 @@ log "Applying database migrations"
 pnpm --filter @kf/api exec prisma migrate deploy ||
   die "prisma migrate deploy failed. Check KF_DATABASE_MIGRATION_URL in .env and the Postgres log."
 ok "Migrations applied"
+
+# The seed imports @kf/contracts from its built dist/, which a fresh clone
+# does not have yet. Build the API's workspace dependencies first (turbo-cached,
+# so a re-run costs nothing).
+log "Building the API's workspace packages"
+pnpm --filter "@kf/api^..." run build ||
+  die "Building the workspace packages failed. See the output above."
 
 log "Seeding tier-1 reference data"
 pnpm --filter @kf/api run seed ||
@@ -279,7 +286,7 @@ fi
 cat <<'BANNER'
 
   Database     migrated and seeded with tier-1 reference data.
-               No demo tenant yet: tenant tables arrive with KF-S1-TENANT-008.
+               No demo tenant yet: tenant provisioning arrives with KF-S1-TENANT-008.
 
   Apps run on the host, not in Docker, so they hot-reload (Sprint 0 Guide 2.1).
 
