@@ -1,6 +1,6 @@
 /**
  * Container HEALTHCHECK for the web image (KF-S0-OPS-003): the Next server
- * answers. `/` with no session renders the public page, so it needs no cookie.
+ * answers. `/` with no session redirects to sign-in, so it needs no cookie.
  */
 /* global fetch, AbortSignal -- Node 22 globals; the base ESLint config targets plain ES. */
 import process from 'node:process';

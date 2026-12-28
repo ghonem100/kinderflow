@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { useTranslations } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { TextLink } from '@/components/auth/text-link';
+import { FORGOT_PASSWORD_PATH } from '@/lib/auth/paths';
 import { LoginPanel } from './login-panel';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,6 +18,9 @@ export default function LoginPage() {
       <Suspense>
         <LoginPanel />
       </Suspense>
+      <p className="mt-6">
+        <TextLink href={FORGOT_PASSWORD_PATH}>{t('forgotLink')}</TextLink>
+      </p>
     </>
   );
 }

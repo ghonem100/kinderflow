@@ -6,6 +6,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { errorMessageKey, type ErrorMessageKey } from '@/lib/api/error';
 import { signIn } from '@/lib/auth/session';
 import type { SessionHint } from '@/lib/session';
+import { FormError, PasswordField } from './fields';
 
 interface LoginFormProps {
   /** Fixes the account, so that a page left open goes back to the same person. */
@@ -17,7 +18,6 @@ export function LoginForm({ email, onSignedIn }: LoginFormProps) {
   const t = useTranslations();
   const emailField = useRef<HTMLInputElement>(null);
   const passwordField = useRef<HTMLInputElement>(null);
-  const [visible, setVisible] = useState(false);
   const [pending, setPending] = useState(false);
   const [invalid, setInvalid] = useState({ email: false, password: false });
   const [failure, setFailure] = useState<ErrorMessageKey | 'auth.noAccess' | null>(null);
@@ -53,11 +53,7 @@ export function LoginForm({ email, onSignedIn }: LoginFormProps) {
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-      {failure ? (
-        <p role="alert" className="rounded-md bg-danger-100 p-3 font-medium text-danger-600">
-          {t(failure)}
-        </p>
-      ) : null}
+      {failure ? <FormError>{t(failure)}</FormError> : null}
       <Input
         ref={emailField}
         label={t('auth.email')}
@@ -70,25 +66,12 @@ export function LoginForm({ email, onSignedIn }: LoginFormProps) {
         readOnly={email !== undefined}
         error={invalid.email ? t('auth.emailInvalid') : undefined}
       />
-      <Input
+      <PasswordField
         ref={passwordField}
         label={t('auth.password')}
-        type={visible ? 'text' : 'password'}
-        name="password"
-        dir="ltr"
-        maxLength={256}
         autoComplete="current-password"
         error={invalid.password ? t('auth.passwordMissing') : undefined}
       />
-      <label className="flex min-h-touch items-center gap-3 self-start">
-        <input
-          type="checkbox"
-          checked={visible}
-          onChange={(event) => setVisible(event.target.checked)}
-          className="focus-ring size-5 accent-primary-600"
-        />
-        {t('auth.showPassword')}
-      </label>
       <Button type="submit" loading={pending}>
         {t('auth.submit')}
       </Button>
