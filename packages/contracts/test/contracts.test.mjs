@@ -349,7 +349,7 @@ test('isPermissionCode narrows, and rejects a near-miss', () => {
 // ===========================================================================
 
 test('the whole §4 catalog is present', () => {
-  assert.equal(ALL_ERROR_CODES.length, 46);
+  assert.equal(ALL_ERROR_CODES.length, 47);
   for (const code of ['PERMISSION_DENIED', 'PICKUP_NOT_AUTHORIZED', 'INTERNAL_ERROR']) {
     assert.ok(ALL_ERROR_CODES.includes(code), `${code} missing from the catalog`);
   }

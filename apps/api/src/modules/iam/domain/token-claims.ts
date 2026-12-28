@@ -6,13 +6,7 @@
  * nothing a client can edit ever chooses one. Platform staff have no tenant, and
  * their tokens carry `tid: null` rather than leaving it out.
  */
-export type ScopeLevel = 'tenant' | 'branch' | 'classroom' | 'own-children' | 'platform';
-
-export interface ScopeBinding {
-  readonly level: ScopeLevel;
-  /** The branch or classroom; absent for the levels that name nothing. */
-  readonly id?: string | undefined;
-}
+import type { ScopeBinding } from '../../../shared-kernel/auth/scope.ts';
 
 /** The access token: exactly the claims of RBAC §1.2. Permissions are not in it. */
 export interface AccessClaims {

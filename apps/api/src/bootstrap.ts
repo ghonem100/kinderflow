@@ -24,6 +24,7 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(createValidationPipe());
   app.disable('x-powered-by');
+  app.set('trust proxy', options.config.http.trustedProxyHops);
   app.enableShutdownHooks();
 
   assertRoutesDeclareContracts(app);

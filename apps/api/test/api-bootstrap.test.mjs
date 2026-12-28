@@ -276,10 +276,10 @@ describe('guard pipeline order (requirement 8)', () => {
     return { status: res.status, body: await res.json() };
   };
 
-  test('registered order is auth → tenant context → permission → scope', () => {
+  test('registered order is auth → rate limit → tenant context → permission → scope', () => {
     assert.deepEqual(
       GUARD_PIPELINE.map((g) => g.name),
-      ['JwtAuthGuard', 'TenantContextGuard', 'PermissionGuard', 'ScopeGuard'],
+      ['JwtAuthGuard', 'RateLimitGuard', 'TenantContextGuard', 'PermissionGuard', 'ScopeGuard'],
     );
   });
 
@@ -424,7 +424,14 @@ describe('OpenAPI parity (requirement 6, AC3)', () => {
   test('and diffs clean against @kf/contracts', () => {
     const diff = diffAgainstContract(document, contract);
     assert.deepEqual(diff.failures, []);
-    assert.deepEqual(diff.matched.sort(), ['healthLive', 'healthReady']);
+    assert.deepEqual(
+      [...diff.matched, ...diff.pending].sort(),
+      readContractOperations()
+        .map((op) => op.operationId)
+        .sort(),
+    );
+    for (const id of ['healthLive', 'healthReady', 'authRefresh'])
+      assert.ok(diff.matched.includes(id), id);
   });
 
   test('the reader found a path for every contract operation', () => {

@@ -3,19 +3,18 @@
 **Domain Model:** Part 2 §2.2 Identity & Access (Users, Roles, Permissions)
 **SAD:** §3.1 Module Map, row **IdentityAccess** — AuthN (JWT, refresh), users, roles, permissions, sessions, MFA readiness.
 
-Empty by design (`KF-S0-API-001` requirement 7): the folder exists so the
-boundary linter has a real tree before the first endpoint lands.
+**A session is a refresh-token family.** PostgreSQL holds the family
+(`refresh_token_families`) and is the record. Redis lists the sessions whose access
+tokens may be used now, and the guard asks it on every request.
 
-When the module gets code, it follows SAD §3.2 and Blueprint §3:
+| To do this                       | Call, inside a unit of work                 |
+| -------------------------------- | ------------------------------------------- |
+| end one session                  | `SessionService.revoke(sessionId, reason)`  |
+| end all of a user's              | `SessionService.revokeUser(userId, reason)` |
+| end all of the tenant's          | `SessionService.revokeTenant(reason)`       |
+| make a user's old roles stop now | `SessionService.permissionsChanged(userId)` |
 
-```
-iam/
-  domain/          entities and rules — never imports NestJS
-  application/     use cases and ports
-  infrastructure/  Prisma repositories and adapters
-  presentation/    controllers and DTOs (every route carries @ApiContract)
-  index.ts         the module's public surface: application services + event contracts only
-```
+The caller writes the audit entry. Tests: `pnpm --filter @kf/api test:auth`.
 
 Other modules reach this one only through `index.ts` or domain events — never
 by deep import, and never by touching its tables.

@@ -6,13 +6,21 @@
  * blip rather than fail fast), so `queue/queue.registry.ts` constructs its own
  * (KF-S0-API-002; ADR-010 finding 2). Build keys with `redis-keys.ts`.
  *
- *   · `lazyConnect` — booting does not require Redis; readiness reports it.
+ *   · `lazyConnect` — constructing the app opens no socket. Start-up tries once and does not
+ *     require Redis; readiness reports it.
  *   · `enableOfflineQueue: false` — while disconnected, a command fails at once
  *     instead of queueing. That is what makes `/health/ready` flip to 503 the
  *     moment Redis goes away rather than hanging until the probe times out.
  *   · Connection errors are logged WITHOUT the URL, which may hold a password.
  */
-import { Global, Inject, Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
+import {
+  Global,
+  Inject,
+  Injectable,
+  Module,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+} from '@nestjs/common';
 import { Redis } from 'ioredis';
 import { PinoLogger } from 'nestjs-pino';
 
@@ -21,7 +29,7 @@ import { APP_CONFIG, type AppConfig } from '../config/config.schema.ts';
 export const REDIS = Symbol('KF_REDIS');
 
 @Injectable()
-export class RedisHealth implements OnModuleDestroy {
+export class RedisHealth implements OnApplicationBootstrap, OnModuleDestroy {
   private lastErrorLog = 0;
 
   constructor(
@@ -36,6 +44,14 @@ export class RedisHealth implements OnModuleDestroy {
       this.lastErrorLog = now;
       this.logger.warn({ code: err.code }, 'redis connection error');
     });
+  }
+
+  /**
+   * The first command would otherwise fail: it only starts the connection. Redis
+   * being down is not fatal here, and ioredis keeps retrying.
+   */
+  async onApplicationBootstrap(): Promise<void> {
+    if (this.redis.status === 'wait') await this.redis.connect().catch(() => undefined);
   }
 
   async ping(): Promise<void> {

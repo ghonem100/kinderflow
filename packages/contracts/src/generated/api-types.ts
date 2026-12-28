@@ -77,8 +77,7 @@ export interface paths {
         /**
          * Rotate the refresh token
          * @description Reads the httpOnly refresh cookie, rotates the family and issues a new access token. Reuse of an already-rotated token revokes the entire family and raises SEC-TOKEN-002.
-         *
-         *     The refusal returns a 401 from the catalog. API Contract §2.1 names a dedicated code for token reuse that §4's catalog does not define; that code is deliberately not written here, because a code named in a path and absent from errors.ts is what the contracts test fails on, and inventing the catalog entry to satisfy the test would put a code in the API that no approved document authorises. Registered as DISC-020.
+         *     Two refreshes at the same moment do not count as reuse. One of them wins, and the other gets a 409 and tries again, with the cookie the first one set.
          */
         post: operations["authRefresh"];
         delete?: never;
@@ -411,6 +410,8 @@ export interface components {
         IfMatchHeader: string;
         /** @description `ar` or `en`. Selects the language of `detail` and localized labels. */
         AcceptLanguageHeader: "ar" | "en";
+        /** @description The value of the `kf_csrf` cookie. */
+        CsrfTokenHeader: string;
     };
     requestBodies: never;
     headers: {
@@ -527,7 +528,10 @@ export interface operations {
     authRefresh: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The value of the `kf_csrf` cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfTokenHeader"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -544,7 +548,33 @@ export interface operations {
                     };
                 };
             };
-            401: components["responses"]["Unauthorized"];
+            /** @description AUTH_REQUIRED without a cookie, AUTH_TOKEN_REUSED, AUTH_TOKEN_INVALID, AUTH_TOKEN_EXPIRED or AUTH_SESSION_REVOKED. Sign in again. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description PERMISSION_DENIED for a missing or wrong X-CSRF-Token, or TENANT_SUSPENDED. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description VERSION_CONFLICT. Another refresh of this session just won; try again. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
         };
     };

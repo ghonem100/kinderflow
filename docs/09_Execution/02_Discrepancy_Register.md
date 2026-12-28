@@ -253,6 +253,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Impact | Low but exactly the shape the gate exists to catch: the alternative was inventing a catalog entry to satisfy the test, which would put a code in the API that no approved document authorises |
 | Recommended resolution | Add `AUTH_TOKEN_REUSED` to API Contract §4 (401, credential flows) via a catalog PR, then to `errors.ts` and the refresh operation's 401 description. Until then the behaviour is documented in prose and returns a generic 401 from the catalog |
 | ADR required | No |
+| Status | **Resolved 2026-12-28** by `KF-S1-AUTH-005`: the code is in API Contract §4, `errors.ts` and the refresh operation |
 | Priority | **P2** — before `KF-S1-IAM-*` implements refresh rotation |
 
 
@@ -376,9 +377,9 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
-| P2 | 8 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-020, DISC-023, DISC-025 (plus items contained within DISC-006/007) |
+| P2 | 7 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025 (plus items contained within DISC-006/007) |
 | P3 | 10 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029 |
-| Resolved | 7 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
+| Resolved | 8 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
 
 **No discrepancy requires reversing an approved architectural decision.**
 

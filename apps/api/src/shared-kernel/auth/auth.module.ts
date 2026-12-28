@@ -1,6 +1,14 @@
-import { Global, Module, type DynamicModule, type Provider, type Type } from '@nestjs/common';
+import {
+  Global,
+  Module,
+  type DynamicModule,
+  type ModuleMetadata,
+  type Provider,
+  type Type,
+} from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 
+import { RateLimiter } from '../http/rate-limiter.ts';
 import { GUARD_PIPELINE } from './guards.ts';
 import {
   AllowAllScopeResolver,
@@ -13,6 +21,8 @@ export interface AuthModuleOptions {
   /** Defaults to `NoPrincipalResolver` (nobody authenticated). */
   readonly principalResolver?: Type<PrincipalResolver>;
   readonly scopeResolver?: Type<ScopeResolver>;
+  /** When given, one of these modules exports the principal resolver. */
+  readonly imports?: ModuleMetadata['imports'];
 }
 
 /**
@@ -30,8 +40,15 @@ export class AuthModule {
     }));
     return {
       module: AuthModule,
+      imports: options.imports ?? [],
       providers: [
-        { provide: PrincipalResolver, useClass: options.principalResolver ?? NoPrincipalResolver },
+        RateLimiter,
+        options.principalResolver && options.imports
+          ? { provide: PrincipalResolver, useExisting: options.principalResolver }
+          : {
+              provide: PrincipalResolver,
+              useClass: options.principalResolver ?? NoPrincipalResolver,
+            },
         { provide: ScopeResolver, useClass: options.scopeResolver ?? AllowAllScopeResolver },
         ...guards,
       ],
