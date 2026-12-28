@@ -11,9 +11,9 @@ export const generateMetadata = () => installableMetadata('parent');
 export default async function ParentLayout({ children }: { children: ReactNode }) {
   const access = await requireSurface('parent');
   return (
-    <AppShell access={access}>
+    <DataProvider surface="parent">
       <ServiceWorkerSetup pages={pagesOf(access)} />
-      <DataProvider surface="parent">{children}</DataProvider>
-    </AppShell>
+      <AppShell access={access}>{children}</AppShell>
+    </DataProvider>
   );
 }

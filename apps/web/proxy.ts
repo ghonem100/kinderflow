@@ -3,10 +3,12 @@
  *
  * A path the role may not open is rewritten to a path that does not exist, so
  * the response is the ordinary 404 page with the ordinary 404 status. Nothing
- * distinguishes "not yours" from "not there".
+ * distinguishes "not yours" from "not there". Signed out, every surface path
+ * leads to sign-in and back.
  */
 import { NextResponse, type NextRequest } from 'next/server';
-import { roleFrom } from './lib/session';
+import { LOGIN_PATH, NEXT_PARAM } from './lib/auth/paths';
+import { sessionFrom } from './lib/session';
 import { canOpen, homeFor } from './lib/surfaces';
 
 /**
@@ -22,13 +24,17 @@ function forwardToApi({ nextUrl }: NextRequest): NextResponse {
 export function proxy(request: NextRequest): NextResponse {
   if (request.nextUrl.pathname.startsWith('/api/v1/')) return forwardToApi(request);
 
-  const role = roleFrom(request.cookies);
-  const { pathname } = request.nextUrl;
+  const roles = sessionFrom(request.cookies)?.roles ?? [];
+  const { pathname, search } = request.nextUrl;
 
-  if (pathname === '/' && role) {
-    return NextResponse.redirect(new URL(homeFor(role), request.url));
+  if (roles.length === 0) {
+    const login = new URL(LOGIN_PATH, request.url);
+    // The same answer for every path, so it says nothing about which ones exist.
+    if (pathname !== '/') login.searchParams.set(NEXT_PARAM, pathname + search);
+    return NextResponse.redirect(login);
   }
-  if (canOpen(role, pathname) === false) {
+  if (pathname === '/') return NextResponse.redirect(new URL(homeFor(roles), request.url));
+  if (canOpen(roles, pathname) === false) {
     return NextResponse.rewrite(new URL('/not-a-page', request.url));
   }
   return NextResponse.next();

@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { STUB_FAIL_COOKIE, isStubAuthEnabled, roleFrom } from './session';
+import { STUB_FAIL_COOKIE, isStubAuthEnabled, sessionFrom } from './session';
 import {
   accessFor,
   resolveSection,
@@ -16,7 +16,7 @@ import { TracedError } from './trace';
  * skipped by a matcher change or a framework bug.
  */
 export async function requireSurface(surface: Surface): Promise<SurfaceAccess> {
-  const entry = accessFor(roleFrom(await cookies()), surface);
+  const entry = accessFor(sessionFrom(await cookies())?.roles ?? [], surface);
   if (!entry) notFound();
   return entry;
 }

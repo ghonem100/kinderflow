@@ -4,14 +4,13 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useLocale } from 'next-intl';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { SessionKeeper } from '@/components/auth/session-keeper';
+import { apiBaseUrl, tokens } from '../auth/session';
 import type { Surface } from '../surfaces';
 import { createApi, type Api } from './client';
 import { OFFLINE_MAX_AGE_MS, persistOptions } from './persist';
 import { createQueryClient } from './query';
-import { createAccessTokens } from './tokens';
 
-/** The web origin; `proxy.ts` forwards it to the API. */
-const API_PREFIX = '/api/v1';
 const DEFAULT_GC_MS = 5 * 60 * 1_000;
 const PERSISTED: readonly Surface[] = ['teacher', 'parent'];
 
@@ -23,7 +22,7 @@ export function useApi(): Api {
   return api;
 }
 
-/** One cache and one API client per surface. */
+/** One cache and one API client per surface, and the session behind them. */
 export function DataProvider({ surface, children }: { surface: Surface; children: ReactNode }) {
   const language = useLocale();
   const persisted = PERSISTED.includes(surface);
@@ -31,21 +30,14 @@ export function DataProvider({ surface, children }: { surface: Surface; children
     createQueryClient(persisted ? OFFLINE_MAX_AGE_MS : DEFAULT_GC_MS),
   );
   const [options] = useState(() => persistOptions(surface));
-  // Real refresh arrives with KF-S1-IAM. No session exists before that.
-  const [tokens] = useState(() => createAccessTokens(() => Promise.resolve(null)));
+  const api = useMemo(() => createApi({ baseUrl: apiBaseUrl(), language, tokens }), [language]);
 
-  const api = useMemo(
-    () =>
-      createApi({
-        // The server render never calls the API through this client.
-        baseUrl: typeof window === 'undefined' ? API_PREFIX : window.location.origin + API_PREFIX,
-        language,
-        tokens,
-      }),
-    [language, tokens],
+  const content = (
+    <ApiContext value={api}>
+      <SessionKeeper surface={surface} />
+      {children}
+    </ApiContext>
   );
-
-  const content = <ApiContext value={api}>{children}</ApiContext>;
   return persisted ? (
     <PersistQueryClientProvider client={queryClient} persistOptions={options}>
       {content}

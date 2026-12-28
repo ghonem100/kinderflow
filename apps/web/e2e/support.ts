@@ -1,12 +1,97 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
-import { STUB_ROLE_COOKIE } from '../lib/session';
+import { SESSION_COOKIE, encodeSession } from '../lib/session';
 import type { Role } from '../lib/surfaces';
 
-export async function signIn(context: BrowserContext, role: Role): Promise<void> {
+export const USER_ID = '0198f2c4-7d1e-7abc-8def-0000000000aa';
+export const EMAIL = 'mona@example.com';
+
+const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+let issued = 0;
+
+/** Shaped like the API's token. The browser reads `sub` and checks nothing else. */
+export const accessToken = (sub = USER_ID): string =>
+  `${base64url({ alg: 'RS256' })}.${base64url({ sub, n: (issued += 1) })}.signature`;
+
+export const problem = (status: number, code: string) => ({
+  status,
+  contentType: 'application/problem+json',
+  json: { type: 'about:blank', title: code, status, code, trace_id: 'trace-from-server' },
+});
+
+/** A stand-in for the auth endpoints. Tests change its fields to move the session along. */
+export interface FakeAuth {
+  roles: readonly Role[];
+  userId: string;
+  /** Whether the refresh cookie would still be good. */
+  alive: boolean;
+  /** Calls so far, by the last part of the path. */
+  readonly calls: Record<'login' | 'refresh' | 'logout' | 'me', number>;
+}
+
+export async function fakeAuth(context: BrowserContext, roles: readonly Role[]): Promise<FakeAuth> {
+  const auth: FakeAuth = {
+    roles,
+    userId: USER_ID,
+    alive: false,
+    calls: { login: 0, refresh: 0, logout: 0, me: 0 },
+  };
+  const granted = () => ({
+    json: {
+      data: { access_token: accessToken(auth.userId), token_type: 'Bearer', expires_in: 900 },
+    },
+  });
+  await context.route('**/api/v1/auth/*', (route) => {
+    const call = new URL(route.request().url()).pathname
+      .split('/')
+      .at(-1) as keyof FakeAuth['calls'];
+    auth.calls[call] += 1;
+    switch (call) {
+      case 'login': {
+        const { password } = route.request().postDataJSON() as { password: string };
+        if (password !== PASSWORD) return route.fulfill(problem(401, 'AUTH_INVALID_CREDENTIALS'));
+        auth.alive = true;
+        return route.fulfill(granted());
+      }
+      case 'refresh':
+        return route.fulfill(auth.alive ? granted() : problem(401, 'AUTH_REQUIRED'));
+      case 'logout':
+        auth.alive = false;
+        return route.fulfill({ status: 204 });
+      case 'me':
+        return route.fulfill({
+          json: {
+            data: {
+              id: auth.userId,
+              email: EMAIL,
+              tenant_id: null,
+              display_name: 'منى سالم',
+              roles: auth.roles.map((role) => ({ role, scope: 'tenant' })),
+            },
+          },
+        });
+    }
+  });
+  return auth;
+}
+
+export const PASSWORD = 'a long enough password';
+
+/** Starts the test already signed in. */
+export async function signIn(context: BrowserContext, ...roles: Role[]): Promise<FakeAuth> {
+  const auth = await fakeAuth(context, roles);
+  auth.alive = true;
   await context.addCookies([
-    { name: STUB_ROLE_COOKIE, value: role, domain: 'localhost', path: '/' },
+    {
+      name: SESSION_COOKIE,
+      value: encodeSession({ userId: USER_ID, roles }),
+      domain: 'localhost',
+      path: '/',
+      // Like the real one, it outlives the browser window.
+      expires: Date.now() / 1_000 + 86_400,
+    },
   ]);
+  return auth;
 }
 
 /** Design §13: no axe violations at WCAG 2.1 AA. */

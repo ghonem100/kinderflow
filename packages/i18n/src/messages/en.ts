@@ -38,6 +38,7 @@ export const en: Messages = {
     console: 'Management console',
     teacher: 'Teacher app',
     parent: 'Parent app',
+    gate: 'Gate mode',
     platform: 'Platform console',
   },
   shell: {
@@ -58,8 +59,23 @@ export const en: Messages = {
     empty: 'Nothing to show yet.',
     switchLanguage: 'العربية',
   },
-  home: {
-    body: 'Nursery management platform. Sign-in is not available yet.',
+  auth: {
+    title: 'Sign in',
+    email: 'Email',
+    password: 'Password',
+    showPassword: 'Show password',
+    submit: 'Sign in',
+    emailInvalid: 'Enter a valid email address.',
+    passwordMissing: 'Enter your password.',
+    noAccess: 'This account has no active role yet. Contact the nursery management.',
+    expiredTitle: 'Your session has ended',
+    expiredBody:
+      'Sign in to continue where you stopped. What you typed on this page is still here.',
+    otherAccount: 'Use another account',
+    otherAccountWarning: 'Anything not saved on this page will be lost.',
+    signOut: 'Sign out',
+    signOutFailed: 'You are still signed in. Check your connection and try again.',
+    goTo: 'Go to {surface}',
   },
   notFound: {
     title: 'Page not found',

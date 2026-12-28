@@ -1,12 +1,13 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { Bell, CircleUser, Menu, PanelRightClose, PanelRightOpen, Search, X } from 'lucide-react';
+import { Bell, Menu, PanelRightClose, PanelRightOpen, Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { hrefFor, type SectionId, type SurfaceAccess } from '@/lib/surfaces';
+import { AccountMenu } from './auth/account-menu';
 import { BottomNav, bottomNavItem } from './bottom-nav';
 import { LocaleSwitch } from './locale-switch';
 import { SectionIcon } from './section-icon';
@@ -174,9 +175,7 @@ export function ConsoleShell({ access, children }: ConsoleShellProps) {
           >
             <Bell aria-hidden className="size-5" />
           </button>
-          <button type="button" aria-label={t('shell.account')} disabled className={iconButton}>
-            <CircleUser aria-hidden className="size-5" />
-          </button>
+          <AccountMenu surface={access.surface} />
         </header>
 
         <main id={MAIN_ID} tabIndex={-1} className="mx-auto w-full max-w-content flex-1 p-4 lg:p-6">

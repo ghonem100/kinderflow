@@ -2,7 +2,7 @@
  * The web app's one path to the API (Blueprint §2, API Contract §1).
  *
  * `@kf/contracts` provides the typed call. This adds what the web app decides
- * for itself: a request id, one refresh after a 401, the idempotency rule from
+ * for itself: a request id, a token when there is none, one refresh after a 401, the idempotency rule from
  * the spec, and failures as thrown `ApiError`s.
  */
 import {
@@ -69,11 +69,13 @@ export function createApi({
         },
       }).request(method, path, init as Init<M, P>);
 
-    const token = await tokens.get();
+    // Sign-in and refresh are public: their 401 is an answer, not an expired session.
+    const needsSession = operation?.permissionCode !== 'public';
+    let token = tokens.get();
+    if (needsSession && token === null) token = await tokens.refresh(null);
     let result = await send(token);
 
-    // Sign-in and refresh answer 401 themselves; refreshing for those would loop.
-    if (!result.ok && result.status === 401 && !String(path).startsWith('/auth/')) {
+    if (needsSession && token !== null && !result.ok && result.status === 401) {
       const renewed = await tokens.refresh(token);
       if (renewed) result = await send(renewed);
     }

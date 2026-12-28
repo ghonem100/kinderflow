@@ -7,15 +7,17 @@ pnpm --filter @kf/web^... build   # the packages it imports
 pnpm --filter @kf/web dev         # http://localhost:3001
 ```
 
-## Seeing a surface before sign-in exists
+## Signing in
 
-Real sign-in is `KF-S1-IAM-001`. Until then `pnpm dev` sets `KF_WEB_STUB_AUTH=1`, which enables a role switch:
+`/login` signs in and returns to the page that was asked for, when the person's roles allow it. `lib/auth/session.ts` holds the session.
 
-```
-http://localhost:3001/stub-login?role=TEACHER
-```
+- The access token is in memory. The refresh token is an httpOnly cookie that script cannot read.
+- `kf_session` holds the user's id and roles so that the server can pick a shell. It protects nothing: the API authorizes every request.
+- Surfaces never handle an expired session. A call refreshes the token by itself. If that fails, a sign-in dialog opens over the page, the call waits, and it completes after sign-in.
+- Signing out clears the stored pages and answers from the device. Unsent events stay, and only the person who recorded them can send them.
+- The API sees the visitor's address in `X-Forwarded-For`. Next.js passes on the header it receives, so a deployed environment needs a reverse proxy in front that sets it.
 
-Roles: `OWNER`, `BRANCH_MANAGER`, `ACCOUNTANT`, `RECEPTIONIST`, `TEACHER`, `PARENT`, `SUPER_ADMIN`. Without the flag nobody has a role and every surface answers 404. Never set it in a deployed environment.
+To see a surface without an API, `pnpm dev` sets `KF_WEB_STUB_AUTH=1`, which enables `http://localhost:3001/stub-login?role=TEACHER`. Roles: `OWNER`, `BRANCH_MANAGER`, `ACCOUNTANT`, `RECEPTIONIST`, `TEACHER`, `PARENT`, `SUPER_ADMIN`. Never set the flag in a deployed environment.
 
 ## Calling the API
 
@@ -35,12 +37,11 @@ Teacher, parent and gate pages open without a network. Teacher and gate also rec
 - `useWriteQueue().enqueue(endpoint, payload)` saves an event in IndexedDB and sends it when it can. An event leaves the queue only when the server answers for it.
 - A failed batch is retried with the same `Idempotency-Key` and the same body, first after about a second and at most every five minutes.
 - Syncing uses a mock until `KF-S3-SYNC-007`. `/stub-offline` adds test events to the teacher queue (development flag only).
-- Before sign-in is real, sign-out must clear the page cache, and queued events must record who made them. A shared tablet needs both.
 
 ## Rules
 
-- `lib/surfaces.ts` decides which role sees which page. The navigation and the 404 check both read it, so add a section there and nowhere else.
-- A page a role may not open gets the same 404 as a page that does not exist.
+- `lib/surfaces.ts` decides which role sees which page. Someone with two roles gets both. The navigation and the 404 check both read it, so add a section there and nowhere else.
+- A page a role may not open gets the same 404 as a page that does not exist. Signed out, both lead to sign-in.
 - Colors, sizes and spacing come from `@kf/tokens`. A class outside the token scale generates no CSS.
 
 ## Tests

@@ -5,8 +5,8 @@ import { requireSurface } from '@/lib/require-access';
 
 export default async function ConsoleLayout({ children }: { children: ReactNode }) {
   return (
-    <ConsoleShell access={await requireSurface('console')}>
-      <DataProvider surface="console">{children}</DataProvider>
-    </ConsoleShell>
+    <DataProvider surface="console">
+      <ConsoleShell access={await requireSurface('console')}>{children}</ConsoleShell>
+    </DataProvider>
   );
 }

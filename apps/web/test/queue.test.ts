@@ -12,10 +12,12 @@ import { uuidv7 } from '@/lib/offline/uuid';
 
 let online = true;
 let name = '';
+let user = 'user-1';
 
 beforeEach(() => {
   online = true;
   name = crypto.randomUUID();
+  user = 'user-1';
   vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
   // Only the retry timer is faked: fake-indexeddb schedules with setImmediate.
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -40,7 +42,7 @@ const answer =
 
 function setup(send: SendBatch = answer('APPLIED')) {
   const spy = vi.fn(send);
-  return { send: spy, queue: createWriteQueue({ name, send: spy }) };
+  return { send: spy, queue: createWriteQueue({ name, send: spy, currentUser: () => user }) };
 }
 
 async function enqueueOffline(queue: ReturnType<typeof createWriteQueue>, count: number) {
@@ -103,6 +105,21 @@ describe('write queue', () => {
       ['attendance-events', 2],
       ['activity-entries', 1],
     ]);
+  });
+
+  it("holds a colleague's events until they sign in again", async () => {
+    const { queue, send } = setup();
+    const theirs = await enqueueOffline(queue, 1);
+    user = 'user-2';
+    const mine = await enqueueOffline(queue, 1);
+    await queue.drain();
+    expect(send.mock.calls.map(([request]) => ids(request))).toEqual([mine]);
+    expect(pendingCount(queue.store.getState())).toBe(1);
+
+    user = 'user-1';
+    await queue.drain();
+    expect(send.mock.calls.map(([request]) => ids(request))).toEqual([mine, theirs]);
+    expect(await queue.list()).toEqual([]);
   });
 
   it('retries with growing delays, the same batch each time, and drops nothing', async () => {

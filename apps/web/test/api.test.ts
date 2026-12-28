@@ -20,8 +20,6 @@ const json = (status: number, body: unknown) =>
 const problem = (status: number, code: string) =>
   json(status, { type: 'about:blank', title: code, status, code, trace_id: 'trace-from-server' });
 
-const READY = { data: { status: 'ok', checks: { database: true } } };
-
 function setup(
   responses: (() => Response | Promise<Response>)[],
   overrides: { refresh?: () => Promise<string | null>; operations?: OperationContract[] } = {},
@@ -84,15 +82,24 @@ describe('idempotency', () => {
   });
 });
 
-describe('refresh on 401', () => {
-  it('refreshes once and repeats the call with the new token', async () => {
-    const refresh = vi.fn(() => Promise.resolve('token-2'));
-    const { api, tokens, sent } = setup(
-      [() => problem(401, 'AUTH_TOKEN_EXPIRED'), () => json(200, READY)],
-      { refresh },
-    );
+describe('session', () => {
+  const ME = { data: { id: 'user-1' } };
+  const expired = () => problem(401, 'AUTH_TOKEN_EXPIRED');
+
+  it('fetches a token before the first call that needs one', async () => {
+    const { api, sent } = setup([() => json(200, ME)], {
+      refresh: () => Promise.resolve('token-1'),
+    });
+    await api.request('get', '/auth/me');
+    expect(sent.map(({ headers }) => headers.get('Authorization'))).toEqual(['Bearer token-1']);
+  });
+
+  it('refreshes once after a 401 and repeats the call with the new token', async () => {
+    const { api, tokens, sent } = setup([expired, () => json(200, ME)], {
+      refresh: () => Promise.resolve('token-2'),
+    });
     tokens.set('token-1');
-    await expect(api.request('get', '/health/ready')).resolves.toEqual(READY);
+    await expect(api.request('get', '/auth/me')).resolves.toEqual(ME);
     expect(sent.map(({ headers }) => headers.get('Authorization'))).toEqual([
       'Bearer token-1',
       'Bearer token-2',
@@ -102,36 +109,43 @@ describe('refresh on 401', () => {
 
   it('shares one refresh between concurrent calls', async () => {
     const refresh = vi.fn(() => Promise.resolve('token-2'));
-    const { api, tokens } = setup(
-      [
-        () => problem(401, 'AUTH_TOKEN_EXPIRED'),
-        () => problem(401, 'AUTH_TOKEN_EXPIRED'),
-        () => json(200, READY),
-        () => json(200, READY),
-      ],
-      { refresh },
-    );
+    const { api, tokens } = setup([expired, expired, () => json(200, ME), () => json(200, ME)], {
+      refresh,
+    });
     tokens.set('token-1');
-    await Promise.all([api.request('get', '/health/ready'), api.request('get', '/health/ready')]);
+    await Promise.all([api.request('get', '/auth/me'), api.request('get', '/auth/me')]);
     expect(refresh).toHaveBeenCalledOnce();
   });
 
   it('gives up with the original error when there is no session', async () => {
-    const { api, fetch } = setup([() => problem(401, 'AUTH_REQUIRED')], {
-      refresh: () => Promise.reject(new Error('down')),
+    const refresh = vi.fn(() => Promise.resolve(null));
+    const { api, tokens, fetch } = setup([expired], { refresh });
+    tokens.set('token-1');
+    await expect(api.request('get', '/auth/me')).rejects.toMatchObject({
+      code: 'AUTH_TOKEN_EXPIRED',
     });
-    await expect(api.request('get', '/health/ready')).rejects.toMatchObject({
-      code: 'AUTH_REQUIRED',
-    });
+    expect(refresh).toHaveBeenCalledOnce();
     expect(fetch).toHaveBeenCalledOnce();
   });
 
-  it('does not refresh for a failed sign-in', async () => {
+  it('reports a refresh that could not be made as its own failure', async () => {
+    const { api, fetch } = setup([], { refresh: () => Promise.reject(new Error('down')) });
+    await expect(api.request('get', '/auth/me')).rejects.toThrow('down');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('never refreshes for a public call', async () => {
     const refresh = vi.fn(() => Promise.resolve('token-2'));
     const { api } = setup([() => problem(401, 'AUTH_INVALID_CREDENTIALS')], { refresh });
     const body = { email: 'a@example.com', password: 'wrong-password' };
     await expect(api.request('post', '/auth/login', { body })).rejects.toThrow(ApiError);
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('accepts a 202 without a body', async () => {
+    const { api } = setup([() => new Response(null, { status: 202 })]);
+    const body = { email: 'a@example.com' };
+    await expect(api.request('post', '/auth/password/forgot', { body })).resolves.toBeUndefined();
   });
 });
 

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
+import { browserSession } from '../session';
 import type { Surface } from '../surfaces';
 import { mockSync } from './mock-sync';
 import { createWriteQueue, type QueueState, type WriteQueue } from './queue';
@@ -25,7 +26,13 @@ export function WriteQueueProvider({
   surface: Extract<Surface, 'teacher' | 'gate'>;
   children: ReactNode;
 }) {
-  const [queue] = useState(() => createWriteQueue({ name: surface, send: mockSync }));
+  const [queue] = useState(() =>
+    createWriteQueue({
+      name: surface,
+      send: mockSync,
+      currentUser: () => browserSession()?.userId ?? null,
+    }),
+  );
   useEffect(() => queue.start(), [queue]);
   return <QueueContext value={queue}>{children}</QueueContext>;
 }

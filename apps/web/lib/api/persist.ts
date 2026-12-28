@@ -1,6 +1,6 @@
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
-import { createStore, del, get, set, type UseStore } from 'idb-keyval';
+import { clear, createStore, del, get, set, type UseStore } from 'idb-keyval';
 import type { Surface } from '../surfaces';
 
 /** Offline reads stay usable for a day, the same limit as queued writes. */
@@ -11,6 +11,9 @@ const CACHE_VERSION = '1';
 
 let store: UseStore | undefined;
 const cacheStore = (): UseStore => (store ??= createStore('kf-query-cache', 'cache'));
+
+/** Forgets every stored answer, on every surface. */
+export const clearPersisted = (): Promise<void> => clear(cacheStore());
 
 /** Teacher and parent keep an IndexedDB copy for offline reads (Blueprint §2). */
 export function persistOptions(surface: Surface): Omit<PersistQueryClientOptions, 'queryClient'> {

@@ -5,8 +5,8 @@ import { requireSurface } from '@/lib/require-access';
 
 export default async function PlatformLayout({ children }: { children: ReactNode }) {
   return (
-    <ConsoleShell access={await requireSurface('platform')}>
-      <DataProvider surface="platform">{children}</DataProvider>
-    </ConsoleShell>
+    <DataProvider surface="platform">
+      <ConsoleShell access={await requireSurface('platform')}>{children}</ConsoleShell>
+    </DataProvider>
   );
 }
