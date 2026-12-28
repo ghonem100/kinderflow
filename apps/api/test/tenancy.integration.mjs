@@ -215,7 +215,13 @@ test('TENANT-004 AC2 — the roster is well formed, and each role sees its own',
     ok(await owner.patch(`/classrooms/${room.id}`, { status: 'ACTIVE' }, 1)).status,
     'ACTIVE',
   );
-  const empty = { classroom_id: room.id, capacity: 12, staff: [], children: [], ratio: null };
+  const empty = {
+    classroom_id: room.id,
+    capacity: 12,
+    staff: [],
+    children: [],
+    ratio: { children_present: 0, staff_assigned: 0 },
+  };
   assert.deepEqual(ok(await owner.get(`/classrooms/${room.id}/roster`)), empty);
 
   const teacher = await as('TEACHER', { classroomId: room.id });
