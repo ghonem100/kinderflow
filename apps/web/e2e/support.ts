@@ -4,6 +4,11 @@ import { SESSION_COOKIE, encodeSession } from '../lib/session';
 import type { Role } from '../lib/surfaces';
 
 export const USER_ID = '0198f2c4-7d1e-7abc-8def-0000000000aa';
+export const TENANT = {
+  id: '0198f2c4-7d1e-7abc-8def-0000000000bb',
+  slug: 'sunrise',
+  name: { ar: 'حضانة الشروق', en: 'Sunrise Nursery' },
+};
 export const EMAIL = 'mona@example.com';
 
 const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -64,7 +69,8 @@ export async function fakeAuth(context: BrowserContext, roles: readonly Role[]):
             data: {
               id: auth.userId,
               email: EMAIL,
-              tenant_id: null,
+              tenant_id: TENANT.id,
+              tenant: TENANT,
               display_name: 'منى سالم',
               roles: auth.roles.map((role) => ({ role, scope: 'tenant' })),
             },

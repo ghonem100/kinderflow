@@ -10,14 +10,17 @@ import { FormError, PasswordField } from './fields';
 
 interface LoginFormProps {
   /** Fixes the account, so that a page left open goes back to the same person. */
-  readonly email?: string;
+  readonly account?: { readonly email: string; readonly tenant?: string };
   readonly onSignedIn: (session: SessionHint) => void;
 }
 
-export function LoginForm({ email, onSignedIn }: LoginFormProps) {
+export function LoginForm({ account, onSignedIn }: LoginFormProps) {
   const t = useTranslations();
   const emailField = useRef<HTMLInputElement>(null);
   const passwordField = useRef<HTMLInputElement>(null);
+  const tenantField = useRef<HTMLInputElement>(null);
+  /** The API cannot say that an address is at two nurseries, so a refusal offers the field. */
+  const [askTenant, setAskTenant] = useState(false);
   const [pending, setPending] = useState(false);
   const [invalid, setInvalid] = useState({ email: false, password: false });
   const [failure, setFailure] = useState<ErrorMessageKey | 'auth.noAccess' | null>(null);
@@ -40,12 +43,19 @@ export function LoginForm({ email, onSignedIn }: LoginFormProps) {
 
     setPending(true);
     try {
-      const session = await signIn({ email: address.value.trim(), password: password.value });
+      const tenant = account?.tenant ?? tenantField.current?.value.trim().toLowerCase();
+      const session = await signIn({
+        email: address.value.trim(),
+        password: password.value,
+        ...(tenant ? { tenant } : {}),
+      });
       // The button stays busy while the next page loads.
       if (session) return onSignedIn(session);
       setFailure('auth.noAccess');
     } catch (error) {
-      setFailure(errorMessageKey(error));
+      const reason = errorMessageKey(error);
+      setFailure(reason);
+      if (reason === 'errors.auth_invalid_credentials' && !account) setAskTenant(true);
       password.focus();
     }
     setPending(false);
@@ -62,8 +72,8 @@ export function LoginForm({ email, onSignedIn }: LoginFormProps) {
         dir="ltr"
         maxLength={320}
         autoComplete="username"
-        defaultValue={email}
-        readOnly={email !== undefined}
+        defaultValue={account?.email}
+        readOnly={account !== undefined}
         error={invalid.email ? t('auth.emailInvalid') : undefined}
       />
       <PasswordField
@@ -72,6 +82,19 @@ export function LoginForm({ email, onSignedIn }: LoginFormProps) {
         autoComplete="current-password"
         error={invalid.password ? t('auth.passwordMissing') : undefined}
       />
+      {askTenant ? (
+        <Input
+          ref={tenantField}
+          label={t('auth.tenant')}
+          helper={t('auth.tenantHelp')}
+          name="tenant"
+          dir="ltr"
+          maxLength={63}
+          autoCapitalize="none"
+          autoComplete="organization"
+          spellCheck={false}
+        />
+      ) : null}
       <Button type="submit" loading={pending}>
         {t('auth.submit')}
       </Button>

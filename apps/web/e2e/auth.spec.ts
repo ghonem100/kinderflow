@@ -4,7 +4,7 @@ import { LOCALE_COOKIE } from '../lib/locale-cookie';
 import { PAGE_CACHE } from '../lib/offline/pages';
 import { SESSION_COOKIE } from '../lib/session';
 import type { Role } from '../lib/surfaces';
-import { EMAIL, PASSWORD, expectAccessible, fakeAuth, problem, signIn } from './support';
+import { EMAIL, PASSWORD, TENANT, expectAccessible, fakeAuth, problem, signIn } from './support';
 
 const READY = '**/api/v1/health/ready';
 
@@ -111,6 +111,28 @@ test('a wrong password says so, keeps the address and can be corrected', async (
   await expect(page).toHaveURL('/console');
 });
 
+test('an address at two nurseries signs in with the nursery code', async ({ page, context }) => {
+  await fakeAuth(context, ['OWNER']);
+  const sent: unknown[] = [];
+  await context.route('**/api/v1/auth/login', (route) => {
+    const body = route.request().postDataJSON() as { tenant?: string };
+    sent.push(body.tenant);
+    return body.tenant === TENANT.slug
+      ? route.fallback()
+      : route.fulfill(problem(401, 'AUTH_INVALID_CREDENTIALS'));
+  });
+  await page.goto('/login');
+  await expect(page.getByLabel('رمز الحضانة')).toHaveCount(0);
+  await submitLogin(page);
+  await page.getByLabel('رمز الحضانة').fill(' Sunrise ');
+  await expectAccessible(page);
+  await submitLogin(page);
+  await expect(page).toHaveURL('/console');
+  expect(sent).toEqual([undefined, TENANT.slug]);
+  await page.getByRole('button', { name: 'الحساب' }).click();
+  await expect(page.getByText(TENANT.name.ar)).toBeVisible();
+});
+
 test('an account without a role is told so and goes nowhere', async ({ page, context }) => {
   await fakeAuth(context, []);
   await page.goto('/login');
@@ -195,7 +217,9 @@ for (const locale of ['ar', 'en'] as const) {
     await expect(dialog.locator('input[name=password]')).toBeFocused();
     await dialog.locator('input[name=password]').fill(PASSWORD);
     revoked = false;
+    const login = page.waitForRequest('**/api/v1/auth/login');
     await dialog.locator('button[type=submit]').click();
+    expect((await login).postDataJSON()).toMatchObject({ email: EMAIL, tenant: TENANT.slug });
     await expect(dialog).toHaveCount(0);
     await expect(page).toHaveURL('/platform/health');
     await expect(page.getByLabel('draft')).toHaveValue('not saved yet');

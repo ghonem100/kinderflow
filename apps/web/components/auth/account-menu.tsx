@@ -2,7 +2,7 @@
 
 import { Button, buttonVariants } from '@kf/ui';
 import { CircleUser } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, useState } from 'react';
 import { useStore } from 'zustand';
@@ -12,6 +12,7 @@ import { isRole, surfacesOf, type Surface } from '@/lib/surfaces';
 /** Who is signed in, the other surfaces their roles open, and the way out. */
 export function AccountMenu({ surface }: { surface: Surface }) {
   const t = useTranslations();
+  const locale = useLocale();
   const id = useId();
   const user = useStore(authState, (state) => state.user);
   const [state, setState] = useState<'idle' | 'leaving' | 'failed'>('idle');
@@ -51,6 +52,11 @@ export function AccountMenu({ surface }: { surface: Surface }) {
             <p className="text-body-sm break-words text-secondary">
               <bdi>{user.email}</bdi>
             </p>
+            {user.tenant ? (
+              <p className="mt-2 text-body-sm">
+                <bdi>{user.tenant.name[locale]}</bdi>
+              </p>
+            ) : null}
           </div>
         ) : null}
         <div className="flex flex-col gap-2">
