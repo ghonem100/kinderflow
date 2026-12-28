@@ -44,6 +44,8 @@ import { TENANT_A, TENANT_B } from './tenants.mjs';
 
 const db = scratchDatabase('kf_iso');
 
+let globalRefs = {};
+
 const harness = (overrides = {}) =>
   runHarness({
     urls: db.urls,
@@ -54,6 +56,7 @@ const harness = (overrides = {}) =>
     endpointProbes: ENDPOINT_PROBES,
     endpointExemptions: ENDPOINT_EXEMPTIONS,
     twoTierFixtures: TWO_TIER_FIXTURES,
+    globalRefs,
     tenants: [TENANT_A, TENANT_B],
     ...overrides,
   });
@@ -68,6 +71,10 @@ function publish(report) {
 before(async () => {
   await db.create();
   db.migrateAndSeed();
+  const plan = await withClient(db.urls.migrator, (c) =>
+    c.query(`SELECT * FROM subscription_plans WHERE code = 'SMALL'`),
+  );
+  globalRefs = { subscription_plans: plan.rows[0] };
 });
 
 after(() => db.drop());

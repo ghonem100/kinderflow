@@ -217,3 +217,41 @@ test('RED — a global table with tenant_id and no two-tier fixture', async () =
     /no TWO_TIER_FIXTURES entry/,
   );
 });
+
+// ---------------------------------------------------------------------------
+// The tenant root (organizations shape)
+// ---------------------------------------------------------------------------
+
+const root = (schema, overrides = {}) =>
+  probe(schema, 'roots', {
+    tenantTables: new Set(),
+    globalTables: new Set(['roots']),
+    fixtures: [
+      {
+        table: 'roots',
+        tenantColumn: 'id',
+        platformRegistry: true,
+        row: (tenantId) => ({ id: tenantId, label: 'root' }),
+      },
+    ],
+    ...overrides,
+  });
+
+test('GREEN — a tenant root that a platform context can list passes', async () => {
+  const report = await root('iso_root_clean');
+  assert.deepEqual(report.failures, []);
+  assert.deepEqual(report.tables, [{ table: 'roots', covered: true, failed: [] }]);
+});
+
+test('RED — a tenant root that a platform context can also change', async () => {
+  const report = await root('iso_root_leak');
+  assert.deepEqual(new Set(checksFor(report, 'roots')), new Set(['S3', 'P8']));
+});
+
+test('RED — a global table with a tenant policy and no fixture', async () => {
+  const report = await root('iso_root_clean', { fixtures: [] });
+  assert.match(
+    report.failures.find((f) => f.subject === 'roots').message,
+    /its policy reads app.tenant_id/,
+  );
+});

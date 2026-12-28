@@ -201,6 +201,34 @@ enum PlanCode {
   @@map("plan_code")
 }
 
+/// Branch lifecycle. Domain Part 3 row 2 requires a status and names no members;
+/// `archive` (API Contract §2.3) is the only transition (DISC-029).
+enum BranchStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@map("branch_status")
+}
+
+/// Classroom lifecycle. Domain §2.1: Draft→Active→Archived.
+enum ClassroomStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+
+  @@map("classroom_status")
+}
+
+/// Domain Part 3 row 5: "unique(tenant_id) where active". Past-due and suspended
+/// are states of the ORGANIZATION (`LifecycleStatus`), not of the subscription
+/// row; a plan change ends one row and starts another (DISC-029).
+enum SubscriptionStatus {
+  ACTIVE
+  ENDED
+
+  @@map("subscription_status")
+}
+
 // ---------------------------------------------------------------------------
 // M-001 — global reference tables. Domain Part 3 rows 4, 11, 12, 13, 6, 49.
 //
@@ -218,15 +246,16 @@ enum PlanCode {
 /// LocalizedText columns and a translation workflow.
 /// @kf-tenancy global
 model SubscriptionPlan {
-  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
-  code      PlanCode @unique
+  id            String         @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  code          PlanCode       @unique
   /// Per-plan capacity and quota limits. Seeded with TODO-F1 placeholders
   /// (DISC-006) — the plan exists, its commercial terms do not yet.
-  limits    Json     @db.JsonB
-  isActive  Boolean  @default(true) @map("is_active")
-  version   Int      @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  limits        Json           @db.JsonB
+  isActive      Boolean        @default(true) @map("is_active")
+  version       Int            @default(1)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  subscriptions Subscription[]
 
   @@map("subscription_plans")
 }
@@ -328,6 +357,147 @@ model PromptVersion {
 
   @@unique([promptId, version])
   @@map("prompt_versions")
+}
+
+// ---------------------------------------------------------------------------
+// M-002 — tenancy core. Domain Part 3 rows 1, 2, 3, 5, 7; Domain §2.1.
+//
+// Foreign keys between tenant tables are COMPOSITE, `(tenant_id, x_id)` to
+// `(tenant_id, id)`: PostgreSQL itself refuses a row that points into another
+// tenant, whatever RLS or the application did (Domain Part 6.3).
+// ---------------------------------------------------------------------------
+
+/// Domain Part 3 row 1 — the tenant root, SD, AU, OL. `id` IS the tenant id.
+///
+/// RLS class SELF_TENANT_ROOT. Global in the manifest on purpose (ADR-010 L-6):
+/// there is no `tenantId` field to filter on, so RLS alone scopes it. A
+/// repository therefore always runs inside `withTenant`.
+/// @kf-tenancy global
+model Organization {
+  id           String          @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  /// Login's tenant selector and the only globally unique tenant name.
+  slug         String          @unique @db.VarChar(63)
+  nameAr       String          @map("name_ar") @db.VarChar(200)
+  nameEn       String          @map("name_en") @db.VarChar(200)
+  status       LifecycleStatus @default(PROVISIONING)
+  contactEmail String?         @map("contact_email") @db.VarChar(320)
+  contactPhone String?         @map("contact_phone") @db.VarChar(20)
+  version      Int             @default(1)
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(6)
+
+  branches      Branch[]
+  subscriptions Subscription[]
+  settings      TenantSettings?
+
+  @@map("organizations")
+}
+
+/// Domain Part 3 row 2 — SD, AU, OL. Timezone, closing time and grace window feed
+/// the late-pickup rule (Domain §2.4).
+/// @kf-tenancy tenant-scoped
+model Branch {
+  id                     String       @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId               String       @map("tenant_id") @db.Uuid
+  nameAr                 String       @map("name_ar") @db.VarChar(200)
+  nameEn                 String       @map("name_en") @db.VarChar(200)
+  status                 BranchStatus @default(ACTIVE)
+  address                String?      @db.VarChar(500)
+  phone                  String?      @db.VarChar(20)
+  latitude               Decimal?     @db.Decimal(9, 6)
+  longitude              Decimal?     @db.Decimal(9, 6)
+  /// IANA zone. `closing_time` is a wall-clock time in it.
+  timezone               String       @db.VarChar(64)
+  closingTime            DateTime     @map("closing_time") @db.Time(0)
+  latePickupGraceMinutes Int          @default(0) @map("late_pickup_grace_minutes") @db.SmallInt
+  version                Int          @default(1)
+  createdAt              DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt              DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  classrooms   Classroom[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, status])
+  @@map("branches")
+}
+
+/// Domain Part 3 row 3 — SD, AU, OL. Ages are in months: nursery groups are cut
+/// finer than years.
+/// @kf-tenancy tenant-scoped
+model Classroom {
+  id           String          @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String          @map("tenant_id") @db.Uuid
+  branchId     String          @map("branch_id") @db.Uuid
+  nameAr       String          @map("name_ar") @db.VarChar(200)
+  nameEn       String          @map("name_en") @db.VarChar(200)
+  status       ClassroomStatus @default(DRAFT)
+  capacity     Int             @db.SmallInt
+  ageMinMonths Int             @map("age_min_months") @db.SmallInt
+  ageMaxMonths Int             @map("age_max_months") @db.SmallInt
+  version      Int             @default(1)
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(6)
+
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, branchId, status])
+  @@map("classrooms")
+}
+
+/// Domain Part 3 row 5 — AU, OL. One ACTIVE row per tenant, by partial unique
+/// index in the migration.
+/// @kf-tenancy tenant-scoped
+model Subscription {
+  id             String             @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String             @map("tenant_id") @db.Uuid
+  planId         String             @map("plan_id") @db.Uuid
+  status         SubscriptionStatus @default(ACTIVE)
+  /// Per-tenant quota overrides (API Contract §2.17), merged over the plan's
+  /// `limits`. NULL means the plan applies unchanged.
+  limitOverrides Json?              @map("limit_overrides") @db.JsonB
+  startsAt       DateTime           @default(now()) @map("starts_at") @db.Timestamptz(6)
+  endsAt         DateTime?          @map("ends_at") @db.Timestamptz(6)
+  version        Int                @default(1)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plan         SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, status])
+  @@index([planId])
+  @@map("subscriptions")
+}
+
+/// Domain Part 3 row 7 — AU, OL. Exactly one row per tenant. No column defaults:
+/// provisioning states every value, so the defaults live in one place.
+/// @kf-tenancy tenant-scoped
+model TenantSettings {
+  id              String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId        String   @unique @map("tenant_id") @db.Uuid
+  /// BCP 47, e.g. `ar-EG`.
+  locale          String   @db.VarChar(16)
+  /// IANA zone, e.g. `Africa/Cairo`.
+  timezone        String   @db.VarChar(64)
+  /// BR-18. Wall-clock times; the window may cross midnight.
+  quietHoursStart DateTime @map("quiet_hours_start") @db.Time(0)
+  quietHoursEnd   DateTime @map("quiet_hours_end") @db.Time(0)
+  /// 1 to 28, so that every month has the day.
+  billingCycleDay Int      @map("billing_cycle_day") @db.SmallInt
+  /// D8 / BR-20.
+  retentionYears  Int      @map("retention_years") @db.SmallInt
+  version         Int      @default(1)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("tenant_settings")
 }
 
 // ---------------------------------------------------------------------------

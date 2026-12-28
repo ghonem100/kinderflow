@@ -354,6 +354,19 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-029 — Three status columns of M-002 have no approved member set
+
+| Field | Content |
+|---|---|
+| Document | Domain Model Part 3 rows 2, 3 and 5 require a status on `branches`, `classrooms` and `subscriptions`; Part 8's enum list names none of them |
+| Current implementation | `KF-S1-TENANT-001` adds `BranchStatus` (ACTIVE, ARCHIVED), `ClassroomStatus` (DRAFT, ACTIVE, ARCHIVED) and `SubscriptionStatus` (ACTIVE, ENDED) to `@kf/contracts` and the schema |
+| Approved design | Classroom's members are stated in Domain §2.1 (Draft→Active→Archived). Branch has one documented transition, `archive` (API Contract §2.3). Subscription has only "unique(tenant_id) where active" |
+| Impact | Low. Adding a member later is an additive migration |
+| Resolution applied | The smallest set each document supports. Past-due and suspended stay on the organization (`LifecycleStatus`, SAD §4.3), so a subscription row only says whether it is the current one |
+| Recommended resolution | Add the three to Domain Part 8 at its next revision |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -363,7 +376,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
 | P2 | 8 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-020, DISC-023, DISC-025 (plus items contained within DISC-006/007) |
-| P3 | 9 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028 |
+| P3 | 10 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029 |
 | Resolved | 7 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
 
 **No discrepancy requires reversing an approved architectural decision.**
