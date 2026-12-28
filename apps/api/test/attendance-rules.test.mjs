@@ -49,6 +49,7 @@ test('the first reason that applies is the one a manager sees', () => {
     event: entry(OUT, '14:00'),
     entries: DAY,
     refused: null,
+    mayRecord: true,
     dayClosed: false,
     clockIsOff: false,
   };
@@ -60,13 +61,16 @@ test('the first reason that applies is the one a manager sees', () => {
   });
   const everything = {
     refused: 'PICKUP_NOT_AUTHORIZED',
+    mayRecord: false,
     clockIsOff: true,
     dayClosed: true,
     event: entry(IN, '14:00'),
   };
   assert.equal(codeOf(everything), 'PICKUP_NOT_AUTHORIZED');
-  assert.equal(codeOf({ ...everything, refused: null }), 'SYNC_CLOCK_SKEW');
-  const closed = { ...everything, refused: null, clockIsOff: false };
+  assert.equal(codeOf({ ...everything, refused: null }), 'PERMISSION_DENIED');
+  const own = { ...everything, refused: null, mayRecord: true };
+  assert.equal(codeOf(own), 'SYNC_CLOCK_SKEW');
+  const closed = { ...own, clockIsOff: false };
   assert.equal(codeOf(closed), 'STATE_TRANSITION_INVALID');
   assert.equal(codeOf({ ...closed, dayClosed: false }), 'ATTENDANCE_SEQUENCE_CONFLICT');
 });

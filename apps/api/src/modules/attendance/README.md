@@ -20,3 +20,7 @@ before the beta.
 - **A day closes** in the worker (`DayClose`), at 03:00 at the branch. Who is still checked in
   is flagged; a check-out is never invented.
 - **Who is here now** is `PresenceService`, read fresh each time. Nothing caches it.
+- **Offline events** (`SyncService`) are judged by the lists of now, not those of the device. What
+  cannot be applied waits in `ReviewsService` until the branch manager decides; nothing is dropped.
+  Only an event that is malformed, or about a child out of the sender's reach, is not stored.
+- **`GET /sync/state`** is the only copy of the pickup lists that leaves the server.

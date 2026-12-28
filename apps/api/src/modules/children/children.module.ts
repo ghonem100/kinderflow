@@ -9,6 +9,7 @@ import { ChildService } from './application/child.service.ts';
 import { ClassroomChildren } from './application/classroom-children.ts';
 import { ConsentService } from './application/consent.service.ts';
 import { DocumentService } from './application/document.service.ts';
+import { GateLists } from './application/gate-lists.ts';
 import { GuardianService } from './application/guardian.service.ts';
 import { MedicalService } from './application/medical.service.ts';
 import { PickupAuthorization } from './application/pickup-authorization.ts';
@@ -42,13 +43,14 @@ import { ChildPickupsController, PickupsController } from './presentation/pickup
     ClassroomChildren,
     ConsentService,
     DocumentService,
+    GateLists,
     GuardianService,
     MedicalService,
     PickupAuthorization,
     PickupService,
     Placement,
   ],
-  exports: [ChildAccess, ClassroomChildren, PickupAuthorization],
+  exports: [ChildAccess, ClassroomChildren, GateLists, PickupAuthorization],
 })
 export class ChildrenModule {}
 

@@ -63,6 +63,8 @@ export interface Case<E extends Entry> {
   /** A check-out with somebody who may not collect the child, or with nobody. */
   readonly refused: 'PICKUP_NOT_AUTHORIZED' | 'VAL_PICKUP_PERSON_REQUIRED' | null;
   readonly dayClosed: boolean;
+  /** The person who is said to have recorded it may not do that for this child. */
+  readonly mayRecord: boolean;
   /** The device's clock is more than a day off, so its times say nothing. */
   readonly clockIsOff: boolean;
 }
@@ -70,6 +72,7 @@ export interface Case<E extends Entry> {
 /** In this order, because the first reason is the one a manager sees. */
 export function judge<E extends Entry>(it: Case<E>): Verdict<E> {
   if (it.refused) return { kind: 'wait', code: it.refused };
+  if (!it.mayRecord) return { kind: 'wait', code: 'PERMISSION_DENIED' };
   if (it.clockIsOff) return { kind: 'wait', code: 'SYNC_CLOCK_SKEW' };
   if (it.dayClosed) return { kind: 'wait', code: 'STATE_TRANSITION_INVALID' };
   const entry = repeatedBy(it.entries, it.event);

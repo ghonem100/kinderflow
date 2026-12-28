@@ -31,6 +31,7 @@ import {
   AttendanceRejectDto,
   DayHistoryQueryDto,
   DayListQueryDto,
+  valuesOf,
 } from './attendance.dto.ts';
 import { amendmentView, dayDetailView, dayView, presenceView } from './views.ts';
 
@@ -97,10 +98,7 @@ export class AttendanceDaysController {
     const form = {
       kind: body.kind,
       entryId: body.entry_id,
-      direction: body.direction,
-      occurredAt: body.occurred_at === undefined ? undefined : new Date(body.occurred_at),
-      pickupPersonId: body.pickup_person_id,
-      presentedPerson: body.presented_person,
+      ...valuesOf(body),
       reason: body.reason,
     };
     const create = async () => ({

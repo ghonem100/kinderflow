@@ -22,3 +22,6 @@ export function minutesIn(timezone: string, at: Date): number {
     .split(':');
   return Number(hour) * 60 + Number(minute);
 }
+
+/** A PostgreSQL `time` column, which arrives as a Date on 1970-01-01, UTC. */
+export const fromTimeColumn = (value: Date): string => value.toISOString().slice(11, 16);

@@ -10,7 +10,7 @@ import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
 import { DAY_MS, minutesIn, todayIn } from '../../../shared-kernel/time/calendar.ts';
-import { PickupAuthorization, type ChildRow } from '../../children/index.ts';
+import { isInCare, PickupAuthorization, type ChildRow } from '../../children/index.ts';
 import {
   isSmallHours,
   judge,
@@ -48,6 +48,12 @@ export interface Judged {
   readonly knownPickupId: string | null;
 }
 
+export interface Circumstances {
+  readonly offline: boolean;
+  readonly clockIsOff: boolean;
+  readonly mayRecord: boolean;
+}
+
 @Injectable()
 export class AttendanceRecorder {
   constructor(
@@ -77,7 +83,7 @@ export class AttendanceRecorder {
     child: ChildRow,
     capture: Capture,
     occurredAt: Date,
-    { offline, clockIsOff }: { readonly offline: boolean; readonly clockIsOff: boolean },
+    { offline, clockIsOff, mayRecord }: Circumstances,
   ): Promise<Judged> {
     const { direction } = capture;
     const hours = await this.hoursOf(child.branchId);
@@ -92,11 +98,14 @@ export class AttendanceRecorder {
       event: { direction, occurredAt },
       entries: day ? (await this.entries.of([day.id]))(day.id) : [],
       refused,
+      mayRecord,
       clockIsOff,
-      // A device that was offline since yesterday may still open that day, not an older one.
-      dayClosed: day
-        ? day.status === 'CLOSED'
-        : todayIn(hours.timezone).getTime() - date.getTime() > DAY_MS,
+      // Nothing more is recorded about a child who left the nursery. A device that was offline since yesterday may still open that day, not an older one.
+      dayClosed:
+        !isInCare(child.status) ||
+        (day
+          ? day.status === 'CLOSED'
+          : todayIn(hours.timezone).getTime() - date.getTime() > DAY_MS),
     });
     return { child, capture, occurredAt, date, day, hours, verdict, attempt, knownPickupId };
   }

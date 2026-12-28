@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 export const refused = (res, status, code, pointer) => {
   assert.equal(res.status, status, JSON.stringify(res.body));
-  assert.equal(res.body.code, code);
+  if (code !== undefined) assert.equal(res.body.code, code);
   if (pointer !== undefined) assert.equal(res.body.errors?.[0]?.pointer, pointer);
 };
 export const ok = (res, status = 200) => {

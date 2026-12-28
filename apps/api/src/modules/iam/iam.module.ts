@@ -14,6 +14,7 @@ import { RoleGrants } from './application/role-grants.ts';
 import { SessionPrincipalResolver } from './application/session-principal.resolver.ts';
 import { SessionService } from './application/session.service.ts';
 import { TokenService } from './application/token.service.ts';
+import { StaffReach } from './application/staff-reach.ts';
 import { UserNames } from './application/user-names.ts';
 import { UserService } from './application/user.service.ts';
 import { AccountRepository } from './infrastructure/account.repository.ts';
@@ -45,6 +46,7 @@ import { UsersController } from './presentation/users.controller.ts';
     SessionPrincipalResolver,
     SessionRegistry,
     SessionService,
+    StaffReach,
     TokenService,
     UserNames,
     UserRepository,
@@ -59,6 +61,7 @@ import { UsersController } from './presentation/users.controller.ts';
     GrantScopeResolver,
     SessionPrincipalResolver,
     SessionService,
+    StaffReach,
     UserNames,
   ],
 })

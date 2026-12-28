@@ -433,6 +433,10 @@ export const ENDPOINT_PROBES = Object.freeze({
     { reason: 'x' },
   ),
   branchPresenceGet: byId('branches', 'GET', '/branches/{id}/presence'),
+  attendanceEventReview: byId('attendance_events', 'POST', '/attendance-events/{id}/review', {
+    decision: 'reject',
+    reason: 'x',
+  }),
   childDocumentList: byId('children', 'GET', '/children/{id}/documents'),
   childDocumentCreate: byId('children', 'POST', '/children/{id}/documents', {
     type: 'OTHER',
@@ -461,14 +465,7 @@ export const ENDPOINT_PROBES = Object.freeze({
  * endpoints are. The task that serves an operation takes it out of this list and gives
  * it a probe or an exemption. rbac-matrix.integration.mjs reads the list too.
  */
-export const NOT_SERVED = Object.freeze([
-  'authMfaEnroll',
-  'authMfaVerify',
-  'attendanceEventReview',
-  'attendanceEventSync',
-  'attendanceReviewList',
-  'syncStateGet',
-]);
+export const NOT_SERVED = Object.freeze(['authMfaEnroll', 'authMfaVerify']);
 
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
 const PLATFORM =
@@ -497,6 +494,9 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
     'a foreign branch, classroom or guardian in the body is refused; children.integration.mjs',
   attendanceDayList:
     'a foreign branch in the filter gives an empty list; attendance-days.integration.mjs',
+  attendanceEventSync: 'a foreign child is REJECTED on its own; sync.integration.mjs',
+  attendanceReviewList: 'a foreign branch in the filter gives an empty list; sync.integration.mjs',
+  syncStateGet: 'a foreign branch in the query is 403 SCOPE_DENIED; sync.integration.mjs',
   attendanceAmendmentList:
     'a foreign branch in the filter gives an empty list; attendance-days.integration.mjs',
   guardianList: OWN_TENANT,
