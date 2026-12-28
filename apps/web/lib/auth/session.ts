@@ -138,10 +138,9 @@ export async function adopt(user: CurrentUser): Promise<SessionHint | null> {
   return session;
 }
 
-export async function signIn(credentials: Credentials): Promise<SessionHint | null> {
+async function begin(token: string): Promise<SessionHint | null> {
   const before = authState.getState();
-  const { data } = await direct().request('post', '/auth/login', { body: credentials });
-  tokens.set(data.access_token);
+  tokens.set(token);
   const { data: user } = await direct().request('get', '/auth/me');
   const session = await adopt(user);
 
@@ -151,11 +150,32 @@ export async function signIn(credentials: Credentials): Promise<SessionHint | nu
       return leaving();
     }
     authState.setState({ expired: false });
-    resume?.(data.access_token);
+    resume?.(token);
     resume = null;
   }
   return session;
 }
+
+export async function signIn(credentials: Credentials): Promise<SessionHint | null> {
+  const { data } = await direct().request('post', '/auth/login', { body: credentials });
+  return begin(data.access_token);
+}
+
+/** Activates an invited account, which also signs in. */
+export async function acceptInvitation(
+  body: RequestBodyOf<'/auth/invitations/accept', 'post'>,
+): Promise<SessionHint | null> {
+  const { data } = await direct().request('post', '/auth/invitations/accept', { body });
+  return begin(data.access_token);
+}
+
+/** Succeeds whether or not the address has an account. */
+export const requestPasswordReset = (email: string) =>
+  direct().request('post', '/auth/password/forgot', { body: { email } });
+
+/** Ends every session of the account, so the user signs in again afterwards. */
+export const resetPassword = (body: RequestBodyOf<'/auth/password/reset', 'post'>) =>
+  direct().request('post', '/auth/password/reset', { body });
 
 /** Ends the session on the server first: if that fails, the user is still signed in. */
 export async function signOut(): Promise<void> {

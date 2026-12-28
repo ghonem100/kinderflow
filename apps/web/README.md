@@ -13,6 +13,7 @@ pnpm --filter @kf/web dev         # http://localhost:3001
 
 - The access token is in memory. The refresh token is an httpOnly cookie that script cannot read.
 - `kf_session` holds the user's id and roles so that the server can pick a shell. It protects nothing: the API authorizes every request.
+- Emailed links open `/reset-password#token=…` and `/accept-invite#token=…`. Browsers never send the part after `#`, so the token stays out of server logs.
 - Surfaces never handle an expired session. A call refreshes the token by itself. If that fails, a sign-in dialog opens over the page, the call waits, and it completes after sign-in.
 - Signing out clears the stored pages and answers from the device. Unsent events stay, and only the person who recorded them can send them.
 - The API sees the visitor's address in `X-Forwarded-For`. Next.js passes on the header it receives, so a deployed environment needs a reverse proxy in front that sets it.

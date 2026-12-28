@@ -1,6 +1,7 @@
 import { canOpen, homeFor, type Role } from '../surfaces';
 
 export const LOGIN_PATH = '/login';
+export const FORGOT_PASSWORD_PATH = '/forgot-password';
 /** Where to go after sign-in. */
 export const NEXT_PARAM = 'next';
 
