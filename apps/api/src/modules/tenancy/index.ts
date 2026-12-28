@@ -1,0 +1,6 @@
+/** Public surface of Tenancy (SAD §3.2 rule 1). */
+export { TenancyModule } from './tenancy.module.ts';
+export { ClassroomService } from './application/classroom.service.ts';
+export { FeatureFlags } from './application/feature-flags.service.ts';
+export { PlanService, type ActivePlan } from './application/plan.service.ts';
+export type { LimitKey, PlanLimits } from './domain/plan-limits.ts';

@@ -87,3 +87,10 @@ export function accessOf(req: Request): Access {
   if (!access) throw new Error('accessOf() on a route without a permission code');
   return access;
 }
+
+/** After the pipeline, on any route of the tenant plane. */
+export function tenantOf(req: Request): string {
+  const { tenantId } = kfContext(req);
+  if (!tenantId) throw new Error('tenantOf() on a route without a tenant');
+  return tenantId;
+}

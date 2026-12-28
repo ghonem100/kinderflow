@@ -186,8 +186,25 @@ export const TWO_TIER_FIXTURES = Object.freeze([
   },
 ]);
 
-/** @type {Readonly<Record<string, (ctx: { caller: object, victim: object, role: string }) => Promise<{ status: number, tripwire?: string }>>>} */
-export const ENDPOINT_PROBES = Object.freeze({});
+const byId = (table, method, path, body) => ({ table, method, path, body });
+
+/**
+ * Operations that name one record: the request, with the victim's id from `table` put
+ * in place of `{id}`. `endpoint-probe.mjs` sends it as every role.
+ */
+export const ENDPOINT_PROBES = Object.freeze({
+  branchGet: byId('branches', 'GET', '/branches/{id}'),
+  branchUpdate: byId('branches', 'PATCH', '/branches/{id}', { address: 'x' }),
+  branchArchive: byId('branches', 'POST', '/branches/{id}/archive'),
+  classroomGet: byId('classrooms', 'GET', '/classrooms/{id}'),
+  classroomUpdate: byId('classrooms', 'PATCH', '/classrooms/{id}', { capacity: 1 }),
+  classroomArchive: byId('classrooms', 'POST', '/classrooms/{id}/archive'),
+  classroomRosterGet: byId('classrooms', 'GET', '/classrooms/{id}/roster'),
+});
+
+const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
+const PLATFORM =
+  'platform plane: no tenant role holds the permission, and it shows the registry only';
 
 /** Operations with a permission code that cannot name another tenant's resource. */
 export const ENDPOINT_EXEMPTIONS = Object.freeze({
@@ -195,4 +212,17 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
     'acts on the session user only; the request carries no resource identifier, so there is no cross-tenant target to name',
   authMfaVerify:
     'acts on the session user only; the request carries no resource identifier, so there is no cross-tenant target to name',
+  organizationGet: OWN_TENANT,
+  organizationUpdate: OWN_TENANT,
+  settingsGet: OWN_TENANT,
+  settingsUpdate: OWN_TENANT,
+  subscriptionGet: OWN_TENANT,
+  featureFlagsGet: OWN_TENANT,
+  branchList: OWN_TENANT,
+  branchCreate: OWN_TENANT,
+  classroomList: 'a foreign branch in the filter gives an empty list; tenancy.integration.mjs',
+  classroomCreate: 'a foreign branch in the body is 403 SCOPE_DENIED; tenancy.integration.mjs',
+  platformTenantList: PLATFORM,
+  platformTenantGet: PLATFORM,
+  platformTenantCreate: PLATFORM,
 });

@@ -1,0 +1,77 @@
+/** Rows to the bodies `@kf/contracts` describes. A field missing here does not compile. */
+import type { components } from '@kf/contracts';
+
+import type {
+  Branch,
+  Classroom,
+  Organization,
+  TenantSettings,
+} from '../../../generated/prisma/client.ts';
+import type { ActivePlan } from '../application/plan.service.ts';
+import { fromTimeColumn } from '../infrastructure/time-of-day.ts';
+
+type Schemas = components['schemas'];
+
+const stamps = (row: { version: number; createdAt: Date; updatedAt: Date }) => ({
+  version: row.version,
+  created_at: row.createdAt.toISOString(),
+  updated_at: row.updatedAt.toISOString(),
+});
+
+export const organizationView = (row: Organization): Schemas['Organization'] => ({
+  id: row.id,
+  slug: row.slug,
+  name: { ar: row.nameAr, en: row.nameEn },
+  status: row.status,
+  contact_email: row.contactEmail,
+  contact_phone: row.contactPhone,
+  ...stamps(row),
+});
+
+export const settingsView = (row: TenantSettings): Schemas['TenantSettings'] => ({
+  locale: row.locale,
+  timezone: row.timezone,
+  quiet_hours: {
+    start: fromTimeColumn(row.quietHoursStart),
+    end: fromTimeColumn(row.quietHoursEnd),
+  },
+  billing_cycle_day: row.billingCycleDay,
+  retention_years: row.retentionYears,
+  version: row.version,
+  updated_at: row.updatedAt.toISOString(),
+});
+
+export const branchView = (row: Branch): Schemas['Branch'] => ({
+  id: row.id,
+  name: { ar: row.nameAr, en: row.nameEn },
+  status: row.status,
+  address: row.address,
+  phone: row.phone,
+  location:
+    row.latitude === null || row.longitude === null
+      ? null
+      : { latitude: row.latitude.toNumber(), longitude: row.longitude.toNumber() },
+  timezone: row.timezone,
+  closing_time: fromTimeColumn(row.closingTime),
+  late_pickup_grace_minutes: row.latePickupGraceMinutes,
+  ...stamps(row),
+});
+
+export const classroomView = (row: Classroom): Schemas['Classroom'] => ({
+  id: row.id,
+  branch_id: row.branchId,
+  name: { ar: row.nameAr, en: row.nameEn },
+  status: row.status,
+  capacity: row.capacity,
+  age_range: { min_months: row.ageMinMonths, max_months: row.ageMaxMonths },
+  ...stamps(row),
+});
+
+/** Usage stays null until something counts it: children in Sprint 2, media in 4, AI in 5. */
+export const subscriptionView = (active: ActivePlan): Schemas['Subscription'] => ({
+  plan: active.plan,
+  starts_at: active.startsAt.toISOString(),
+  ends_at: active.endsAt?.toISOString() ?? null,
+  limits: { ...active.limits },
+  usage: { children: null, storage_bytes: null, ai_tokens_today: null },
+});

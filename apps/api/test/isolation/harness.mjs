@@ -45,6 +45,12 @@
  *   G2 `app.tenant_id` does not survive a committed transaction on the same
  *      connection (pool checkout boundary, ADR-010 probe 2)
  *
+ * WHAT IS CHECKED PER PROBED OPERATION, as every role of both tenants
+ *
+ *   404 and one SEC-PERM-003 for a role that holds the permission. The other roles are
+ *   stopped before any record is looked up: 403 without the permission, and 401 for
+ *   platform staff, who reach a tenant only through break-glass
+ *
  * COVERAGE (uncovered = failure, requirement 5)
  *
  *   · a table with a `tenant_id` column that the manifest does not call tenant-scoped
@@ -355,6 +361,8 @@ async function twoTierProbes(api, apiUrl, qualified, fixture, tenantA, tenantB) 
  * @param {ReadonlyArray<{operationId: string, permissionCode: string}>} opts.operations
  * @param {Record<string, Function>} opts.endpointProbes
  * @param {Record<string, string>} opts.endpointExemptions
+ * @param {(role: string, permission: string) => [number, string | undefined]} [opts.expected]
+ *        the status and alarm a role must get from a probed operation
  * @param {ReadonlyArray<{table: string, row: Function}>} [opts.twoTierFixtures]
  * @param {Record<string, object>} [opts.globalRefs]   a seeded row per reference table, for `refs`
  * @param {[object, object]} opts.tenants
@@ -371,6 +379,7 @@ export async function runHarness(opts) {
     endpointExemptions,
     twoTierFixtures = [],
     globalRefs = {},
+    expected = () => [404, 'SEC-PERM-003'],
     tenants: [tenantA, tenantB],
   } = opts;
 
@@ -626,12 +635,13 @@ export async function runHarness(opts) {
             victim,
             role: user.role,
           });
-          if (res.status !== 404 || res.tripwire !== 'SEC-PERM-003') {
+          const [status, tripwire] = expected(user.role, op.permissionCode);
+          if (res.status !== status || res.tripwire !== tripwire) {
             row.covered = false;
             fail(
               op.operationId,
               'API',
-              `${user.role}@${caller.label} -> tenant ${victim.label}: got ${res.status}/${res.tripwire ?? 'no tripwire'}, expected 404/SEC-PERM-003`,
+              `${user.role}@${caller.label} -> tenant ${victim.label}: got ${res.status}/${res.tripwire ?? 'no tripwire'}, expected ${status}/${tripwire ?? 'no tripwire'}`,
             );
           }
         }
