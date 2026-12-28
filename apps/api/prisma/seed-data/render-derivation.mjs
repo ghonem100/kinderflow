@@ -129,11 +129,8 @@ function render() {
   w(
     '| `activity:delete` | §2.7 `DELETE /activity-entries/{id}` carries `activity:update/delete`, but the §3 *Activity entries* row holds only `C R U` — no role holds `D`. The reverse discrepancy recorded in DISC-015. |',
   );
-  w(
-    '| `role:read` | §2.4 `GET /roles` carries `role:read`, and RBAC §3 has **no row for roles at all** — it is reference data the matrix forgot. So the endpoint that lists roles is callable by nobody, including the OWNER who assigns them. Newly found here; registered with DISC-023. |',
-  );
   w();
-  if (ungranted.length !== 2) {
+  if (ungranted.length !== 1) {
     w(
       `> **This list is stale.** The renderer found ${ungranted.length} ungranted codes: ${ungranted
         .map((c) => `\`${c}\``)

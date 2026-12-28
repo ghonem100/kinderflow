@@ -464,6 +464,9 @@ export const MATRIX = [
       OWNER: cell('R ᵀ (read-only UI) E', ['read', 'export']),
       BRANCH_MANAGER: cell('R ᴮ (operational subset)', ['read']),
       ACCOUNTANT: cell('R ᵀ (financial subset)', ['read']),
+      // §2.15 has one audit endpoint, and it reads a tenant. Reading the platform's
+      // own rows needs a §2.17 one (DISC-023); the tenant half is break-glass.
+      SUPER_ADMIN: cell('R (platform + bg)', [], ['platform:audit:read']),
       // The audit writer inserts; no endpoint does. DISC-023.
       SYSTEM: cell('C (writer)', [], ['audit:create']),
     },
@@ -474,6 +477,7 @@ export const MATRIX = [
     cells: {
       OWNER: cell('R ᵀ', ['read']),
       ACCOUNTANT: cell('R ᵀ', ['read']),
+      SUPER_ADMIN: cell('C R U (platform plane)', []),
       SYSTEM: cell('R U (billing jobs)', ['read'], ['subscription:update']),
     },
     // SUPER_ADMIN's C R U on this row is the platform plane, and §2.17 gives it
@@ -488,6 +492,7 @@ export const MATRIX = [
     cells: {
       OWNER: cell('R ᵀ (own overrides)', []),
       SUPER_ADMIN: cell('C R U D (platform)', []),
+      SYSTEM: cell('R', [], ['feature-flag:read']),
     },
     extra: {
       SUPER_ADMIN: [
@@ -524,6 +529,18 @@ export const MATRIX = [
       SUPER_ADMIN: cell('C (request) R', []),
     },
     extra: { SUPER_ADMIN: ['breakglass:request'] },
+  },
+  {
+    row: 'Roles (reference list)',
+    // Not a §3 row either. §2.4's `GET /roles` lists what an inviter can assign,
+    // so the two roles that hold `role-assignment:create` hold `role:read`
+    // (DISC-023 b, granted by KF-S1-IAM-001).
+    tokens: [],
+    cells: {
+      OWNER: cell('(no §3 row — §2.4 GET /roles)', []),
+      BRANCH_MANAGER: cell('(no §3 row — §2.4 GET /roles)', []),
+    },
+    extra: { OWNER: ['role:read'], BRANCH_MANAGER: ['role:read'] },
   },
   {
     row: 'Platform plane operations',

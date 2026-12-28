@@ -229,6 +229,24 @@ enum SubscriptionStatus {
   @@map("subscription_status")
 }
 
+/// Domain §2.2 L: Invited→Active→Locked→Deactivated. LOCKED is an administrator's
+/// decision; the progressive lockout after failed logins lives in Redis (DISC-029).
+enum UserStatus {
+  INVITED
+  ACTIVE
+  LOCKED
+  DEACTIVATED
+
+  @@map("user_status")
+}
+
+/// Domain Part 3 row 10, "unique(user_id, type)" (DISC-029).
+enum MfaType {
+  TOTP
+
+  @@map("mfa_type")
+}
+
 // ---------------------------------------------------------------------------
 // M-001 — global reference tables. Domain Part 3 rows 4, 11, 12, 13, 6, 49.
 //
@@ -274,6 +292,7 @@ model Role {
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
   rolePermissions RolePermission[]
+  userRoles       UserRole[]
 
   @@map("roles")
 }
@@ -390,6 +409,7 @@ model Organization {
   branches      Branch[]
   subscriptions Subscription[]
   settings      TenantSettings?
+  users         User[]
 
   @@map("organizations")
 }
@@ -418,6 +438,7 @@ model Branch {
 
   organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   classrooms   Classroom[]
+  userRoles    UserRole[]
 
   @@unique([tenantId, id])
   @@index([tenantId, status])
@@ -442,7 +463,8 @@ model Classroom {
   updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(6)
 
-  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch    Branch     @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  userRoles UserRole[]
 
   @@unique([tenantId, id])
   @@index([tenantId, branchId, status])
@@ -498,6 +520,143 @@ model TenantSettings {
   organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("tenant_settings")
+}
+
+// ---------------------------------------------------------------------------
+// M-003 — identity. Domain Part 3 rows 8, 9, 10, 14; Domain §2.2; RBAC §1.
+//
+// All four hold platform rows too (`tenant_id` NULL: KinderFlow staff), so their
+// RLS class is TENANT_OR_PLATFORM. The `_tenant_user_fkey` constraints in the
+// migration tie a child row to a user of the same tenant.
+// ---------------------------------------------------------------------------
+
+/// Domain Part 3 row 8 — SD, AU, OL. One account per person per organization.
+/// @kf-tenancy tenant-scoped
+model User {
+  id                 String     @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId           String?    @map("tenant_id") @db.Uuid
+  /// Lower case, enforced. Unique per tenant, so the same person can hold an
+  /// account at two nurseries.
+  email              String     @db.VarChar(320)
+  phone              String?    @db.VarChar(20)
+  phoneVerifiedAt    DateTime?  @map("phone_verified_at") @db.Timestamptz(6)
+  fullName           String     @map("full_name") @db.VarChar(200)
+  /// BCP 47. NULL follows the tenant's setting.
+  locale             String?    @db.VarChar(16)
+  status             UserStatus @default(INVITED)
+  /// Argon2id, PHC string. NULL until the invitation is accepted.
+  passwordHash       String?    @map("password_hash") @db.VarChar(255)
+  passwordChangedAt  DateTime?  @map("password_changed_at") @db.Timestamptz(6)
+  /// The `ver` claim (RBAC §1.2). Bumped by every role change, which makes the
+  /// access tokens already issued stale.
+  permissionsVersion Int        @default(1) @map("permissions_version")
+  lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  /// SHA-256 of the one outstanding link of each kind. Cleared on use, which is
+  /// what makes a link single-use.
+  inviteTokenHash    String?    @map("invite_token_hash") @db.Char(64)
+  inviteExpiresAt    DateTime?  @map("invite_expires_at") @db.Timestamptz(6)
+  resetTokenHash     String?    @map("reset_token_hash") @db.Char(64)
+  resetExpiresAt     DateTime?  @map("reset_expires_at") @db.Timestamptz(6)
+  version            Int        @default(1)
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?  @map("deleted_at") @db.Timestamptz(6)
+
+  organization    Organization?        @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  refreshFamilies RefreshTokenFamily[]
+  mfaEnrollments  MfaEnrollment[]
+  roles           UserRole[]
+
+  @@unique([tenantId, email])
+  @@unique([tenantId, id])
+  @@index([tenantId, status])
+  /// Login looks an address up before it knows the tenant (ADR-012).
+  @@index([email])
+  @@map("users")
+}
+
+/// Domain Part 3 row 9. One row per signed-in device: the family IS the session,
+/// and its id is the `jti` of every access token issued from it.
+/// @kf-tenancy tenant-scoped
+model RefreshTokenFamily {
+  id                String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId          String?   @map("tenant_id") @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  /// SHA-256 of the only refresh token that may still be used.
+  currentTokenHash  String    @map("current_token_hash") @db.Char(64)
+  /// Counts rotations. A token from an earlier generation is a reuse.
+  generation        Int       @default(1)
+  /// RBAC §1.1: user-agent hash plus platform label.
+  deviceFingerprint String?   @map("device_fingerprint") @db.VarChar(128)
+  deviceLabel       String?   @map("device_label") @db.VarChar(120)
+  ip                String?   @db.VarChar(64)
+  rotatedAt         DateTime  @default(now()) @map("rotated_at") @db.Timestamptz(6)
+  /// Slides on every rotation, never past `absoluteExpiresAt`.
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(6)
+  absoluteExpiresAt DateTime? @map("absolute_expires_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedReason     String?   @map("revoked_reason") @db.VarChar(32)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, userId, revokedAt])
+  @@index([userId, revokedAt])
+  @@map("refresh_token_families")
+}
+
+/// Domain Part 3 row 10 — AU. Unverified until the first valid code.
+/// @kf-tenancy tenant-scoped
+model MfaEnrollment {
+  id                 String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId           String?   @map("tenant_id") @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  type               MfaType
+  /// Encrypted by the application. The database never holds the TOTP secret.
+  secretCiphertext   String    @map("secret_ciphertext") @db.VarChar(512)
+  /// SHA-256 each; a used code is removed.
+  recoveryCodeHashes String[]  @default([]) @map("recovery_code_hashes") @db.Char(64)
+  /// Last accepted time step, so that a code cannot be replayed.
+  lastUsedStep       BigInt?   @map("last_used_step")
+  verifiedAt         DateTime? @map("verified_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([userId, type])
+  @@index([tenantId, userId])
+  @@map("mfa_enrollments")
+}
+
+/// Domain Part 3 row 14 — AU. Both scope columns NULL is a tenant-wide grant, or
+/// a platform one when `tenant_id` is NULL too. Several branches are several rows
+/// (RBAC §2.3).
+/// @kf-tenancy tenant-scoped
+model UserRole {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String?  @map("tenant_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  roleId      String   @map("role_id") @db.Uuid
+  branchId    String?  @map("branch_id") @db.Uuid
+  classroomId String?  @map("classroom_id") @db.Uuid
+  /// Attribution only, never authority. NULL for provisioning.
+  grantedBy   String?  @map("granted_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  role      Role       @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  branch    Branch?    @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  classroom Classroom? @relation(fields: [tenantId, classroomId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, userId])
+  @@index([tenantId, branchId])
+  @@index([tenantId, classroomId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("user_roles")
 }
 
 // ---------------------------------------------------------------------------

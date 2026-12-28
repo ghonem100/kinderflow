@@ -11,7 +11,7 @@
  * Ordered: parents before children. `row(tenantId, refs)` returns the columns
  * of ONE valid row for that tenant; `refs[table]` is the row already seeded for
  * the same tenant in an earlier entry, so a foreign key can point at it.
- * `refs.subscription_plans` is a seeded reference row.
+ * `refs.subscription_plans` and `refs.roles` are seeded reference rows.
  * Rows are written as kf_migrator with `app.tenant_id` set (ADR-010 §7 path i),
  * never as a superuser. `row` is called more than once per tenant, so any
  * column under a UNIQUE constraint must vary between calls — use `uniq()`.
@@ -100,6 +100,42 @@ export const TABLE_FIXTURES = Object.freeze([
       quiet_hours_end: '08:00',
       billing_cycle_day: 1,
       retention_years: 5,
+    }),
+  },
+  {
+    table: 'users',
+    platformRow: true,
+    row: (tenantId) => ({
+      tenant_id: tenantId,
+      email: `${uniq('user')}@example.test`,
+      full_name: 'Mona',
+    }),
+  },
+  {
+    table: 'refresh_token_families',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      user_id: refs.users.id,
+      current_token_hash: '0'.repeat(64),
+      expires_at: new Date(Date.now() + 86_400_000),
+    }),
+  },
+  {
+    table: 'mfa_enrollments',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      user_id: refs.users.id,
+      type: 'TOTP',
+      secret_ciphertext: 'ciphertext',
+    }),
+  },
+  {
+    table: 'user_roles',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      user_id: refs.users.id,
+      role_id: refs.roles.id,
+      branch_id: refs.branches.id,
     }),
   },
   {

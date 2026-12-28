@@ -167,6 +167,14 @@ export type ClassroomStatus = (typeof CLASSROOM_STATUS)[number];
 export const SUBSCRIPTION_STATUS = ['ACTIVE', 'ENDED'] as const;
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUS)[number];
 
+/** User lifecycle. Domain Model §2.2 L. */
+export const USER_STATUS = ['INVITED', 'ACTIVE', 'LOCKED', 'DEACTIVATED'] as const;
+export type UserStatus = (typeof USER_STATUS)[number];
+
+/** Domain Part 3 row 10. TOTP is the only method RBAC §1.1 designs. */
+export const MFA_TYPE = ['TOTP'] as const;
+export type MfaType = (typeof MFA_TYPE)[number];
+
 // ---------------------------------------------------------------------------
 // The two with no approved member set. See the header. DISC-017.
 // ---------------------------------------------------------------------------
@@ -246,6 +254,8 @@ export const ENUMS = Object.freeze({
   BranchStatus: BRANCH_STATUS,
   ClassroomStatus: CLASSROOM_STATUS,
   SubscriptionStatus: SUBSCRIPTION_STATUS,
+  UserStatus: USER_STATUS,
+  MfaType: MFA_TYPE,
 }) satisfies Record<string, readonly string[]>;
 
 /** Enum names still waiting on DISC-017 — asserted by the contracts test. */
