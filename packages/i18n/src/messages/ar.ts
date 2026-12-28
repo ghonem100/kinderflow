@@ -1,0 +1,78 @@
+/** Arabic catalog: the source language. `en` must match its shape. */
+export const ar = {
+  sections: {
+    dashboard: 'لوحة المتابعة',
+    branches: 'الفروع',
+    classrooms: 'الفصول',
+    children: 'الأطفال',
+    attendance: 'الحضور',
+    incidents: 'الحوادث',
+    staff: 'الموظفون',
+    billing: 'الفوترة',
+    invoices: 'الفواتير',
+    payments: 'المدفوعات',
+    'fee-plans': 'خطط الرسوم',
+    aging: 'أعمار الديون',
+    exports: 'التصدير',
+    analytics: 'التقارير',
+    messages: 'الرسائل',
+    approvals: 'الموافقات',
+    admissions: 'القبول',
+    settings: 'الإعدادات',
+    audit: 'سجل التدقيق',
+    subscription: 'الاشتراك',
+    today: 'اليوم',
+    log: 'تسجيل',
+    reports: 'التقارير',
+    inbox: 'الوارد',
+    feed: 'يوميات',
+    more: 'المزيد',
+    gate: 'وضع البوابة',
+    tenants: 'الحضانات',
+    health: 'حالة النظام',
+    flags: 'خصائص التشغيل',
+    'break-glass': 'وصول الطوارئ',
+  },
+  surfaces: {
+    console: 'لوحة الإدارة',
+    teacher: 'تطبيق المعلمة',
+    parent: 'تطبيق ولي الأمر',
+    platform: 'إدارة المنصة',
+  },
+  shell: {
+    mainNavigation: 'التنقل الرئيسي',
+    breadcrumb: 'مسار الصفحة',
+    skipToContent: 'تخطَّ إلى المحتوى',
+    menu: 'القائمة',
+    openMenu: 'فتح القائمة',
+    closeMenu: 'إغلاق القائمة',
+    collapseMenu: 'طي القائمة',
+    more: 'المزيد',
+    search: 'بحث',
+    notifications: 'الإشعارات',
+    account: 'الحساب',
+    online: 'متصل',
+    offline: 'غير متصل',
+    loading: 'جارٍ التحميل',
+    empty: 'لا توجد بيانات لعرضها بعد.',
+    switchLanguage: 'English',
+  },
+  home: {
+    body: 'منصة إدارة الحضانات. تسجيل الدخول غير متاح بعد.',
+  },
+  notFound: {
+    title: 'الصفحة غير موجودة',
+    body: 'تحقق من الرابط أو ارجع إلى الصفحة الرئيسية.',
+    home: 'الصفحة الرئيسية',
+  },
+  error: {
+    title: 'حدث خطأ غير متوقع',
+    body: 'حاول مرة أخرى. إذا تكرر الخطأ، أرسل هذا الرمز إلى الدعم:',
+    retry: 'إعادة المحاولة',
+  },
+} as const;
+
+type Shape<T> = { readonly [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
+
+/** A key missing from either language is a compile error. */
+export type Messages = Shape<typeof ar>;

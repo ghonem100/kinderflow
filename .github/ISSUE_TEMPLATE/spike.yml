@@ -1,0 +1,26 @@
+name: Spike
+description: A time-limited investigation that ends in a decision.
+title: 'Spike: '
+labels: [spike]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: The one question this answers.
+    validations:
+      required: true
+  - type: input
+    id: timebox
+    attributes:
+      label: Timebox
+      placeholder: 2 days
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: Success criteria
+      description: What evidence settles the question, and what happens if the answer is no.
+    validations:
+      required: true

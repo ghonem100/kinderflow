@@ -58,8 +58,9 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Approved design | Requirements live in BRD §2–3 and SAD §9 (NFRs); AI design lives in SAD §7 + Blueprint §5; deployment lives in SAD §11 + Blueprint §9. The content exists — the folders do not hold it |
 | Impact | Low, but a reader following the folder map will conclude the work is missing |
 | Recommended resolution | Add a one-paragraph `README.md` pointer file in each empty folder naming the authoritative document and section (`KF-S0-DOC-002`). Do **not** duplicate content |
+| Resolution (2026-12-28, `KF-S0-DOC-002`) | **Closed as recommended.** Each of the three folders holds a `README.md` that points to the authoritative sections and repeats none of them |
 | ADR required | No |
-| Priority | **P3** |
+| Priority | **Resolved** (was P3) |
 
 ## DISC-005 — Version control absent
 
@@ -362,8 +363,8 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013, DISC-017 (partly closed — `PlanCode` answered 2026-09-06) |
 | P2 | 8 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-020, DISC-023, DISC-025 (plus items contained within DISC-006/007) |
-| P3 | 10 | DISC-004, DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028 |
-| Resolved | 6 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
+| P3 | 9 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028 |
+| Resolved | 7 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022 |
 
 **No discrepancy requires reversing an approved architectural decision.**
 
