@@ -330,10 +330,12 @@ function PickupSheet({ childId, pickup, onClose }: PickupSheetProps) {
 
 interface RemovePickupProps {
   readonly pickup: AuthorizedPickup;
+  /** The person was never approved, so this is an answer to a request. */
+  readonly refusing?: boolean;
   readonly onClose: () => void;
 }
 
-export function RemovePickup({ pickup, onClose }: RemovePickupProps) {
+export function RemovePickup({ pickup, refusing, onClose }: RemovePickupProps) {
   const t = useTranslations();
   const api = useApi();
   const { refresh } = useChildKeys(pickup.child_id);
@@ -349,9 +351,11 @@ export function RemovePickup({ pickup, onClose }: RemovePickupProps) {
   });
   return (
     <Confirm
-      title={t('pickups.removeTitle', { name: pickup.full_name })}
-      body={t('pickups.removeBody')}
-      action={t('common.remove')}
+      title={t(refusing ? 'approvals.refuseTitle' : 'pickups.removeTitle', {
+        name: pickup.full_name,
+      })}
+      body={t(refusing ? 'approvals.refuseBody' : 'pickups.removeBody')}
+      action={t(refusing ? 'approvals.refuseShort' : 'common.remove')}
       pending={remove.isPending}
       failure={<Failure error={remove.error} />}
       onConfirm={() => remove.mutate()}

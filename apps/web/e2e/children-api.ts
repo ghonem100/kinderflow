@@ -213,6 +213,27 @@ function read(data: ReturnType<typeof defaults>, { path, query }: Call): Answer 
       ),
     );
   }
+  if (path === '/guardians') {
+    const q = query.get('q') ?? '';
+    return page(
+      data.guardians
+        .filter(({ guardian: { full_name, phone } }) => full_name.includes(q) || phone.includes(q))
+        .map(({ guardian }) => ({
+          guardian,
+          children: data.children.slice(0, 1).map(({ id, name }) => ({ id, name })),
+        })),
+    );
+  }
+  if (path === '/authorized-pickups') {
+    return page(
+      data.pickups
+        .filter(({ status }) => status === query.get('filter[status]'))
+        .map((row) => {
+          const { id, name } = data.children.find((entry) => entry.id === row.child_id)!;
+          return { pickup: row, child: { id, name }, branch_id: BRANCH };
+        }),
+    );
+  }
   const [, root, id, part] = path.split('/');
   const record = data.children.find((row) => row.id === id);
   if (root !== 'children' || !record) return null;

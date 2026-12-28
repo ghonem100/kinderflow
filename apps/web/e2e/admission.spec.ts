@@ -4,6 +4,7 @@ import { LOCALE_COOKIE } from '../lib/locale-cookie';
 import {
   BRANCH,
   LAYLA,
+  MONA,
   FULL_ROOM,
   OTHER_BRANCH,
   ROOM,
@@ -306,4 +307,35 @@ test('sending again after a lost answer keeps the key', async ({ page, context }
   const keys = api.writes.filter(isAdmission).map(({ headers }) => headers['idempotency-key']);
   expect(keys).toHaveLength(3);
   expect(new Set(keys).size).toBe(1);
+});
+
+test('the parent of a sister is found, not entered again', async ({ page, context }) => {
+  await signIn(context, 'RECEPTIONIST');
+  const api = await fakeChildren(context);
+  await page.goto(ADMISSION);
+  await fillChild(page);
+  await next(page);
+  const search = page.getByLabel('البحث عن ولي أمر مسجل');
+  await search.fill('لا أحد');
+  await expect(page.getByText('لا توجد نتائج. اكتب بيانات ولي الأمر.')).toBeVisible();
+  await search.fill('منى');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: /منى سالم.*ولي أمر: ليلى أحمد/ }).click();
+  const chosen = page.getByRole('group', { name: 'منى سالم مسجل من قبل' });
+  await expect(chosen).toBeFocused();
+  await expect(field(page, '/guardians/0/profile/full_name')).toHaveCount(0);
+
+  // The draft keeps who was chosen.
+  await field(page, '/guardians/0/relationship').selectOption('MOTHER');
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(chosen).toBeVisible();
+  await expect(field(page, '/guardians/0/relationship')).toHaveValue('MOTHER');
+  await next(page);
+  await field(page, '/branch_id').selectOption(BRANCH);
+  await submit(page);
+  await expect.poll(() => api.writes.filter(isAdmission).length).toBe(1);
+  expect(api.writes.find(isAdmission)?.body).toMatchObject({
+    guardians: [{ guardian_id: MONA, relationship: 'MOTHER', is_primary: true }],
+  });
 });
