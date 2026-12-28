@@ -3,6 +3,7 @@ export { IamModule } from './iam.module.ts';
 export { ClassroomTeachers, type Teacher } from './application/classroom-teachers.ts';
 export { FirstAccounts, type FirstAccount } from './application/first-accounts.ts';
 export { GrantScopeResolver } from './application/grant-scope.resolver.ts';
+export { UserNames } from './application/user-names.ts';
 export { InvitationService, type IssuedInvitation } from './application/invitation.service.ts';
 export { RoleGrants } from './application/role-grants.ts';
 export { SessionPrincipalResolver } from './application/session-principal.resolver.ts';

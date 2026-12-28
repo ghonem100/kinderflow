@@ -148,6 +148,8 @@ paths:
     $ref: './paths/organization.yaml#/subscription'
   /feature-flags:
     $ref: './paths/organization.yaml#/featureFlags'
+  /audit-log:
+    $ref: './paths/audit.yaml#/auditLog'
   /platform/tenants:
     $ref: './paths/platform.yaml#/tenants'
   /platform/tenants/{id}:

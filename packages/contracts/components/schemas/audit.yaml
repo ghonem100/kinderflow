@@ -1,0 +1,68 @@
+# §2.15 Audit log.
+
+AuditEntry:
+  type: object
+  required:
+    [id, occurred_at, action, actor, entity_type, entity_id, branch_id, changes, ip, trace_id]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    occurred_at:
+      type: string
+      format: date-time
+    action:
+      type: string
+      description: A stable code, such as SEC-PERM-001 or BRANCH-CREATED.
+    actor:
+      description: Null when nobody was signed in, or the system acted.
+      oneOf:
+        - type: object
+          required: [id, display_name]
+          properties:
+            id:
+              $ref: './common.yaml#/Uuid'
+            display_name:
+              type: [string, 'null']
+              description: Null for platform staff.
+          additionalProperties: false
+        - type: 'null'
+    entity_type:
+      type: [string, 'null']
+    entity_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    branch_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    changes:
+      type: object
+      description: >-
+        The fields that changed. Most are named without their values, because the log is
+        kept for five years and cannot be edited.
+      additionalProperties:
+        $ref: '#/AuditFieldChange'
+    ip:
+      type: [string, 'null']
+    trace_id:
+      type: string
+  additionalProperties: false
+
+AuditFieldChange:
+  oneOf:
+    - type: object
+      required: [before, after]
+      properties:
+        before:
+          type: [string, number, boolean, 'null']
+        after:
+          type: [string, number, boolean, 'null']
+      additionalProperties: false
+    - type: object
+      required: [changed]
+      properties:
+        changed:
+          type: boolean
+          const: true
+      additionalProperties: false

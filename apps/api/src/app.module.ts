@@ -1,6 +1,7 @@
 import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
 
+import { AuditLogModule } from './modules/audit/index.ts';
 import { GrantScopeResolver, IamModule, SessionPrincipalResolver } from './modules/iam/index.ts';
 import { PlatformModule } from './modules/platform/index.ts';
 import { StaffModule } from './modules/staff/index.ts';
@@ -55,6 +56,7 @@ export class AppModule {
         TenancyModule,
         StaffModule,
         PlatformModule,
+        AuditLogModule,
         MailModule,
         HealthModule,
         ...(options.extraModules ?? []),

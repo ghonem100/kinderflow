@@ -235,6 +235,7 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   userInvite:
     'a foreign branch or classroom in the body is 403 SCOPE_DENIED; users.integration.mjs',
   roleList: 'reference data',
+  auditLogList: 'a foreign user in the filter gives an empty list; audit-log.integration.mjs',
   platformTenantList: PLATFORM,
   platformTenantGet: PLATFORM,
   platformTenantCreate: PLATFORM,
