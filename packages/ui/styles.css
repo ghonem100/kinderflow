@@ -1,0 +1,2 @@
+/* Tells the consuming app's Tailwind build which classes these components use. */
+@source './src';
