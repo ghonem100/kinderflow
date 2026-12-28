@@ -289,6 +289,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Approved design | Two directions, both gaps. **(a) Matrix letters with no endpoint.** Mostly `SYSTEM` job-creates that no API performs: `report:create` (the day-close/draft trigger), `audit:create` (the audit writer), `notification:create` (dispatch), `analytics:create`/`analytics:update` (the projection job), `subscription:update` (billing jobs), `tenant-export:create` (the executor). Each is a real capability a background job needs and no §2 endpoint exposes, so there is no code to grant. **(b) Contract codes with no matrix row.** `role:read` exists because §2.4 `GET /roles` exists, and RBAC §3 has **no row for roles at all** — so the endpoint that lists the roles an OWNER assigns is callable by nobody. Separately, §2.17's platform-lifecycle and health codes (`platform:tenant:*`, `platform:read`) have no §3 row either; they are seeded to `SUPER_ADMIN` from §2.17 directly, listed in the derivation table under "Platform plane operations" so the gap stays visible |
 | Impact | (a) Every background job that writes will need an authorization story. The SYSTEM role now exists (DISC-022) and holds 27 codes, but not these — so the first job to need one is blocked until the gap closes. (b) `role:read` is a live endpoint nobody can call; the §2↔§3 divergence API Contract §2's closing line calls "a spec bug" |
 | Recommended resolution | One sweep of the derivation table's "Cells that decoded to no code" section. Per row: add the endpoint to §2, add a job-permission convention for SYSTEM, or strike the letter from §3. `role:read` is the urgent one — either add a Roles row to §3 granting it to OWNER and BRANCH_MANAGER, or confirm it is an unauthenticated reference read |
+| Resolution (2026-12-28, part) | `role:read` is granted to OWNER and BRANCH_MANAGER, the two roles that assign roles (`KF-S1-IAM-001`). Everything else in the row stays open. The cell-for-cell test against RBAC §3 found two more cells with no code: SUPER_ADMIN's `R (platform + bg)` on the audit log (`platform:audit:read`) and SYSTEM's `R` on feature flags (`feature-flag:read`). Neither is granted; the lookups they describe are internal reads, not endpoints |
 | ADR required | No — though a convention for job-only permissions may deserve one if the answer is "SYSTEM needs codes no endpoint has" |
 | Priority | **P2** — `role:read` before `KF-S1-IAM-*`; the SYSTEM gaps before the first background job in S3 |
 
@@ -354,16 +355,16 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
-## DISC-029 — Three status columns of M-002 have no approved member set
+## DISC-029 — Five enum columns of Sprint 1 have no approved member set
 
 | Field | Content |
 |---|---|
-| Document | Domain Model Part 3 rows 2, 3 and 5 require a status on `branches`, `classrooms` and `subscriptions`; Part 8's enum list names none of them |
-| Current implementation | `KF-S1-TENANT-001` adds `BranchStatus` (ACTIVE, ARCHIVED), `ClassroomStatus` (DRAFT, ACTIVE, ARCHIVED) and `SubscriptionStatus` (ACTIVE, ENDED) to `@kf/contracts` and the schema |
-| Approved design | Classroom's members are stated in Domain §2.1 (Draft→Active→Archived). Branch has one documented transition, `archive` (API Contract §2.3). Subscription has only "unique(tenant_id) where active" |
+| Document | Domain Model Part 3 rows 2, 3 and 5 require a status on `branches`, `classrooms` and `subscriptions`, rows 8 and 10 a user status and an MFA type; Part 8's enum list names none of them |
+| Current implementation | `KF-S1-TENANT-001` adds `BranchStatus` (ACTIVE, ARCHIVED), `ClassroomStatus` (DRAFT, ACTIVE, ARCHIVED) and `SubscriptionStatus` (ACTIVE, ENDED) to `@kf/contracts` and the schema; `KF-S1-AUTH-001` adds `UserStatus` (INVITED, ACTIVE, LOCKED, DEACTIVATED) and `MfaType` (TOTP) |
+| Approved design | Classroom's and user's members are stated in Domain §2.1 and §2.2. RBAC §1.1 designs TOTP only. Branch has one documented transition, `archive` (API Contract §2.3). Subscription has only "unique(tenant_id) where active" |
 | Impact | Low. Adding a member later is an additive migration |
 | Resolution applied | The smallest set each document supports. Past-due and suspended stay on the organization (`LifecycleStatus`, SAD §4.3), so a subscription row only says whether it is the current one |
-| Recommended resolution | Add the three to Domain Part 8 at its next revision |
+| Recommended resolution | Add the five to Domain Part 8 at its next revision |
 | ADR required | No |
 | Priority | **P3** |
 

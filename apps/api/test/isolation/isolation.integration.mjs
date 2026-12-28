@@ -71,10 +71,11 @@ function publish(report) {
 before(async () => {
   await db.create();
   db.migrateAndSeed();
-  const plan = await withClient(db.urls.migrator, (c) =>
-    c.query(`SELECT * FROM subscription_plans WHERE code = 'SMALL'`),
-  );
-  globalRefs = { subscription_plans: plan.rows[0] };
+  await withClient(db.urls.migrator, async (c) => {
+    const plan = await c.query(`SELECT * FROM subscription_plans WHERE code = 'SMALL'`);
+    const role = await c.query(`SELECT * FROM roles WHERE code = 'BRANCH_MANAGER'`);
+    globalRefs = { subscription_plans: plan.rows[0], roles: role.rows[0] };
+  });
 });
 
 after(() => db.drop());

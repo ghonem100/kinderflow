@@ -109,6 +109,95 @@ test('the derivation table committed alongside the matrix is current', () => {
   );
 });
 
+/** RBAC §3 as written in the document: row label → role → cell text. */
+function documentMatrix() {
+  const text = fs.readFileSync(
+    path.join(repoRoot, 'docs/03_System_Architecture/Security_RBAC_Permission_Architecture.md'),
+    'utf8',
+  );
+  const section = text.split(/^## 3\. Permission Matrix$/m)[1].split(/^## /m)[0];
+  const [header, , ...rows] = section
+    .split('\n')
+    .filter((line) => line.startsWith('|'))
+    .map((line) =>
+      line
+        .slice(1, line.lastIndexOf('|'))
+        .split('|')
+        .map((c) => c.trim()),
+    );
+  const roles = header.slice(1).map((r) => (r === 'BRANCH_MGR' ? 'BRANCH_MANAGER' : r));
+  return new Map(
+    rows.map(([label, ...cells]) => [
+      label,
+      Object.fromEntries(roles.map((role, i) => [role, cells[i]]).filter(([, c]) => c !== '—')),
+    ]),
+  );
+}
+
+test('the seed matrix is RBAC §3, cell for cell — KF-S1-IAM-001', () => {
+  // The document leg of the three-way parity. The other two are the derivation
+  // tests below (contracts) and migration-seed.integration.mjs (database).
+  const document = documentMatrix();
+  assert.equal(document.size, 36);
+
+  const seeded = new Map(
+    MATRIX.map((m) => [
+      m.row,
+      Object.fromEntries(Object.entries(m.cells).map(([role, c]) => [role, c.raw])),
+    ]),
+  );
+  for (const [label, cells] of document) {
+    const expected = { ...cells };
+    // Break-glass cells are not standing grants, so the matrix leaves them out.
+    if (expected.SUPER_ADMIN?.endsWith('(bg)')) delete expected.SUPER_ADMIN;
+    assert.deepEqual(seeded.get(label), expected, `RBAC §3 row "${label}"`);
+  }
+  assert.deepEqual(
+    [...seeded.keys()].filter((label) => !document.has(label)),
+    ['Roles (reference list)', 'Platform plane operations'],
+    'a seeded row that is not in §3 must be declared here',
+  );
+});
+
+test('every letter in a cell is either granted or listed as unmapped', () => {
+  const ACTION = {
+    C: 'create',
+    R: 'read',
+    U: 'update',
+    D: 'delete',
+    A: 'approve',
+    E: 'export',
+    Rs: 'restore',
+    Ar: 'archive',
+  };
+  // The two letters §2 spells with another word.
+  const RENAMED = {
+    'Attendance amendments': { create: 'amend' },
+    'AI configuration & quotas': { update: 'configure' },
+  };
+  for (const { row, tokens, cells, extra } of MATRIX) {
+    if (tokens.length === 0) continue;
+    for (const [role, c] of Object.entries(cells)) {
+      if (extra?.[role]) continue; // granted by full code, not by letter
+      const letters = c.raw
+        .replace(/\([^)]*\)/g, ' ')
+        .split(/[^A-Za-z]+/)
+        .filter((l) => l in ACTION);
+      const accounted = new Set([
+        ...c.actions,
+        ...(c.unmapped ?? []).map((code) => code.split(':').at(-1)),
+      ]);
+      for (const letter of letters) {
+        const action = RENAMED[row]?.[ACTION[letter]] ?? ACTION[letter];
+        assert.ok(
+          accounted.has(action) || accounted.has(ACTION[letter]),
+          `${row} / ${role}: ${letter} in "${c.raw}"`,
+        );
+      }
+    }
+  }
+});
+
 test('every derived code exists in the contract map', () => {
   // The authorization vocabulary is @kf/contracts, which transcribes API
   // Contract §2. A code here that is not there would be invented.
@@ -155,11 +244,9 @@ test('permissions with zero grants are present and expected', () => {
   const granted = new Set(pairs.map((p) => p.code));
   const ungranted = ALL_PERMISSIONS.filter((c) => !granted.has(c));
 
-  // Both are registered outcomes, not oversights. `activity:delete` is the
-  // reverse discrepancy in DISC-015 (§2.7 has the code, §3 gives D to no role).
-  // `role:read` is newly found: RBAC §3 has no row for roles at all, so the
-  // endpoint that lists them is callable by nobody (DISC-023).
-  assert.deepEqual(ungranted.sort(), ['activity:delete', 'role:read']);
+  // A registered outcome, not an oversight: the reverse discrepancy in DISC-015
+  // (§2.7 has the code, §3 gives D to no role).
+  assert.deepEqual(ungranted, ['activity:delete']);
 });
 
 test('the SYSTEM role has real grants, which is why it is seeded', () => {
@@ -226,7 +313,7 @@ test('every other Part 8 enum IS in the schema — Blueprint §4 says "all"', ()
   const pending = new Set(ENUMS_PENDING_DEFINITION);
   const expected = Object.keys(ENUMS).filter((n) => !pending.has(n));
 
-  assert.equal(expected.length, 17);
+  assert.equal(expected.length, 19);
   for (const name of expected) {
     assert.ok(name in schemaEnums, `${name} is missing from schema.prisma`);
   }

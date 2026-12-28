@@ -11,7 +11,8 @@
  *
  *   static   S1 RLS enabled · S2 RLS FORCED · S3 a policy that reads
  *            `app.tenant_id`, and no permissive policy (USING or WITH CHECK)
- *            that does not
+ *            that does not. Only policies that reach a runtime role count:
+ *            one written `TO kf_resolver` belongs to a lookup function (ADR-012)
  *   dynamic  as kf_api, with fixture rows for tenants A and B present:
  *            P1 no context            -> zero rows (fail closed, ADR-010 T-2)
  *            P2 context A             -> own rows visible (else P3–P6 are vacuous)
@@ -114,7 +115,9 @@ async function staticChecks(client, schema, table, fixture) {
 
   const { rows: policies } = await client.query(
     `SELECT policyname, permissive, cmd, qual, with_check
-       FROM pg_policies WHERE schemaname = $1 AND tablename = $2`,
+       FROM pg_policies
+      WHERE schemaname = $1 AND tablename = $2
+        AND roles && ARRAY['public', 'kf_api', 'kf_worker']::name[]`,
     [schema, table],
   );
   const readsTenant = (expr) => expr != null && /current_setting\('app\.tenant_id'/.test(expr);

@@ -180,6 +180,15 @@ export const STATUS = {
     ACTIVE: as('success', CircleCheck, 'سارٍ', 'Active'),
     ENDED: as('neutral', Lock, 'منتهٍ', 'Ended'),
   },
+  UserStatus: {
+    INVITED: as('info', Send, 'مدعوّ', 'Invited'),
+    ACTIVE: as('success', CircleCheck, 'نشط', 'Active'),
+    LOCKED: as('danger', Lock, 'مقفل', 'Locked'),
+    DEACTIVATED: as('neutral', Ban, 'معطّل', 'Deactivated'),
+  },
+  MfaType: {
+    TOTP: as('neutral', ShieldCheck, 'تطبيق مصادقة', 'Authenticator app'),
+  },
 } as const satisfies {
   readonly [E in StatusEnum]: Readonly<Record<StatusValue<E>, StatusPresentation>>;
 };

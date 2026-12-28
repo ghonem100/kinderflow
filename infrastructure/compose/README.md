@@ -36,6 +36,7 @@ Dev mirrors production from day one (Sprint 0 Guide §2.1). The init script crea
 | `kf_api`          | Runtime. **No BYPASSRLS**, no CREATE on `public`. Cannot define a table that escapes an RLS policy |
 | `kf_worker`       | Background jobs, same trust level as `kf_api`                                                      |
 | `kf_migrator`     | Owns the schema. The only role permitted to DDL                                                    |
+| `kf_resolver`     | Cannot log in. Owns the lookups that run before a tenant is known (ADR-012)                        |
 | `kf_audit_writer` | INSERT only — the audit chain is append-only                                                       |
 
 This matters because ADR-008 makes PostgreSQL RLS the engine-level backstop. If local development ran as a superuser, RLS would be inert locally and every isolation test would be theatre — passing locally and proving nothing. Connecting as `kf_api` means a policy gap fails on your machine, not in staging.
