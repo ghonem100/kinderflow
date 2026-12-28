@@ -152,6 +152,22 @@ export const NOTIFICATION_STATUS = ['PENDING', 'SENT', 'DELIVERED', 'FAILED'] as
 export type NotificationStatus = (typeof NOTIFICATION_STATUS)[number];
 
 // ---------------------------------------------------------------------------
+// Statuses Domain Part 3 requires without listing them in Part 8 (DISC-029).
+// ---------------------------------------------------------------------------
+
+/** Branch lifecycle. Domain Part 3 row 2; `archive` is API Contract §2.3's only transition. */
+export const BRANCH_STATUS = ['ACTIVE', 'ARCHIVED'] as const;
+export type BranchStatus = (typeof BRANCH_STATUS)[number];
+
+/** Classroom lifecycle. Domain Model §2.1 L: Draft→Active→Archived. */
+export const CLASSROOM_STATUS = ['DRAFT', 'ACTIVE', 'ARCHIVED'] as const;
+export type ClassroomStatus = (typeof CLASSROOM_STATUS)[number];
+
+/** Domain Part 3 row 5: "unique(tenant_id) where active". Past-due lives on the organization. */
+export const SUBSCRIPTION_STATUS = ['ACTIVE', 'ENDED'] as const;
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUS)[number];
+
+// ---------------------------------------------------------------------------
 // The two with no approved member set. See the header. DISC-017.
 // ---------------------------------------------------------------------------
 
@@ -227,6 +243,9 @@ export const ENUMS = Object.freeze({
   EmploymentStatus: EMPLOYMENT_STATUS,
   MediaStatus: MEDIA_STATUS,
   PlanCode: PLAN_CODE,
+  BranchStatus: BRANCH_STATUS,
+  ClassroomStatus: CLASSROOM_STATUS,
+  SubscriptionStatus: SUBSCRIPTION_STATUS,
 }) satisfies Record<string, readonly string[]>;
 
 /** Enum names still waiting on DISC-017 — asserted by the contracts test. */
