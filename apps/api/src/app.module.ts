@@ -1,7 +1,7 @@
 import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
 
-import { IamModule, SessionPrincipalResolver } from './modules/iam/index.ts';
+import { GrantScopeResolver, IamModule, SessionPrincipalResolver } from './modules/iam/index.ts';
 import { AuditContextInterceptor } from './shared-kernel/audit/audit-context.interceptor.ts';
 import { AuditModule } from './shared-kernel/audit/audit.module.ts';
 import { AuthModule, type AuthModuleOptions } from './shared-kernel/auth/auth.module.ts';
@@ -40,7 +40,11 @@ export class AppModule {
         RedisModule,
         IamModule,
         AuthModule.forRoot(
-          options.auth ?? { imports: [IamModule], principalResolver: SessionPrincipalResolver },
+          options.auth ?? {
+            imports: [IamModule],
+            principalResolver: SessionPrincipalResolver,
+            scopeResolver: GrantScopeResolver,
+          },
         ),
         AuditModule,
         MailModule,

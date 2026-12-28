@@ -254,6 +254,7 @@ for (const [key, permission] of [
         rateLimitTier: 'RL-B',
         auditEvents: [],
         idempotency: 'optional',
+        scope: 'tenant',
       }),
     ],
     key,

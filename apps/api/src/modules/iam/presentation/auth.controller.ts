@@ -3,7 +3,7 @@ import { OPERATIONS } from '@kf/contracts';
 import type { Request, Response } from 'express';
 
 import { ApiContract, fromContract } from '../../../shared-kernel/auth/api-contract.decorator.ts';
-import { kfContext, type Principal } from '../../../shared-kernel/auth/principal.ts';
+import { principalOf } from '../../../shared-kernel/auth/principal.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { LoginService } from '../application/login.service.ts';
 import { MeService } from '../application/me.service.ts';
@@ -48,9 +48,6 @@ const SESSION_IS_OVER = new Set([
   'AUTH_TOKEN_REUSED',
   'AUTH_SESSION_REVOKED',
 ]);
-
-/** The guards have run, so an authenticated route has a principal. */
-const principalOf = (req: Request): Principal => kfContext(req).principal!;
 
 @Controller('auth')
 export class AuthController {

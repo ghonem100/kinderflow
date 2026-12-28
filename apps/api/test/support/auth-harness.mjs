@@ -20,18 +20,10 @@ import { runWithAuditContext } from '../../dist/shared-kernel/audit/audit-contex
 import { PrismaService } from '../../dist/shared-kernel/database/prisma.service.js';
 import { uniq } from '../isolation/coverage.mjs';
 import { scratchDatabase, withClient } from '../isolation/db.mjs';
-import { OFFLINE_ENV, startApp } from './app-harness.mjs';
+import { decorate, OFFLINE_ENV, startApp } from './app-harness.mjs';
 
 /** Database 15, so that a run never touches the dev stack's keys. */
 const REDIS_URL = `redis://localhost:${process.env.KF_REDIS_PORT ?? '6379'}/15`;
-
-const decorate = (decorators, target, key) =>
-  Reflect.decorate(
-    decorators,
-    target,
-    key,
-    key ? Object.getOwnPropertyDescriptor(target, key) : undefined,
-  );
 
 /** Echoes the principal the guards built. */
 class WhoAmIController {
@@ -157,6 +149,15 @@ export function authHarness() {
         `INSERT INTO branches (tenant_id, name_ar, name_en, timezone, closing_time, updated_at)
          VALUES ($1, 'فرع', 'Branch', 'Africa/Cairo', '16:00', now()) RETURNING id`,
         [tenantId],
+      );
+      return id;
+    },
+    async classroom(tenantId, branchId) {
+      const [{ id }] = await kf.sql(
+        `INSERT INTO classrooms (tenant_id, branch_id, name_ar, name_en, capacity, age_min_months,
+                                 age_max_months, status, updated_at)
+         VALUES ($1, $2, 'فصل', 'Classroom', 12, 24, 36, 'ACTIVE', now()) RETURNING id`,
+        [tenantId, branchId],
       );
       return id;
     },

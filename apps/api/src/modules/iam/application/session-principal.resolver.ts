@@ -47,6 +47,7 @@ export class SessionPrincipalResolver extends PrincipalResolver {
       userId: claims.sub,
       ...(claims.tid === null ? {} : { tenantId: claims.tid }),
       sessionId: claims.jti,
+      permissionsVersion: claims.ver,
       roles: claims.rls,
       scopes: claims.scp,
       permissions: await this.permissions.of(claims.rls),

@@ -9,7 +9,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
 import { PATH_METADATA } from '@nestjs/common/constants.js';
-import { isPermissionCode } from '@kf/contracts';
+import { isPermissionCode, OPERATIONS } from '@kf/contracts';
 
 import { API_CONTRACT_METADATA, type ApiContractSpec } from '../auth/api-contract.decorator.ts';
 
@@ -37,6 +37,16 @@ export function assertRoutesDeclareContracts(app: INestApplication): void {
         !isPermissionCode(spec.permission)
       ) {
         problems.push(`${where}: permission "${spec.permission}" is not in @kf/contracts`);
+      } else if (isPermissionCode(spec.permission) && spec.scope === undefined) {
+        problems.push(`${where}: no scope declared (see RouteScope)`);
+      }
+      // `openapi:check` compares everything in CI. The permission is compared here
+      // too, because a wrong one is a security hole and not only a wrong document.
+      const contract = OPERATIONS.find((op) => op.operationId === spec?.operationId);
+      if (spec && contract && contract.permissionCode !== spec.permission) {
+        problems.push(
+          `${where}: enforces "${spec.permission}", the contract says "${contract.permissionCode}"`,
+        );
       }
     }
   }

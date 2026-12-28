@@ -14,6 +14,11 @@ tokens may be used now, and the guard asks it on every request.
 | end all of the tenant's          | `SessionService.revokeTenant(reason)`       |
 | make a user's old roles stop now | `SessionService.permissionsChanged(userId)` |
 
+**What a caller may do** comes in two steps. `PermissionGuard` compares the route's one
+code with the token's roles. `ScopeGuard` then reads the grants from `user_roles` and
+keeps only those whose role holds that code, so a scope never widens another role.
+Change a grant and call `permissionsChanged` in the same unit of work.
+
 The caller writes the audit entry. Tests: `pnpm --filter @kf/api test:auth`.
 
 Other modules reach this one only through `index.ts` or domain events — never

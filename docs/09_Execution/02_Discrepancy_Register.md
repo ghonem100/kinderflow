@@ -181,6 +181,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | Impact | Low today, structural later. The guard, the `permissions` seed table and every `x-permission-code` all consume this map, so a shape change after Sprint 1 touches all three at once. A parser that assumes two segments silently mis-reads every platform code |
 | Recommended resolution | Founder ruling on each, then one PR. Either amend RBAC §2.4 to bless the platform plane's third segment and add `configure` to the action list, or amend API Contract §2.14/§2.17 to fit §2.4. **Do not resolve by editing `permissions.ts`** — it is a transcription, and it must move only after the document it transcribes does |
 | ADR required | No — naming clarification within an approved architecture |
+| Status | **Impact removed 2026-12-28** by `KF-S1-IAM-002`; the naming itself still waits for the ruling. The guard compares whole codes and never splits one. The only shape it reads is the `platform:` or `breakglass:` prefix, which marks the platform plane |
 | Priority | **P2** — before the first guard is written (`KF-S1-IAM-*`) |
 
 ## DISC-015 — RBAC §3 grants letters for resources and actions that no API Contract §2 endpoint exposes

@@ -8,6 +8,7 @@
 import type { PermissionCode } from '@kf/contracts';
 import type { Request } from 'express';
 
+import type { Access } from './access.ts';
 import type { ScopeBinding } from './scope.ts';
 
 export interface Principal {
@@ -16,6 +17,8 @@ export interface Principal {
   readonly tenantId?: string;
   /** The `jti` claim: this session, and its refresh-token family. */
   readonly sessionId: string;
+  /** The `ver` claim, checked against the user's row. */
+  readonly permissionsVersion: number;
   readonly roles: readonly string[];
   readonly scopes: readonly ScopeBinding[];
   /** Effective permission codes for this session. Typed against the contract map. */
@@ -40,21 +43,20 @@ export class NoPrincipalResolver extends PrincipalResolver {
 }
 
 /**
- * Port: may this principal touch the resource the route addresses (branch,
- * classroom, own-children — RBAC §2.2)? Real resolvers are `KF-S1-IAM-002`.
+ * Port: which scopes does this principal hold THROUGH THE ROLES THAT GRANT this
+ * permission (RBAC §2.3)? Read from `user_roles`, not from the token.
  */
 export abstract class ScopeResolver {
-  abstract allows(principal: Principal, req: Request): Promise<boolean> | boolean;
+  abstract scopes(
+    principal: Principal,
+    permission: PermissionCode,
+  ): Promise<readonly ScopeBinding[]> | readonly ScopeBinding[];
 }
 
-/**
- * The Sprint 0 default allows. That is safe ONLY because no tenant data is
- * reachable yet: auth fails closed before scope is ever consulted. It must be
- * replaced before the first tenant endpoint ships (`KF-S1-IAM-002`).
- */
-export class AllowAllScopeResolver extends ScopeResolver {
-  allows(): boolean {
-    return true;
+/** Nobody holds any scope. Fails closed. */
+export class NoScopeResolver extends ScopeResolver {
+  scopes(): readonly ScopeBinding[] {
+    return [];
   }
 }
 
@@ -62,10 +64,26 @@ export class AllowAllScopeResolver extends ScopeResolver {
 export interface KfRequestContext {
   principal?: Principal;
   tenantId?: string;
+  /** What the caller may reach with this route's permission. Set by `ScopeGuard`. */
+  access?: Access;
 }
 
 export function kfContext(req: Request): KfRequestContext {
   const holder = req as Request & { kf?: KfRequestContext };
   holder.kf ??= {};
   return holder.kf;
+}
+
+/** After the pipeline, on any route that is not public. */
+export function principalOf(req: Request): Principal {
+  const { principal } = kfContext(req);
+  if (!principal) throw new Error('principalOf() on a public route');
+  return principal;
+}
+
+/** After the pipeline, on any route that declares a permission code. */
+export function accessOf(req: Request): Access {
+  const { access } = kfContext(req);
+  if (!access) throw new Error('accessOf() on a route without a permission code');
+  return access;
 }

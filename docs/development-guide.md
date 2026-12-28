@@ -92,6 +92,8 @@ Three rules:
 - [ ] Run `pnpm --filter @kf/contracts generate` and commit the output.
 - [ ] Build it inside its module: `domain/`, `application/`, `infrastructure/`, `presentation/`. No tenant handling in repositories ([ADR-010 §5](./Decisions/ADR-010_RLS_Integration_Pattern.md)).
 - [ ] Put `@ApiContract` on the route. The app does not boot without it.
+- [ ] Declare its scope: `fromContract(OPERATIONS, 'opId', { scope: 'branch' })`. The values are explained at `RouteScope` in `shared-kernel/auth/access.ts`.
+- [ ] Filter lists by `accessOf(req)`. For one record by id, answer a missing or out-of-scope record with `CrossTenantTripwire.notFound(table, id)`. For a branch id in the body, call `access.requireBranch(id)`.
 - [ ] Emit the audit events the spec lists.
 - [ ] Add an `ENDPOINT_PROBES` entry to the isolation suite, and tests for the roles that must be refused.
 - [ ] Run `pnpm build`, `pnpm --filter @kf/api openapi:check`, `pnpm test:isolation`.

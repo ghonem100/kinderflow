@@ -29,16 +29,20 @@ export function normaliseIp(raw: string | undefined): string | null {
   return isIP(ip) === 0 ? null : ip;
 }
 
+export function auditContextOf(req: Request): AuditContext {
+  return {
+    actorId: kfContext(req).principal?.userId ?? null,
+    traceId: traceIdOf(req),
+    ip: normaliseIp(req.ip),
+  };
+}
+
 @Injectable()
 export class AuditContextInterceptor implements NestInterceptor {
   intercept(ctx: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (ctx.getType() !== 'http') return next.handle();
     const req = ctx.switchToHttp().getRequest<Request>();
-    const context: AuditContext = {
-      actorId: kfContext(req).principal?.userId ?? null,
-      traceId: traceIdOf(req),
-      ip: normaliseIp(req.ip),
-    };
+    const context = auditContextOf(req);
     return new Observable((subscriber) =>
       runWithAuditContext(context, () => next.handle().subscribe(subscriber)),
     );

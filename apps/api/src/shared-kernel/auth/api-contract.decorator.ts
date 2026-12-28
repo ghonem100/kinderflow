@@ -19,6 +19,8 @@ import { applyDecorators, SetMetadata } from '@nestjs/common';
 import { ApiExtension, ApiOperation } from '@nestjs/swagger';
 import type { OperationContract, PermissionCode } from '@kf/contracts';
 
+import type { RouteScope } from './access.ts';
+
 export type PermissionRequirement = PermissionCode | 'public' | 'authenticated';
 
 export interface ApiContractSpec {
@@ -28,6 +30,8 @@ export interface ApiContractSpec {
   readonly auditEvents: readonly string[];
   readonly idempotency: 'required' | 'optional';
   readonly summary?: string;
+  /** Required with a permission code; see `RouteScope`. Runtime only, not in the spec. */
+  readonly scope?: RouteScope;
 }
 
 export const API_CONTRACT_METADATA = 'kf:api-contract';
@@ -54,7 +58,7 @@ export function ApiContract(spec: ApiContractSpec): MethodDecorator {
 export function fromContract(
   operations: readonly OperationContract[],
   operationId: string,
-  extra: { summary?: string } = {},
+  extra: Pick<ApiContractSpec, 'summary' | 'scope'> = {},
 ): ApiContractSpec {
   const op = operations.find((o) => o.operationId === operationId);
   if (!op) throw new Error(`@ApiContract: operation "${operationId}" is not in @kf/contracts`);

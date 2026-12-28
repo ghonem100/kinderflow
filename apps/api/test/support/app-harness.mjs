@@ -46,7 +46,7 @@ export function captureLogs() {
   return { stream, lines };
 }
 
-const decorate = (decorators, target, key) =>
+export const decorate = (decorators, target, key) =>
   Reflect.decorate(
     decorators,
     target,
@@ -70,6 +70,7 @@ const contract = (operationId, permission) => ({
   rateLimitTier: 'RL-B',
   auditEvents: [],
   idempotency: 'optional',
+  ...(permission.includes(':') ? { scope: 'tenant' } : {}),
 });
 
 export class FixtureController {
@@ -128,6 +129,20 @@ decorate([Controller('undeclared')], UndeclaredController);
 export class UndeclaredModule {}
 decorate([Module({ controllers: [UndeclaredController] })], UndeclaredModule);
 
+/** A module with one GET route that declares `spec`. */
+export function moduleDeclaring(spec) {
+  class DeclaringController {
+    route() {
+      return 'ok';
+    }
+  }
+  decorate([Get('route'), ApiContract(spec)], DeclaringController.prototype, 'route');
+  decorate([Controller('declaring')], DeclaringController);
+  class DeclaringModule {}
+  decorate([Module({ controllers: [DeclaringController] })], DeclaringModule);
+  return DeclaringModule;
+}
+
 // --- fake principal: `x-test-principal: {"userId":…,"tenantId":…,"permissions":[…],"scope":bool}`
 export class HeaderPrincipalResolver {
   resolve(req) {
@@ -143,8 +158,8 @@ export class HeaderPrincipalResolver {
   }
 }
 export class HeaderScopeResolver {
-  allows(principal) {
-    return principal.scope !== false;
+  scopes(principal) {
+    return principal.scope === false ? [] : [{ level: 'tenant' }];
   }
 }
 
