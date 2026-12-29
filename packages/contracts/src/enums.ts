@@ -291,6 +291,61 @@ export type ConsentType = (typeof CONSENT_TYPE)[number];
 export const PLAN_CODE = ['SMALL', 'MEDIUM', 'LARGE'] as const;
 export type PlanCode = (typeof PLAN_CODE)[number];
 
+/** What a component of a fee plan is for (§2.11). */
+export const FEE_COMPONENT_TYPE = [
+  'TUITION',
+  'REGISTRATION',
+  'MEALS',
+  'TRANSPORT',
+  'ACTIVITIES',
+  'OTHER',
+] as const;
+export type FeeComponentType = (typeof FEE_COMPONENT_TYPE)[number];
+
+/** How often a component is billed. */
+export const FEE_PERIOD = ['MONTHLY', 'YEARLY', 'ONCE'] as const;
+export type FeePeriod = (typeof FEE_PERIOD)[number];
+
+/** BR-07. */
+export const DISCOUNT_RULE_TYPE = ['SIBLING', 'PERCENTAGE', 'FIXED'] as const;
+export type DiscountRuleType = (typeof DISCOUNT_RULE_TYPE)[number];
+
+/** `PENALTY` is the late fee of another invoice (BR-10). */
+export const INVOICE_KIND = ['CYCLE', 'PENALTY'] as const;
+export type InvoiceKind = (typeof INVOICE_KIND)[number];
+
+export const INVOICE_LINE_TYPE = [
+  ...FEE_COMPONENT_TYPE,
+  'DISCOUNT',
+  'ADJUSTMENT',
+  'PENALTY',
+] as const;
+export type InvoiceLineType = (typeof INVOICE_LINE_TYPE)[number];
+
+export const INVOICE_RUN_STATUS = ['QUEUED', 'RUNNING', 'COMPLETED', 'FAILED'] as const;
+export type InvoiceRunStatus = (typeof INVOICE_RUN_STATUS)[number];
+
+export const CREDIT_NOTE_STATUS = ['PENDING', 'APPROVED', 'REJECTED'] as const;
+export type CreditNoteStatus = (typeof CREDIT_NOTE_STATUS)[number];
+
+/** BR-10. */
+export const LATE_FEE_TYPE = ['FLAT', 'PERCENTAGE'] as const;
+export type LateFeeType = (typeof LATE_FEE_TYPE)[number];
+
+/** What to look at before an invoice is issued. */
+export const INVOICE_FLAG = ['prorated', 'unusual_amount', 'zero_total'] as const;
+export type InvoiceFlag = (typeof INVOICE_FLAG)[number];
+
+/** Age of an open balance, in days since the due date. */
+export const OVERDUE_BUCKET = [
+  'not_due',
+  'days_1_30',
+  'days_31_60',
+  'days_61_90',
+  'days_over_90',
+] as const;
+export type OverdueBucket = (typeof OVERDUE_BUCKET)[number];
+
 // ---------------------------------------------------------------------------
 
 /**

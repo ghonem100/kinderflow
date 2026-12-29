@@ -12,6 +12,7 @@
  *   export default [...base, { rules: webRules }];
  */
 export { base, ignores } from './base.mjs';
+export { money, moneyPlugin, MONEY_LIBRARY } from './money.mjs';
 export { web, webRules, WEB_SCOPE } from './web.mjs';
 
 export { base as default } from './base.mjs';

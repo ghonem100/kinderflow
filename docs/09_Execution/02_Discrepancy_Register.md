@@ -590,13 +590,27 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 
 ---
 
+## DISC-048 — What Sprint 6 needs and API Contract §2.11 does not say
+
+| Field | Content |
+|---|---|
+| Document | API Contract §2.11, §3.2; RBAC §3, FL-03; BRD BR-06 to BR-10; Domain Model §1.5, §2.7; `KF-S6-BILL-003` to `-011`, `KF-S6-PAY-001` to `-007` |
+| Current implementation | **Permissions**: approving a manual discount and a credit note use `fee-plan:approve`, which the OWNER alone holds, because the matrix has no code for either (and DISC-015 forbids a new one). Reversing a payment and using credit are `payment:create`, for the accountant. A RECEPTIONIST records CASH only. **Endpoints that §2.11 does not list**: discount rules, the history of assignments, the preview of a cycle, the progress of a run, discarding a draft, the approval of a discount, reversal, `apply-credit`, `/me/balance`, and approval and rejection of credit notes. **Late fee** (BR-10): an invoice is immutable (BR-08), so a late fee is a draft invoice of its own, kind `PENALTY`, once for each overdue invoice, which the accountant issues or discards. It is off by default. **Balance**: every guardian of a child sees its invoices as owed; payments and credit are seen by the guardian who paid. A parent still sees the invoices of a child who left. Credit is used by a call and never by itself. `CLOSED` is not used |
+| Approved design | §2.11 lists the main endpoints only. BR-07 asks for the owner's approval of manual discounts without saying which permission. BR-10 calls a late fee configurable without saying where it is recorded |
+| Impact | Medium. Money and who may move it |
+| Recommended resolution | Founder confirms who approves discounts and credit notes, that both guardians of separated parents see the whole invoice, and the defaults: due after 7 days, reminders after 3, 7 and 14 days, no late fee |
+| ADR required | No |
+| Priority | **P2** |
+
+---
+
 ## Summary
 
 | Priority | Count | IDs |
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
-| P2 | 14 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044, DISC-047 (plus items contained within DISC-006/007) |
+| P2 | 15 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044, DISC-047, DISC-048 (plus items contained within DISC-006/007) |
 | P3 | 20 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045, DISC-046 |
 | Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 

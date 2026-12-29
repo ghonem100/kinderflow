@@ -28,6 +28,7 @@ channels and the preferences.
 - `ConversationAccess` decides who takes part in a conversation. It is worked out with each request:
   a teacher who no longer teaches the child has lost it, and the next one starts anew. Owners and
   branch managers see who writes to whom, and never what (FL-09).
+  The office of a branch without a reception is not offered, because nobody would read it (DISC-047).
 - `ConversationsService` opens conversations between the pairs that are allowed, and escalates one
   for an hour because of an incident about the same child.
 - `MessagesService` sends, recalls and reads. What a parent writes to a teacher in the quiet hours of

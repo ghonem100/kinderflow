@@ -32,7 +32,7 @@ import { NotificationsController } from './presentation/notifications.controller
 import { PushSubscriptionsController } from './presentation/push-subscriptions.controller.ts';
 
 @Module({
-  imports: [ChildrenModule, IamModule, MediaModule],
+  imports: [BranchLeadsModule, ChildrenModule, IamModule, MediaModule],
   controllers: [
     AnnouncementsController,
     ConversationsController,

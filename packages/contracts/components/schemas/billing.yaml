@@ -1,0 +1,1351 @@
+# API Contract §2.11 and §3.2 (BR-06 to BR-10). Every amount is an integer of minor units,
+# named `*_minor`, with the currency beside it.
+
+Currency:
+  type: string
+  minLength: 3
+  maxLength: 3
+  description: ISO 4217. EGP at MVP.
+
+AmountInput:
+  type: integer
+  minimum: 1
+  maximum: 100000000
+  description: Minor units, up to a million pounds.
+
+BasisPoints:
+  type: integer
+  minimum: 1
+  maximum: 10000
+  description: A percentage as an integer. 1500 is 15%.
+
+CycleMonth:
+  type: string
+  pattern: '^20[0-9]{2}-(0[1-9]|1[0-2])$'
+  description: >-
+    The month a cycle starts in, such as 2026-07. A cycle runs from the nursery’s
+    `billing_cycle_day` in this month to the day before it in the next one.
+
+FeeComponentType:
+  type: string
+  enum: [TUITION, REGISTRATION, MEALS, TRANSPORT, ACTIVITIES, OTHER]
+
+FeePeriod:
+  type: string
+  enum: [MONTHLY, YEARLY, ONCE]
+  description: >-
+    MONTHLY is on the invoice of every cycle, for the days that the child had the plan. YEARLY
+    is on the first invoice and then once in twelve cycles. ONCE is on the first invoice only.
+    YEARLY and ONCE are never prorated.
+
+FeeComponent:
+  type: object
+  required: [id, name, type, amount_minor, period, discountable]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    type:
+      $ref: '#/FeeComponentType'
+    amount_minor:
+      type: integer
+    period:
+      $ref: '#/FeePeriod'
+    discountable:
+      type: boolean
+      description: Whether discount rules count it.
+  additionalProperties: false
+
+FeeComponentInput:
+  type: object
+  required: [name, type, amount_minor, period]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+      description: >-
+        Of a component that the plan has. Send it with each one that stays, or a ONCE fee counts as
+        a new one and is billed again.
+    name:
+      $ref: './tenancy.yaml#/NameInput'
+    type:
+      $ref: '#/FeeComponentType'
+    amount_minor:
+      $ref: '#/AmountInput'
+    period:
+      $ref: '#/FeePeriod'
+    discountable:
+      type: boolean
+      description: True unless it says otherwise.
+  additionalProperties: false
+
+FeePlan:
+  type: object
+  required: [id, name, currency, components, active_assignments, archived_at, version]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    currency:
+      $ref: '#/Currency'
+    components:
+      oneOf:
+        - type: array
+          items:
+            $ref: '#/FeeComponent'
+        - type: 'null'
+      description: In the order of the plan. Null for a receptionist, who sees names only.
+    active_assignments:
+      type: integer
+      description: Children who have it today or later. Such a plan cannot be archived.
+    archived_at:
+      type: [string, 'null']
+      format: date-time
+    version:
+      type: integer
+      description: Goes back in `If-Match`.
+  additionalProperties: false
+
+FeePlanCreateRequest:
+  type: object
+  required: [name, components]
+  properties:
+    name:
+      $ref: './tenancy.yaml#/NameInput'
+    components:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items:
+        $ref: '#/FeeComponentInput'
+  additionalProperties: false
+
+FeePlanUpdateRequest:
+  type: object
+  description: Counts for invoices that are made or recalculated afterwards.
+  properties:
+    name:
+      $ref: './tenancy.yaml#/NameInput'
+    components:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items:
+        $ref: '#/FeeComponentInput'
+      description: The whole list. One that is left out is removed.
+  additionalProperties: false
+
+DiscountRuleType:
+  type: string
+  enum: [SIBLING, PERCENTAGE, FIXED]
+
+SiblingTier:
+  type: object
+  required: [from_child, rate_bp]
+  properties:
+    from_child:
+      type: integer
+      minimum: 1
+      maximum: 20
+      description: 2 is the second child of the family. The last tier that a child reaches counts.
+    rate_bp:
+      $ref: '#/BasisPoints'
+  additionalProperties: false
+
+DiscountRule:
+  type: object
+  description: >-
+    Defined once for the nursery (BR-07). The rules of a child apply one after the other, by
+    `position` and then by age of the rule, each to what the ones before it left. Together they never
+    take more than the discountable fees.
+  required:
+    - id
+    - name
+    - type
+    - position
+    - fee_plan_id
+    - amount_minor
+    - rate_bp
+    - tiers
+    - archived_at
+    - version
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    type:
+      $ref: '#/DiscountRuleType'
+    position:
+      type: integer
+    fee_plan_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: Only for children on this plan. Null for every plan.
+    amount_minor:
+      type: [integer, 'null']
+      description: FIXED, for a whole cycle. Null for the others.
+    rate_bp:
+      type: [integer, 'null']
+      description: PERCENTAGE. Null for the others.
+    tiers:
+      type: array
+      description: >-
+        SIBLING. Empty for the others. The children of a family are those in care who share a primary
+        guardian, counted from the first who enrolled.
+      items:
+        $ref: '#/SiblingTier'
+    archived_at:
+      type: [string, 'null']
+      format: date-time
+    version:
+      type: integer
+  additionalProperties: false
+
+DiscountRuleCreateRequest:
+  type: object
+  description: >-
+    Exactly the terms of its type - SIBLING has `tiers`, PERCENTAGE has `rate_bp`, FIXED has
+    `amount_minor`.
+  required: [name, type, position]
+  properties:
+    name:
+      $ref: './tenancy.yaml#/NameInput'
+    type:
+      $ref: '#/DiscountRuleType'
+    position:
+      type: integer
+      minimum: 1
+      maximum: 1000
+    fee_plan_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    amount_minor:
+      $ref: '#/AmountInput'
+    rate_bp:
+      $ref: '#/BasisPoints'
+    tiers:
+      type: array
+      minItems: 1
+      maxItems: 10
+      description: Each `from_child` once.
+      items:
+        $ref: '#/SiblingTier'
+  additionalProperties: false
+
+DiscountRuleUpdateRequest:
+  type: object
+  description: The type stays. Archive the rule and make another instead.
+  properties:
+    name:
+      $ref: './tenancy.yaml#/NameInput'
+    position:
+      type: integer
+      minimum: 1
+      maximum: 1000
+    fee_plan_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    amount_minor:
+      $ref: '#/AmountInput'
+    rate_bp:
+      $ref: '#/BasisPoints'
+    tiers:
+      type: array
+      minItems: 1
+      maxItems: 10
+      items:
+        $ref: '#/SiblingTier'
+  additionalProperties: false
+
+FeeAssignment:
+  type: object
+  description: The plan of a child between two days. Days of one child never overlap.
+  required: [id, child_id, fee_plan, starts_on, ends_on, version]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    fee_plan:
+      type: object
+      required: [id, name, currency, components]
+      properties:
+        id:
+          $ref: './common.yaml#/Uuid'
+        name:
+          $ref: './common.yaml#/LocalizedText'
+        currency:
+          $ref: '#/Currency'
+        components:
+          oneOf:
+            - type: array
+              items:
+                $ref: '#/FeeComponent'
+            - type: 'null'
+          description: Null for a receptionist.
+      additionalProperties: false
+    starts_on:
+      type: string
+      format: date
+    ends_on:
+      type: [string, 'null']
+      format: date
+      description: The last day. Null while it is open. A withdrawal sets it.
+    version:
+      type: integer
+  additionalProperties: false
+
+FeeAssignmentCreateRequest:
+  type: object
+  required: [fee_plan_id, starts_on]
+  properties:
+    fee_plan_id:
+      $ref: './common.yaml#/Uuid'
+    starts_on:
+      type: string
+      format: date
+    ends_on:
+      type: [string, 'null']
+      format: date
+      description: Not before `starts_on`.
+  additionalProperties: false
+
+FeeAssignmentUpdateRequest:
+  type: object
+  properties:
+    starts_on:
+      type: string
+      format: date
+    ends_on:
+      type: [string, 'null']
+      format: date
+      description: Null opens it again, for a child in care.
+  additionalProperties: false
+
+InvoiceStatus:
+  type: string
+  enum: [DRAFT, ISSUED, PARTIALLY_PAID, PAID, OVERDUE, CREDIT_ADJUSTED, CLOSED]
+  description: >-
+    OVERDUE is any open invoice after its due date, also one that is partly paid. CREDIT_ADJUSTED is
+    settled with the help of a credit note. Nothing is CLOSED yet.
+
+InvoiceKind:
+  type: string
+  enum: [CYCLE, PENALTY]
+  description: PENALTY is the late fee of another invoice (BR-10).
+
+InvoiceFlag:
+  type: string
+  enum: [prorated, unusual_amount, zero_total]
+  description: >-
+    What to look at before issuing. `unusual_amount` is more than half away from the child’s invoice of
+    the cycle before.
+
+InvoiceLineType:
+  type: string
+  enum: [TUITION, REGISTRATION, MEALS, TRANSPORT, ACTIVITIES, OTHER, DISCOUNT, ADJUSTMENT, PENALTY]
+
+InvoiceLineSnapshot:
+  type: object
+  description: How the amount came about, on the day it was calculated.
+  required:
+    - fee_plan_id
+    - component_id
+    - discount_rule_id
+    - full_amount_minor
+    - days
+    - of_days
+    - base_minor
+    - rate_bp
+    - sibling_rank
+  properties:
+    fee_plan_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    component_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    discount_rule_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    full_amount_minor:
+      type: [integer, 'null']
+      description: Of a fee, before proration.
+    days:
+      type: [integer, 'null']
+      description: Days that are billed. Null when it was not prorated.
+    of_days:
+      type: [integer, 'null']
+      description: Days of the cycle. Null when it was not prorated.
+    base_minor:
+      type: [integer, 'null']
+      description: What a discount, or a late fee, was calculated on.
+    rate_bp:
+      type: [integer, 'null']
+    sibling_rank:
+      type: [integer, 'null']
+      description: 2 for the second child of the family.
+  additionalProperties: false
+
+InvoiceLine:
+  type: object
+  required: [id, type, description, amount_minor, reason, snapshot]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    type:
+      $ref: '#/InvoiceLineType'
+    description:
+      $ref: './common.yaml#/LocalizedText'
+    amount_minor:
+      type: integer
+      description: Negative for what is taken off. The lines sum to the total.
+    reason:
+      type: [string, 'null']
+      description: Of an adjustment, for staff. Always null for a parent.
+    snapshot:
+      oneOf:
+        - $ref: '#/InvoiceLineSnapshot'
+        - type: 'null'
+      description: Null for an adjustment.
+  additionalProperties: false
+
+InvoiceStatusView:
+  type: object
+  description: Receptionist (FL-03).
+  required: [id, view, number, status, due_date, currency, total_minor, balance_minor]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [status]
+    number:
+      type: string
+    status:
+      $ref: '#/InvoiceStatus'
+    due_date:
+      type: string
+      format: date
+    currency:
+      $ref: '#/Currency'
+    total_minor:
+      type: integer
+    balance_minor:
+      type: integer
+  additionalProperties: false
+
+InvoiceSummary:
+  type: object
+  description: >-
+    Staff with `view` full, and parents with `view` family, who never get a draft.
+  required:
+    - id
+    - view
+    - kind
+    - number
+    - status
+    - child
+    - branch_id
+    - cycle
+    - issued_at
+    - due_date
+    - overdue_days
+    - currency
+    - total_minor
+    - paid_minor
+    - credited_minor
+    - balance_minor
+    - flags
+    - needs_discount_approval
+    - version
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [full, family]
+    kind:
+      $ref: '#/InvoiceKind'
+    number:
+      type: [string, 'null']
+      description: Such as INV-2026-000123, without gaps for the nursery. Null for a draft.
+    status:
+      $ref: '#/InvoiceStatus'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    cycle:
+      $ref: '#/CycleMonth'
+    issued_at:
+      type: [string, 'null']
+      format: date-time
+    due_date:
+      type: [string, 'null']
+      format: date
+      description: Set when it is issued, `due_days` later.
+    overdue_days:
+      type: [integer, 'null']
+      description: Days since the due date, in the nursery’s time zone. Null when nothing is overdue.
+    currency:
+      $ref: '#/Currency'
+    total_minor:
+      type: integer
+    paid_minor:
+      type: integer
+    credited_minor:
+      type: integer
+      description: By credit notes.
+    balance_minor:
+      type: integer
+      description: Total less paid less credited. Never negative.
+    flags:
+      type: array
+      description: Empty for a parent.
+      items:
+        $ref: '#/InvoiceFlag'
+    needs_discount_approval:
+      type: boolean
+      description: A manual discount waits for the owner. Such a draft cannot be issued.
+    version:
+      type: integer
+  additionalProperties: false
+
+InvoiceListItem:
+  description: '`view` tells them apart.'
+  oneOf:
+    - $ref: '#/InvoiceSummary'
+    - $ref: '#/InvoiceStatusView'
+
+InvoiceDetail:
+  type: object
+  required:
+    - id
+    - view
+    - kind
+    - number
+    - status
+    - child
+    - branch_id
+    - cycle
+    - period
+    - issued_at
+    - due_date
+    - overdue_days
+    - currency
+    - subtotal_minor
+    - discount_minor
+    - adjustment_minor
+    - total_minor
+    - paid_minor
+    - credited_minor
+    - balance_minor
+    - lines
+    - payments
+    - credit_notes
+    - flags
+    - needs_discount_approval
+    - late_fee_for
+    - version
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    view:
+      type: string
+      enum: [full, family]
+    kind:
+      $ref: '#/InvoiceKind'
+    number:
+      type: [string, 'null']
+    status:
+      $ref: '#/InvoiceStatus'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    cycle:
+      $ref: '#/CycleMonth'
+    period:
+      $ref: '#/DayRange'
+    issued_at:
+      type: [string, 'null']
+      format: date-time
+    due_date:
+      type: [string, 'null']
+      format: date
+    overdue_days:
+      type: [integer, 'null']
+    currency:
+      $ref: '#/Currency'
+    subtotal_minor:
+      type: integer
+      description: The fees, before anything is taken off.
+    discount_minor:
+      type: integer
+      description: What the discount rules took off, from zero. `subtotal - discount + adjustment = total`.
+    adjustment_minor:
+      type: integer
+      description: The adjustments. Negative when they take off more than they add.
+    total_minor:
+      type: integer
+    paid_minor:
+      type: integer
+    credited_minor:
+      type: integer
+    balance_minor:
+      type: integer
+    lines:
+      type: array
+      items:
+        $ref: '#/InvoiceLine'
+    payments:
+      type: array
+      description: >-
+        What payments cover of it, oldest first. A parent sees the number and the day only of their own.
+      items:
+        $ref: '#/InvoicePayment'
+    credit_notes:
+      type: array
+      description: Oldest first. A parent sees approved ones.
+      items:
+        $ref: '#/CreditNote'
+    flags:
+      type: array
+      items:
+        $ref: '#/InvoiceFlag'
+    needs_discount_approval:
+      type: boolean
+    late_fee_for:
+      oneOf:
+        - type: object
+          required: [id, number]
+          properties:
+            id:
+              $ref: './common.yaml#/Uuid'
+            number:
+              type: string
+          additionalProperties: false
+        - type: 'null'
+      description: The overdue invoice that a PENALTY one is about.
+    version:
+      type: integer
+      description: Goes back in `If-Match`. Payments do not change it.
+  additionalProperties: false
+
+Invoice:
+  description: '`view` tells them apart.'
+  oneOf:
+    - $ref: '#/InvoiceDetail'
+    - $ref: '#/InvoiceStatusView'
+
+DayRange:
+  type: object
+  required: [from, to]
+  properties:
+    from:
+      type: string
+      format: date
+    to:
+      type: string
+      format: date
+      description: Included.
+  additionalProperties: false
+
+InvoicePayment:
+  type: object
+  required: [payment_id, number, received_at, amount_minor]
+  properties:
+    payment_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: Null, like `number` and `received_at`, for a payment of another guardian.
+    number:
+      type: [string, 'null']
+    received_at:
+      type: [string, 'null']
+      format: date-time
+    amount_minor:
+      type: integer
+      description: The part that covers this invoice.
+  additionalProperties: false
+
+InvoiceAdjustmentInput:
+  type: object
+  required: [description, amount_minor, reason]
+  properties:
+    description:
+      $ref: './tenancy.yaml#/NameInput'
+      description: What the family reads.
+    amount_minor:
+      type: integer
+      minimum: -100000000
+      maximum: 100000000
+      description: >-
+        Not zero. Below zero it is a manual discount, and an owner approves it before the invoice is
+        issued (BR-07).
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+      description: For staff and the audit log (BR-06).
+  additionalProperties: false
+
+InvoiceUpdateRequest:
+  type: object
+  required: [adjustments]
+  properties:
+    adjustments:
+      type: array
+      maxItems: 20
+      description: The whole list. An empty one removes them. The total may not fall below zero.
+      items:
+        $ref: '#/InvoiceAdjustmentInput'
+  additionalProperties: false
+
+InvoiceIssueBatchRequest:
+  type: object
+  required: [invoices]
+  properties:
+    invoices:
+      type: array
+      minItems: 1
+      maxItems: 200
+      description: Each once. Their numbers follow this order.
+      items:
+        type: object
+        required: [id, version]
+        properties:
+          id:
+            $ref: './common.yaml#/Uuid'
+          version:
+            type: integer
+            minimum: 1
+            description: As it was read, so that nobody issues what they have not seen.
+        additionalProperties: false
+  additionalProperties: false
+
+InvoiceIssueResult:
+  type: object
+  required: [id, result, number, code]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    result:
+      type: string
+      enum: [ISSUED, FAILED]
+      description: ISSUED also for one that was issued before.
+    number:
+      type: [string, 'null']
+    code:
+      type: [string, 'null']
+      description: >-
+        Why it failed. RESOURCE_NOT_FOUND, VERSION_CONFLICT, or `discount_not_approved`.
+  additionalProperties: false
+
+InvoiceGenerateRequest:
+  type: object
+  required: [cycle_month]
+  properties:
+    cycle_month:
+      $ref: '#/CycleMonth'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+      description: Only this branch. The whole nursery without it.
+    refresh_drafts:
+      type: boolean
+      description: >-
+        Also calculates the drafts of the cycle again, after a change to a plan or a rule. Their
+        adjustments stay. False unless it says otherwise.
+  additionalProperties: false
+
+InvoiceRunStatus:
+  type: string
+  enum: [QUEUED, RUNNING, COMPLETED, FAILED]
+
+InvoiceRun:
+  type: object
+  required:
+    - id
+    - cycle
+    - branch_id
+    - refresh_drafts
+    - status
+    - total
+    - done
+    - created
+    - refreshed
+    - kept
+    - missing_assignment
+    - failed
+    - requested_at
+    - finished_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    cycle:
+      $ref: '#/CycleMonth'
+    branch_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    refresh_drafts:
+      type: boolean
+    status:
+      $ref: '#/InvoiceRunStatus'
+    total:
+      type: integer
+      description: Children to go through. Zero until it runs.
+    done:
+      type: integer
+    created:
+      type: integer
+    refreshed:
+      type: integer
+    kept:
+      type: integer
+      description: Children who had an invoice for the cycle already.
+    missing_assignment:
+      type: integer
+      description: Children in care without a fee plan in the cycle. The cycle names them.
+    failed:
+      type: integer
+      description: Children whose invoice could not be made. The next run tries them again.
+    requested_at:
+      type: string
+      format: date-time
+    finished_at:
+      type: [string, 'null']
+      format: date-time
+  additionalProperties: false
+
+InvoiceCycle:
+  type: object
+  description: Where a cycle stands now. Before a run it is the preview.
+  required:
+    - cycle
+    - branch_id
+    - period
+    - children
+    - to_create
+    - drafts
+    - issued
+    - waiting_for_approval
+    - missing_assignment
+    - latest_run
+  properties:
+    cycle:
+      $ref: '#/CycleMonth'
+    branch_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    period:
+      $ref: '#/DayRange'
+    children:
+      type: integer
+      description: Children who were in care during the cycle.
+    to_create:
+      type: integer
+      description: What a run would make now.
+    drafts:
+      $ref: '#/InvoiceCount'
+    issued:
+      $ref: '#/InvoiceCount'
+    waiting_for_approval:
+      type: integer
+      description: Drafts with a manual discount that the owner has not approved.
+    missing_assignment:
+      type: array
+      description: Children in care who have no fee plan in the cycle, so no invoice.
+      items:
+        $ref: './children.yaml#/ChildReference'
+    latest_run:
+      oneOf:
+        - $ref: '#/InvoiceRun'
+        - type: 'null'
+  additionalProperties: false
+
+InvoiceCount:
+  type: object
+  required: [count, currency, total_minor]
+  properties:
+    count:
+      type: integer
+    currency:
+      $ref: '#/Currency'
+    total_minor:
+      type: integer
+  additionalProperties: false
+
+OverdueBucket:
+  type: string
+  enum: [not_due, days_1_30, days_31_60, days_61_90, days_over_90]
+  description: >-
+    Days since the due date, on the calendar of the nursery’s time zone. The due date itself is
+    `not_due`.
+
+InvoiceAging:
+  type: object
+  required: [as_of, branch_id, currency, buckets, total_minor, overdue_minor]
+  properties:
+    as_of:
+      type: string
+      format: date
+    branch_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    currency:
+      $ref: '#/Currency'
+    buckets:
+      type: array
+      description: All five, in order.
+      items:
+        type: object
+        required: [bucket, invoices, balance_minor]
+        properties:
+          bucket:
+            $ref: '#/OverdueBucket'
+          invoices:
+            type: integer
+          balance_minor:
+            type: integer
+        additionalProperties: false
+    total_minor:
+      type: integer
+      description: Every open balance.
+    overdue_minor:
+      type: integer
+  additionalProperties: false
+
+PaymentMethod:
+  type: string
+  enum: [CASH, BANK_TRANSFER, CHEQUE, OTHER]
+
+GuardianReference:
+  type: object
+  required: [id, name]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    name:
+      type: string
+  additionalProperties: false
+
+PaymentAllocation:
+  type: object
+  required: [invoice_id, invoice_number, child, cycle, amount_minor]
+  properties:
+    invoice_id:
+      $ref: './common.yaml#/Uuid'
+    invoice_number:
+      type: string
+    child:
+      $ref: './children.yaml#/ChildReference'
+    cycle:
+      $ref: '#/CycleMonth'
+    amount_minor:
+      type: integer
+  additionalProperties: false
+
+Payment:
+  type: object
+  description: A receipt. It never changes, but its credit can be used later.
+  required:
+    - id
+    - number
+    - guardian
+    - currency
+    - amount_minor
+    - method
+    - reference
+    - received_at
+    - recorded_at
+    - recorded_by
+    - allocations
+    - unallocated_minor
+    - reverses
+    - reversed_by
+    - reason
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    number:
+      type: string
+      description: Such as REC-2026-000045, without gaps for the nursery.
+    guardian:
+      $ref: '#/GuardianReference'
+    currency:
+      $ref: '#/Currency'
+    amount_minor:
+      type: integer
+      description: Negative for a reversal.
+    method:
+      $ref: '#/PaymentMethod'
+    reference:
+      type: [string, 'null']
+      description: Of the transfer or the cheque.
+    received_at:
+      type: string
+      format: date-time
+    recorded_at:
+      type: string
+      format: date-time
+    recorded_by:
+      oneOf:
+        - $ref: './activities.yaml#/ActivityAuthor'
+        - type: 'null'
+      description: Null for a parent.
+    allocations:
+      type: array
+      description: What it covers now. Empty once it is reversed.
+      items:
+        $ref: '#/PaymentAllocation'
+    unallocated_minor:
+      type: integer
+      description: The part that is credit. Zero once it is reversed, and for a reversal.
+    reverses:
+      $ref: '#/PaymentReference'
+    reversed_by:
+      $ref: '#/PaymentReference'
+    reason:
+      type: [string, 'null']
+      description: Of a reversal.
+  additionalProperties: false
+
+PaymentReference:
+  oneOf:
+    - type: object
+      required: [id, number]
+      properties:
+        id:
+          $ref: './common.yaml#/Uuid'
+        number:
+          type: string
+      additionalProperties: false
+    - type: 'null'
+
+AllocationInput:
+  type: object
+  required: [invoice_id, amount_minor]
+  properties:
+    invoice_id:
+      $ref: './common.yaml#/Uuid'
+    amount_minor:
+      $ref: '#/AmountInput'
+  additionalProperties: false
+
+PaymentCreateRequest:
+  type: object
+  required: [guardian_id, amount_minor, currency, method, received_at]
+  properties:
+    guardian_id:
+      $ref: './common.yaml#/Uuid'
+    amount_minor:
+      $ref: '#/AmountInput'
+    currency:
+      $ref: '#/Currency'
+    method:
+      $ref: '#/PaymentMethod'
+    received_at:
+      type: string
+      format: date-time
+      description: Not in the future.
+    reference:
+      type: string
+      minLength: 1
+      maxLength: 100
+    allocations:
+      type: array
+      minItems: 1
+      maxItems: 50
+      description: >-
+        Each invoice once, together not more than the amount. Left out, the open invoices of the
+        guardian are paid in the order of `open_invoices` in the balance. What is left is credit.
+      items:
+        $ref: '#/AllocationInput'
+  additionalProperties: false
+
+PaymentReverseRequest:
+  type: object
+  required: [reason]
+  properties:
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+CreditApplyRequest:
+  type: object
+  properties:
+    allocations:
+      type: array
+      minItems: 1
+      maxItems: 50
+      description: Left out, the credit goes to the open invoices in the order of `open_invoices`.
+      items:
+        $ref: '#/AllocationInput'
+  additionalProperties: false
+
+GuardianBalance:
+  type: object
+  description: >-
+    Worked out when it is asked for. An open invoice counts for every guardian of the child, because
+    any of them may pay it. Credit belongs to the guardian who paid.
+  required:
+    - guardian
+    - currency
+    - owed_minor
+    - overdue_minor
+    - credit_minor
+    - balance_minor
+    - next_due_date
+    - open_invoices
+    - payment_instructions
+  properties:
+    guardian:
+      $ref: '#/GuardianReference'
+    currency:
+      $ref: '#/Currency'
+    owed_minor:
+      type: integer
+      description: The open balances of the children’s invoices.
+    overdue_minor:
+      type: integer
+    credit_minor:
+      type: integer
+      description: What the guardian paid and no invoice used.
+    balance_minor:
+      type: integer
+      description: Owed less credit. Negative when there is more credit.
+    next_due_date:
+      type: [string, 'null']
+      format: date
+      description: The earliest due date of an open invoice, also when it has passed.
+    open_invoices:
+      type: array
+      description: In the order in which payments settle them - by due date, then by number.
+      items:
+        $ref: '#/OpenInvoice'
+    payment_instructions:
+      oneOf:
+        - $ref: './common.yaml#/LocalizedText'
+        - type: 'null'
+      description: How to pay, as the owner wrote it in the settings.
+  additionalProperties: false
+
+OpenInvoice:
+  type: object
+  required: [id, number, status, child, cycle, due_date, total_minor, balance_minor]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    number:
+      type: string
+    status:
+      $ref: '#/InvoiceStatus'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    cycle:
+      $ref: '#/CycleMonth'
+    due_date:
+      type: string
+      format: date
+    total_minor:
+      type: integer
+    balance_minor:
+      type: integer
+  additionalProperties: false
+
+CreditNoteStatus:
+  type: string
+  enum: [PENDING, APPROVED, REJECTED]
+
+CreditNote:
+  type: object
+  required:
+    - id
+    - number
+    - status
+    - invoice
+    - currency
+    - amount_minor
+    - reason
+    - created_at
+    - created_by
+    - decided_at
+    - decided_by
+    - decision_note
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    number:
+      type: [string, 'null']
+      description: Such as CN-2026-000007. Null until it is approved.
+    status:
+      $ref: '#/CreditNoteStatus'
+    invoice:
+      type: object
+      required: [id, number, child]
+      properties:
+        id:
+          $ref: './common.yaml#/Uuid'
+        number:
+          type: string
+        child:
+          $ref: './children.yaml#/ChildReference'
+      additionalProperties: false
+    currency:
+      $ref: '#/Currency'
+    amount_minor:
+      type: integer
+    reason:
+      type: string
+      description: The family reads it too, once it is approved.
+    created_at:
+      type: string
+      format: date-time
+    created_by:
+      oneOf:
+        - $ref: './activities.yaml#/ActivityAuthor'
+        - type: 'null'
+      description: Null for a parent.
+    decided_at:
+      type: [string, 'null']
+      format: date-time
+    decided_by:
+      oneOf:
+        - $ref: './activities.yaml#/ActivityAuthor'
+        - type: 'null'
+      description: Null for a parent.
+    decision_note:
+      type: [string, 'null']
+      description: Why it was rejected.
+  additionalProperties: false
+
+CreditNoteCreateRequest:
+  type: object
+  required: [invoice_id, amount_minor, reason]
+  properties:
+    invoice_id:
+      $ref: './common.yaml#/Uuid'
+      description: An issued invoice.
+    amount_minor:
+      $ref: '#/AmountInput'
+      description: At most the total of the invoice, less what was credited before.
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+CreditNoteRejectRequest:
+  type: object
+  required: [note]
+  properties:
+    note:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+LateFeeType:
+  type: string
+  enum: [FLAT, PERCENTAGE]
+
+LateFee:
+  type: object
+  description: BR-10. FLAT has `amount_minor`, and PERCENTAGE has `rate_bp` of what is still open.
+  required: [type, amount_minor, rate_bp, grace_days]
+  properties:
+    type:
+      $ref: '#/LateFeeType'
+    amount_minor:
+      type: [integer, 'null']
+      minimum: 1
+      maximum: 100000000
+    rate_bp:
+      type: [integer, 'null']
+      minimum: 1
+      maximum: 10000
+    grace_days:
+      type: integer
+      minimum: 0
+      maximum: 90
+      description: Days after the due date before it counts.
+  additionalProperties: false
+
+BillingSettings:
+  type: object
+  required: [currency, due_days, reminder_days, late_fee, payment_instructions]
+  properties:
+    currency:
+      $ref: '#/Currency'
+    due_days:
+      type: integer
+      description: From the day an invoice is issued to its due date.
+    reminder_days:
+      type: array
+      description: Days after the due date on which the family is reminded.
+      items:
+        type: integer
+    late_fee:
+      oneOf:
+        - $ref: '#/LateFee'
+        - type: 'null'
+      description: >-
+        Null, unless the owner turns it on. It never changes an invoice - once for each overdue one, a
+        draft of its own is made for the accountant to issue or discard.
+    payment_instructions:
+      oneOf:
+        - $ref: './common.yaml#/LocalizedText'
+        - type: 'null'
+  additionalProperties: false
+
+BillingSettingsInput:
+  type: object
+  description: What is left out stays.
+  properties:
+    due_days:
+      type: integer
+      minimum: 0
+      maximum: 90
+    reminder_days:
+      type: array
+      maxItems: 10
+      description: Each day once. An empty list sends none.
+      items:
+        type: integer
+        minimum: 1
+        maximum: 180
+    late_fee:
+      oneOf:
+        - $ref: '#/LateFee'
+        - type: 'null'
+    payment_instructions:
+      oneOf:
+        - type: object
+          required: [ar, en]
+          properties:
+            ar:
+              type: string
+              minLength: 1
+              maxLength: 1000
+            en:
+              type: string
+              minLength: 1
+              maxLength: 1000
+          additionalProperties: false
+        - type: 'null'
+  additionalProperties: false
