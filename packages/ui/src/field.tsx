@@ -82,10 +82,10 @@ export function FieldShell({
         className={cn(
           'flex min-h-touch items-stretch gap-2 rounded-md border bg-surface px-3',
           'outline-offset-(--kf-focus-offset) has-focus-visible:outline-(length:--kf-focus-width)',
+          // The calendar button inside a date field has the focus without the field having it.
+          'has-[input:focus-within:not(:focus)]:outline-(length:--kf-focus-width)',
           'has-disabled:bg-sunken has-disabled:opacity-disabled',
-          error
-            ? 'border-danger-600 has-focus-visible:outline-danger-600'
-            : 'border-strong has-focus-visible:outline-primary-600',
+          error ? 'border-danger-600 outline-danger-600' : 'border-strong outline-primary-600',
           boxClassName,
         )}
       >
