@@ -56,8 +56,9 @@ const NAVIGATION: readonly (readonly [Role, string, readonly string[]])[] = [
     'en',
     [
       ...['Dashboard', 'Classrooms', 'Children', 'Attendance', 'Incidents', 'Staff', 'Messages'],
-      // Not in §06: KF-S4-RPT-003 lets the manager approve a report for the teacher.
-      ...['Reports', 'Approvals', 'Announcements'],
+      // Not in §06: KF-S4-RPT-003 lets the manager approve a report for the teacher, and
+      // KF-S7-FE-002 shows each role its part of the audit log.
+      ...['Reports', 'Approvals', 'Announcements', 'Audit log'],
     ],
   ],
   [
@@ -85,7 +86,7 @@ test('roles changed on the server redraw the navigation', async ({ page, context
   auth.roles = ['ACCOUNTANT'];
   await page.goto('/console');
   await expect(page.locator('aside').getByRole('link').first()).toHaveText('الفوترة');
-  await expect(page.locator('aside').getByRole('link')).toHaveCount(6);
+  await expect(page.locator('aside').getByRole('link')).toHaveCount(7);
 });
 
 test('a surface that is no longer theirs is left', async ({ page, context }) => {

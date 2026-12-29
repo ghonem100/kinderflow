@@ -64,7 +64,7 @@ export function useGuardians(id: string) {
 const PAGE = 100;
 
 /** Reads every page. For short lists only: a nursery has few branches and classrooms. */
-async function readAll<T>(
+export async function readAll<T>(
   read: (cursor: string | null) => Promise<{
     data: T[];
     meta: { next_cursor: string | null };

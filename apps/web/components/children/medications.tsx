@@ -13,10 +13,10 @@ import { CalendarX2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
-import { ApiErrorCard } from '@/components/api-error-card';
 import { Failure } from '@/components/forms/parts';
 import { useViewer } from '@/components/roles';
 import { Sheet } from '@/components/sheet';
+import { Waited } from '@/components/waited';
 import { useApi } from '@/lib/api/provider';
 import { queryKey } from '@/lib/api/query';
 import type { Schema } from '@/lib/forms';
@@ -71,66 +71,45 @@ export function Medications({ childId }: { childId: string }) {
   );
 }
 
-/** What parents ask for, for the manager's approval queue. Nothing shows when nothing waits. */
-export function MedicationRequests() {
-  const t = useTranslations();
-  const locale = useLocale();
+/** What parents ask for, for the manager's approval queue. */
+export function useMedicationRequests() {
   const api = useApi();
   const { surface } = useViewer();
+  return useInfiniteQuery({
+    queryKey: queryKey(surface, 'approvals', { medications: true }),
+    queryFn: ({ signal, pageParam }) =>
+      api.request('get', '/medication-authorizations', {
+        signal,
+        query: { 'filter[status]': 'PENDING', cursor: pageParam },
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: ({ meta }) => meta.next_cursor,
+  });
+}
+
+export function MedicationRequest({ authorization }: { authorization: Authorization }) {
+  const locale = useLocale();
+  const { surface } = useViewer();
   const { branches, branchName } = usePlaces();
-  const { data, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery(
-    {
-      queryKey: queryKey(surface, 'approvals', { medications: true }),
-      queryFn: ({ signal, pageParam }) =>
-        api.request('get', '/medication-authorizations', {
-          signal,
-          query: { 'filter[status]': 'PENDING', cursor: pageParam },
-        }),
-      initialPageParam: null as string | null,
-      getNextPageParam: ({ meta }) => meta.next_cursor,
-    },
-  );
-  const rows = data?.pages.flatMap((page) => page.data) ?? [];
-  if (rows.length === 0 && !error) return null;
+  const { child, branch_id, created_at } = authorization;
   return (
-    <section className="mb-8">
-      <h2 className="text-h2 font-semibold">{t('medications.requests')}</h2>
-      <p className="mt-1 mb-4 text-secondary">{t('medications.requestsIntro')}</p>
-      {error ? (
-        <div className="mb-4">
-          <ApiErrorCard error={error} onRetry={() => void refetch()} />
+    <AuthorizationCard
+      authorization={authorization}
+      heading={
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p>
+            <Link
+              href={`${recordHref(surface, 'children', child.id)}?tab=medical`}
+              className="focus-ring rounded-sm font-medium text-primary-600 underline underline-offset-4"
+            >
+              <bdi>{child.name[locale]}</bdi>
+            </Link>
+            {branches && branches.length > 1 ? ` · ${branchName(branch_id)}` : null}
+          </p>
+          <Waited since={created_at} />
         </div>
-      ) : null}
-      <ul className="grid gap-4 lg:grid-cols-2">
-        {rows.map((row) => (
-          <AuthorizationCard
-            key={row.id}
-            authorization={row}
-            heading={
-              <p>
-                <Link
-                  href={`${recordHref(surface, 'children', row.child.id)}?tab=medical`}
-                  className="focus-ring rounded-sm font-medium text-primary-600 underline underline-offset-4"
-                >
-                  <bdi>{row.child.name[locale]}</bdi>
-                </Link>
-                {branches && branches.length > 1 ? ` · ${branchName(row.branch_id)}` : null}
-              </p>
-            }
-          />
-        ))}
-      </ul>
-      {hasNextPage ? (
-        <Button
-          variant="secondary"
-          className="mt-4"
-          loading={isFetchingNextPage}
-          onClick={() => void fetchNextPage()}
-        >
-          {t('common.more')}
-        </Button>
-      ) : null}
-    </section>
+      }
+    />
   );
 }
 

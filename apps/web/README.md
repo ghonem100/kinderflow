@@ -130,6 +130,14 @@ A draft says what wrote it (`content_source`), from which activities (`drafting.
 
 `e2e/billing-api.ts` is the stand-in. It keeps the rules: versions, idempotency keys, oldest invoice first, credit. `billing-cycle.spec.ts` runs a month for a hundred children and prints the time it took.
 
+## Approvals and the manager's first page
+
+`components/approvals` puts everything that waits for a branch manager on one page (KF-S7-FE-004). `useApprovals` reads the six lists and `waitingIn` counts them, for the inbox and for the first page alike. Each list is the same query and the same card as on the page it comes from, so a decision made anywhere shows everywhere. A new kind of approval needs an entry in `APPROVAL_KINDS`, `useApprovals` and `SINCE`. A list that could not be read says so: silence would read as "nothing waits".
+
+## Audit log
+
+`components/audit` shows owners, branch managers and accountants their part of the log. Nothing on the page changes an entry. Reading is itself written to the log (RBAC §6), so the page asks only when somebody filters, asks for more, or refreshes. An action without a text in the messages shows by its code: add one to `audit.actions` with every new action.
+
 ## Medicines
 
 `components/children/medications.tsx` holds a guardian's signed permissions: a tab in the child's record, and the manager's approval queue. The teacher's list of the day is `components/teacher/care.tsx`. Neither is kept on the device, and a dose is recorded online only, because the server checks the permission at that moment (BR-06).

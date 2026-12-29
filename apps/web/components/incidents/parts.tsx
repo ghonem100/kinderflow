@@ -2,12 +2,12 @@
 
 import { formatDateTime } from '@kf/i18n';
 import { Badge, StatusBadge } from '@kf/ui';
-import { CheckCheck, Clock, Hourglass, TriangleAlert } from 'lucide-react';
+import { CheckCheck, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useNow } from '@/components/attendance/parts';
 import { Card } from '@/components/children/section';
 import { useViewer } from '@/components/roles';
+import { Waited } from '@/components/waited';
 import { recordHref } from '@/lib/surfaces';
 import { REVIEW_WITHIN_MS, isWaiting, useIncidentZone, type Incident } from './data';
 
@@ -30,29 +30,10 @@ export function IncidentBadges({ incident }: { incident: Incident }) {
           {t('toConfirm')}
         </Badge>
       )}
-      {review && isWaiting(incident) ? <Age severity={severity} filedAt={review.filed_at} /> : null}
+      {review && isWaiting(incident) ? (
+        <Waited since={review.filed_at} within={REVIEW_WITHIN_MS[severity]} />
+      ) : null}
     </span>
-  );
-}
-
-/** How long the family has been waiting to hear, and whether that is too long. */
-function Age({ severity, filedAt }: { severity: Incident['severity']; filedAt: string }) {
-  const t = useTranslations('incidents');
-  const waited = Math.max(0, useNow(60_000) - Date.parse(filedAt));
-  const minutes = Math.floor(waited / 60_000);
-  const hours = Math.floor(minutes / 60);
-  const age =
-    hours >= 48
-      ? t('ageDays', { count: Math.floor(hours / 24) })
-      : hours > 0
-        ? t('ageHours', { count: hours })
-        : t('ageMinutes', { count: minutes });
-  return waited > REVIEW_WITHIN_MS[severity] ? (
-    <Badge tone="danger" icon={TriangleAlert}>
-      {t('late', { age })}
-    </Badge>
-  ) : (
-    <Badge icon={Hourglass}>{age}</Badge>
   );
 }
 

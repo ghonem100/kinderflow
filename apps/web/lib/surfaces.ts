@@ -116,7 +116,8 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       'console',
       ['dashboard', 'classrooms', 'children', 'attendance', 'incidents', 'staff', 'messages'],
       // A manager approves a report when the teacher cannot (KF-S4-RPT-003).
-      ['reports', 'approvals', 'announcements'],
+      // RBAC §6: managers and accountants read their part of the audit log.
+      ['reports', 'approvals', 'announcements', 'audit'],
       // An invoice or a receipt opens from the fees in a child's record.
       ['admissions', 'inbox', 'preferences', 'invoices', 'payments'],
     ),
@@ -125,7 +126,7 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
     access(
       'console',
       ['billing', 'invoices', 'payments', 'fee-plans', 'aging', 'exports'],
-      [],
+      ['audit'],
       ['inbox', 'preferences', 'cycle', 'record-payment', 'credit-notes'],
     ),
   ],

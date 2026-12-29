@@ -3,7 +3,6 @@
 import { attendanceReviewRequestSchema, type RequestBodyOf } from '@kf/contracts';
 import { formatDateTime } from '@kf/i18n';
 import { Badge, Button, toast } from '@kf/ui';
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { Ban, Eye } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
@@ -11,13 +10,14 @@ import { Card } from '@/components/children/section';
 import { Failure } from '@/components/forms/parts';
 import { PagedList } from '@/components/paged-list';
 import { Sheet } from '@/components/sheet';
+import { Waited } from '@/components/waited';
 import { useApi } from '@/lib/api/provider';
 import { useForm } from '@/lib/use-form';
 import {
-  attendanceKey,
   useBranchZone,
   useMoments,
   useRefreshAttendance,
+  useReviews,
   type ReviewItem,
 } from './data';
 import { DayHeading, Entries, Movement } from './entries';
@@ -25,25 +25,13 @@ import { EntryFields, ReasonField, shapeEntry, withPerson } from './entry-form';
 
 type Decision = 'accept' | 'amend' | 'reject';
 
-const EVERY_MS = 60_000;
-
-/** SYNC-005: what the devices recorded and the server would not decide alone, oldest first. */
 export function ReviewQueue() {
   const t = useTranslations('attendanceAdmin');
-  const api = useApi();
-  const query = useInfiniteQuery({
-    queryKey: attendanceKey('reviews'),
-    queryFn: ({ signal, pageParam }) =>
-      api.request('get', '/attendance-reviews', { signal, query: { cursor: pageParam } }),
-    initialPageParam: null as string | null,
-    getNextPageParam: ({ meta }) => meta.next_cursor,
-    refetchInterval: EVERY_MS,
-  });
   return (
     <>
       <p className="mb-6 text-secondary">{t('reviewIntro')}</p>
-      <PagedList query={query} empty={t('reviewEmpty')}>
-        {(item) => <Waiting key={item.event.id} item={item} />}
+      <PagedList query={useReviews()} empty={t('reviewEmpty')}>
+        {(item) => <WaitingEvent key={item.event.id} item={item} />}
       </PagedList>
     </>
   );
@@ -58,7 +46,7 @@ const REASONS = {
   PERMISSION_DENIED: 'whyRecorder',
 } as const;
 
-function Waiting({ item: { event, day } }: { item: ReviewItem }) {
+export function WaitingEvent({ item: { event, day } }: { item: ReviewItem }) {
   const t = useTranslations('attendanceAdmin');
   const locale = useLocale();
   const zone = useBranchZone();
@@ -81,9 +69,12 @@ function Waiting({ item: { event, day } }: { item: ReviewItem }) {
   return (
     <Card>
       <DayHeading day={day}>
-        <Badge tone={blocked ? 'danger' : 'warning'} icon={blocked ? Ban : Eye}>
-          {t('needsDecision')}
-        </Badge>
+        <span className="flex flex-wrap gap-2">
+          <Badge tone={blocked ? 'danger' : 'warning'} icon={blocked ? Ban : Eye}>
+            {t('needsDecision')}
+          </Badge>
+          <Waited since={event.created_at} />
+        </span>
       </DayHeading>
       <p className="font-medium">{t(why)}</p>
       <div className="grid gap-3 sm:grid-cols-2">

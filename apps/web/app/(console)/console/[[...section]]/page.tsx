@@ -1,8 +1,11 @@
 import { AnnouncementSection } from '@/components/announcements/announcements';
 import { Admission } from '@/components/admission/admission';
+import { Approvals } from '@/components/approvals/approvals';
 import { ManagerAttendance } from '@/components/attendance/manager/manager';
+import { AuditLog } from '@/components/audit/audit';
 import { BILLING_SECTIONS, BillingSection } from '@/components/billing/billing';
-import { ApprovalQueue, Children } from '@/components/children/children';
+import { Children } from '@/components/children/children';
+import { Dashboard } from '@/components/dashboard/dashboard';
 import { IncidentSection } from '@/components/incidents/incidents';
 import { MessageSection } from '@/components/messages/messages';
 import { Inbox } from '@/components/notifications/inbox';
@@ -17,6 +20,7 @@ export default async function Page({ params }: { params: Promise<{ section?: str
   if (BILLING_SECTIONS.includes(section)) {
     return <BillingSection surface="console" section={section} record={record} />;
   }
+  if (section === 'dashboard') return <Dashboard />;
   if (section === 'admissions') return <Admission />;
   if (section === 'attendance') return <ManagerAttendance />;
   if (section === 'incidents') return <IncidentSection surface="console" record={record} />;
@@ -28,7 +32,8 @@ export default async function Page({ params }: { params: Promise<{ section?: str
     return <AnnouncementSection surface="console" record={record} />;
   }
   if (section === 'reports') return <Reports surface="console" record={record} />;
-  if (section === 'approvals') return <ApprovalQueue />;
+  if (section === 'audit') return <AuditLog />;
+  if (section === 'approvals') return <Approvals />;
   return section === 'children' ? (
     <Children surface="console" record={record} />
   ) : (

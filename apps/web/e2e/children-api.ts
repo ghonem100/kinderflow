@@ -192,6 +192,14 @@ export async function fakeChildren(
 
 const page = (data: readonly object[]) => ({ data, meta: { limit: 25, next_cursor: null } });
 
+/** What a manager's pages ask for besides children. A test that needs entries takes the call over. */
+const EMPTY_LISTS = [
+  '/attendance-reviews',
+  '/attendance-amendments',
+  '/announcements',
+  '/incidents',
+];
+
 function read(data: ReturnType<typeof defaults>, { path, query }: Call): Answer {
   if (path === '/branches') {
     return page([
@@ -243,6 +251,7 @@ function read(data: ReturnType<typeof defaults>, { path, query }: Call): Answer 
         }),
     );
   }
+  if (EMPTY_LISTS.includes(path)) return page([]);
   const [, root, id, part] = path.split('/');
   const record = data.children.find((row) => row.id === id);
   if (root !== 'children' || !record) return null;
