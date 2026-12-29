@@ -26,6 +26,11 @@ export interface FakeActivities {
   frozen: boolean;
   /** Refuses doses with this reason. */
   refuseDose: string | null;
+  /** What was asked for each photo that was let in. */
+  readonly photos: { id: string; owner_type: string; owner_id: string; mime: string }[];
+  /** Refuses photos with this code. */
+  refusePhoto: string | null;
+  photoStatus: 'PROCESSING' | 'READY' | 'QUARANTINED';
 }
 
 export async function fakeActivities(
@@ -41,6 +46,9 @@ export async function fakeActivities(
     refuse: null,
     frozen: false,
     refuseDose: null,
+    photos: [],
+    refusePhoto: null,
+    photoStatus: 'PROCESSING',
   };
   const entryOf = (event: SentActivity): ActivityEntry => {
     const child = children.find(({ id }) => id === event.child_id)!;
@@ -60,6 +68,45 @@ export async function fakeActivities(
       version: 1,
     };
   };
+
+  const links = (id: string) => ({
+    url: `https://media.kinderflow.test/${id}/full`,
+    thumb_url: `https://media.kinderflow.test/${id}/thumb`,
+    expires_at: new Date(Date.now() + 300_000).toISOString(),
+  });
+  const photosOf = (entryId: string) =>
+    api.photos
+      .filter(({ owner_id }) => owner_id === entryId)
+      .map(({ id }) => ({
+        id,
+        thumb_url: api.photoStatus === 'READY' ? links(id).thumb_url : null,
+      }));
+  await context.route('**/api/v1/media/uploads', (route) => {
+    if (api.refusePhoto) return route.fulfill(problem(403, api.refusePhoto));
+    const id = crypto.randomUUID();
+    api.photos.push({ ...(route.request().postDataJSON() as (typeof api.photos)[number]), id });
+    const upload = {
+      url: 'http://localhost:3101/storage/put',
+      method: 'PUT',
+      headers: {},
+      expires_at: links(id).expires_at,
+    };
+    return route.fulfill({ status: 201, json: { data: { id, upload } } });
+  });
+  await context.route('**/storage/put', (route) => route.fulfill({ status: 200 }));
+  await context.route(/\/api\/v1\/media\/(uploads\/)?[0-9a-f-]{36}(\/complete)?$/, (route) => {
+    const id = /[0-9a-f-]{36}/.exec(route.request().url())?.[0] ?? '';
+    const status = api.photoStatus;
+    return route.fulfill({
+      json: { data: { id, status, links: status === 'READY' ? links(id) : null } },
+    });
+  });
+  await context.route('https://media.kinderflow.test/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="teal" /></svg>',
+    }),
+  );
 
   await context.route('**/api/v1/activity-entries/sync', (route) => {
     const { events } = route.request().postDataJSON() as { events: SentActivity[] };
@@ -104,7 +151,11 @@ export async function fakeActivities(
   await context.route('**/api/v1/classrooms/*/activity-entries?*', (route) =>
     route.fulfill({
       json: {
-        data: api.entries.map((entry) => ({ ...entry, can_edit: entry.can_edit && !api.frozen })),
+        data: api.entries.map((entry) => ({
+          ...entry,
+          can_edit: entry.can_edit && !api.frozen,
+          media: [...entry.media, ...photosOf(entry.id)],
+        })),
         meta: { limit: 100, next_cursor: null },
       },
     }),

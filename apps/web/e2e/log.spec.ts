@@ -259,6 +259,49 @@ test('ACT-004: one’s own entry can be corrected and deleted until the report i
   await expect.poll(() => api.entries).toEqual([]);
 });
 
+test('ACT-008: a photo is added to an entry, and the reason shows when it may not be', async ({
+  page,
+  context,
+}) => {
+  const api = await open(context, page);
+  await page.goto('/teacher/log');
+  await tile(page, 'ليلى أحمد').click();
+  await button(page, 'القليل').click();
+  await button(page, 'حفظ: ليلى أحمد').click();
+  await button(page, 'كل تسجيلات اليوم').click({ timeout: 15_000 });
+  const sheet = page.getByRole('dialog', { name: 'كل تسجيلات اليوم' });
+  const file = sheet.getByLabel('إضافة صورة: الغداء، أكل القليل، ليلى أحمد');
+  const photo = { name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') };
+
+  await file.setInputFiles({ ...photo, name: 'a.gif', mimeType: 'image/gif' });
+  await expect(sheet.getByRole('alert')).toContainText('نوع');
+  api.refusePhoto = 'CONSENT_REQUIRED';
+  await file.setInputFiles(photo);
+  await expect(sheet.getByRole('alert')).toContainText('لا توجد موافقة من ولي الأمر');
+  expect(api.photos).toEqual([]);
+
+  api.refusePhoto = null;
+  await file.setInputFiles(photo);
+  await expect(sheet.getByText('تُفحص الصورة')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /فتح الصورة/ })).toHaveCount(1);
+  api.photoStatus = 'READY';
+  await expect(sheet.getByText('تُفحص الصورة')).toHaveCount(0);
+  await expect(sheet.getByRole('list', { name: /^صور/ }).locator('img')).toBeVisible();
+  expect(api.photos).toMatchObject([
+    { owner_type: 'activity_entry', owner_id: api.entries[0]?.id, mime: 'image/jpeg' },
+  ]);
+  await expectAccessible(page);
+  if (process.env.KF_SHOTS)
+    await page.screenshot({ path: `${process.env.KF_SHOTS}/log-photo.png` });
+
+  // After the approval it stays, and none can be added.
+  api.frozen = true;
+  await page.reload();
+  await button(page, 'كل تسجيلات اليوم').click();
+  await expect(sheet.getByRole('button', { name: /فتح الصورة/ })).toHaveCount(1);
+  await expect(sheet.locator('input[type=file]')).toHaveCount(0);
+});
+
 const DOSE = {
   authorization_id: childId(70),
   child: { id: OMAR.id, name: OMAR.name },

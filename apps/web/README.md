@@ -69,6 +69,7 @@ The teacher's quick log is `components/teacher/log`. Entries travel through the 
 - One save makes one event per child. The events wait on the device for six seconds, and "Undo" takes them back before they are sent.
 - A running nap is kept in `localStorage` and becomes an entry when the child wakes, with both times.
 - The medicines and gaps of the day (`GET /classrooms/{id}/care-due`) are health data. They are never kept on the device, and offline the page says so.
+- Photos are added to an entry that has reached the server, in the day's log (`photos.tsx`). A teacher has no `media:delete`, so taking one away means deleting the entry.
 - `e2e/log.spec.ts` counts the taps (BRD O1: five at most). Do not raise the number.
 
 ## Daily reports
