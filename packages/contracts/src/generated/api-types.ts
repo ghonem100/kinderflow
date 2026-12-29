@@ -3964,7 +3964,7 @@ export interface components {
         ReportDrafting: {
             /** @description AI writes the next draft. False means the standard template. */
             uses_ai: boolean;
-            /** @description False once the report is approved, on a day without activities, and when the quota is used up. */
+            /** @description False once the report is approved, on a day without activities, and when the quota is used up. The first draft always comes, from the template if need be. */
             can_redraft: boolean;
             /** @description About how many drafts the quota of today still allows. Null without a limit. */
             redrafts_left: number | null;
@@ -7576,7 +7576,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. AI_QUOTA_EXCEEDED when the quota of today is used up; the text stays as it was. VALIDATION_FAILED otherwise. */
+            /** @description REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. AI_QUOTA_EXCEEDED when the quota of today is used up; the text stays as it was. A report without a text gets the template then. VALIDATION_FAILED otherwise. */
             422: {
                 headers: {
                     [name: string]: unknown;

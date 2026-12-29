@@ -125,7 +125,11 @@ export class ReportReader {
     const { isOn, draftsLeft } = await this.writer.state();
     return {
       usesAi: isOn,
-      canRedraft: report.approvedAt === null && entries.length > 0 && draftsLeft !== 0,
+      // The first draft always comes, from the template if need be.
+      canRedraft:
+        report.approvedAt === null &&
+        entries.length > 0 &&
+        (draftsLeft !== 0 || report.contentSource === null),
       draftsLeft,
       isFallback: isOn && (last?.isFallback ?? false),
       activityIds: last?.activityIds ?? [],

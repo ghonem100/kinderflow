@@ -104,7 +104,7 @@ GRANT EXECUTE ON FUNCTION register_prompt_version(text, text, text) TO kf_api, k
 -- --------------------------------------------------------------------------
 -- The nightly cost report (KF-S5-AI-006, TR-09) goes over all nurseries. Numbers only.
 -- --------------------------------------------------------------------------
-GRANT SELECT (id, tenant_id, date, input_tokens, output_tokens, draft_count, cost_usd_micros)
+GRANT SELECT (tenant_id, date, input_tokens, output_tokens, draft_count, cost_usd_micros)
   ON "ai_usage_daily" TO kf_resolver;
 CREATE POLICY resolver_read ON "ai_usage_daily" FOR SELECT TO kf_resolver USING (true);
 

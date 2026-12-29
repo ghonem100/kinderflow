@@ -41,8 +41,8 @@ export class ReportDrafter {
   ) {}
 
   /**
-   * Null for a day without activities. A person who asks is told when the quota is used up
-   * (BR-22). The schedule takes the template then.
+   * Null for a day without activities. When the quota is used up (BR-22), the schedule and
+   * a report without a text take the template. Whoever wants a text anew is told.
    */
   async prepare(report: DailyReport, requestedBy: string | null): Promise<Prepared | null> {
     const { snapshot, hash, activityIds } = await this.days.snapshot(report);
@@ -69,7 +69,7 @@ export class ReportDrafter {
     const fallback = { ...template, isFallback: true };
     const reservation = await this.writer.reserve();
     if (reservation) return { asking: { snapshot, writing, reservation, fallback } };
-    if (requestedBy === null) return { draft: fallback };
+    if (requestedBy === null || report.contentSource === null) return { draft: fallback };
     const { tokensLeft: left } = await this.writer.state();
     throw new AppError('AI_QUOTA_EXCEEDED', {
       status: 422,

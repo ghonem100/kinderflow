@@ -160,6 +160,12 @@ test('kf_resolver reads the named columns and nothing else, and nobody can becom
     [
       'activity_entries.id:SELECT',
       'activity_entries.tenant_id:SELECT',
+      'ai_usage_daily.cost_usd_micros:SELECT',
+      'ai_usage_daily.date:SELECT',
+      'ai_usage_daily.draft_count:SELECT',
+      'ai_usage_daily.input_tokens:SELECT',
+      'ai_usage_daily.output_tokens:SELECT',
+      'ai_usage_daily.tenant_id:SELECT',
       'attendance_amendments.id:SELECT',
       'attendance_amendments.tenant_id:SELECT',
       'attendance_days.id:SELECT',

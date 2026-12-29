@@ -563,7 +563,7 @@ dailyReportDraftRequest:
       '422':
         description: >-
           REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. AI_QUOTA_EXCEEDED when the
-          quota of today is used up; the text stays as it was. VALIDATION_FAILED otherwise.
+          quota of today is used up; the text stays as it was. A report without a text gets the template then. VALIDATION_FAILED otherwise.
         content:
           application/problem+json:
             schema:

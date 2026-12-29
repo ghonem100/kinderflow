@@ -289,10 +289,12 @@ test('AI-006 — the quota: no request above it, a clear refusal, and two at onc
     return real.apply(this, args);
   };
   const both = await Promise.all([redraft(await report()), redraft(await report(other))]);
-  assert.deepEqual(both.map((res) => res.status).sort(), [200, 422]);
-  const no = both.find((res) => res.status === 422);
-  refused(no, 422, 'AI_QUOTA_EXCEEDED');
-  assert.match(no.body.detail, /^\d+ tokens of the daily AI quota/);
+  // A first draft always comes. The second had to do without the model.
+  const [ai, template] = both
+    .map((res) => ok(res))
+    .sort((a) => (a.content_source === 'AI' ? -1 : 1));
+  assert.deepEqual([ai.content_source, template.content_source], ['AI', 'TEMPLATE']);
+  assert.equal(template.drafting.is_fallback, true);
   assert.equal(calls.length, 1);
   assert.equal((await usage()).reserved_tokens, 0);
 
@@ -301,13 +303,20 @@ test('AI-006 — the quota: no request above it, a clear refusal, and two at onc
   assert.equal(seen.tokens_daily_limit, 1_000);
   assert.ok(seen.tokens_left_today < 1_000);
   assert.ok(new Date(seen.resets_at) > new Date());
-  const left = await report(both[0].status === 422 ? undefined : other);
-  assert.equal(left.status, 'EMPTY');
-  assert.deepEqual([left.drafting.redrafts_left, left.drafting.can_redraft], [0, false]);
+  const waiting = ok(await teacher.get(`/daily-reports/${template.id}`));
+  assert.deepEqual([waiting.drafting.redrafts_left, waiting.drafting.can_redraft], [0, false]);
+  const no = await redraft(waiting);
+  refused(no, 422, 'AI_QUOTA_EXCEEDED');
+  assert.match(no.body.detail, /^\d+ tokens of the daily AI quota/);
+  assert.equal(ok(await teacher.get(`/daily-reports/${template.id}`)).version, waiting.version);
 
   // The schedule takes the template, and that is no failure.
+  const late = await admit();
+  ok(await log(teacher, late, 'MOOD'), 201);
+  const empty = await report(late);
+  assert.deepEqual([empty.drafting.redrafts_left, empty.drafting.can_redraft], [0, true]);
   await kf.app.get(DraftSchedule).draft(job);
-  const drafted = await report(both[0].status === 422 ? undefined : other);
+  const drafted = await report(late);
   assert.deepEqual([drafted.content_source, drafted.drafting.is_fallback], ['TEMPLATE', true]);
   assert.equal(calls.length, 1);
 });
