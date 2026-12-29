@@ -1,0 +1,319 @@
+# API Contract §2.8. Safety-critical.
+
+medicationAuthorizations:
+  get:
+    tags: [medication]
+    operationId: medicationAuthorizationList
+    summary: Medication authorizations of all children in the caller’s scope
+    description: >-
+      Of the children in care, oldest first. With `filter[status]` PENDING it is the approval queue.
+    x-permission-code: med-auth:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[status]
+        in: query
+        required: false
+        description: Only authorizations in this state.
+        schema:
+          type: string
+          enum: [PENDING, APPROVED, REVOKED]
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: Only this branch.
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: A page of authorizations.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/activities.yaml#/MedicationAuthorization'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childMedicationAuthorizations:
+  get:
+    tags: [medication]
+    operationId: childMedicationAuthorizationList
+    summary: Medication authorizations of a child
+    x-permission-code: med-auth:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Newest first, also past ones.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/activities.yaml#/MedicationAuthorization'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [medication]
+    operationId: childMedicationAuthorizationCreate
+    summary: Authorize a medication
+    description: >-
+      Signed by a guardian of the child. One dose a day, inside the window. A second daily dose is a second
+      authorization. Nothing may be given before the branch manager approves.
+    x-permission-code: med-auth:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [MED-AUTH-CREATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/activities.yaml#/MedicationAuthorizationCreateRequest'
+    responses:
+      '201':
+        description: Waiting for the branch manager.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/MedicationAuthorization'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childMedicationAuthorizationApprove:
+  post:
+    tags: [medication]
+    operationId: childMedicationAuthorizationApprove
+    summary: Approve a medication authorization
+    x-permission-code: med-auth:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [MED-AUTH-APPROVED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/AuthorizationIdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '200':
+        description: Approved. Approving twice changes nothing.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/MedicationAuthorization'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childMedicationAuthorizationRevoke:
+  post:
+    tags: [medication]
+    operationId: childMedicationAuthorizationRevoke
+    summary: Withdraw a medication authorization
+    description: >-
+      By a guardian of the child or by staff, before or after the approval. It also refuses one that waits.
+      Not in §2.8 (DISC-043).
+    x-permission-code: med-auth:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [MED-AUTH-REVOKED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/AuthorizationIdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/activities.yaml#/MedicationAuthorizationRevokeRequest'
+    responses:
+      '200':
+        description: Withdrawn. No further dose may be given.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/MedicationAuthorization'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+medicationAdministrations:
+  post:
+    tags: [medication]
+    operationId: medicationAdministrationCreate
+    summary: Record a dose
+    description: >-
+      Online only, because the authorization is checked as it is now. The server’s clock says when. It also
+      appears among the activities of the day. The same `client_event_id` answers with the first dose.
+    x-permission-code: med-admin:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [MED-ADMINISTERED]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/activities.yaml#/MedicationAdministrationCreateRequest'
+    responses:
+      '201':
+        description: Recorded, for good.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/MedicationAdministration'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        description: >-
+          MED_AUTH_INVALID. The code of the item in `errors` says why: `not_approved`, `revoked`,
+          `outside_dates`, `outside_window`, whose message names the window, or `already_given`.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childMedicationAdministrations:
+  get:
+    tags: [medication]
+    operationId: childMedicationAdministrationList
+    summary: Doses given to a child
+    description: >-
+      Newest first.
+    x-permission-code: med-admin:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+    responses:
+      '200':
+        description: A page of doses.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/activities.yaml#/MedicationAdministration'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

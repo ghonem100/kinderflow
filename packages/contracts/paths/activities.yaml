@@ -1,0 +1,803 @@
+# API Contract §2.7: what happens to a child during the day, and the report made of it (BR-13).
+
+activityEntries:
+  post:
+    tags: [activities]
+    operationId: activityEntryCreate
+    summary: Log an activity
+    description: >-
+      For a child of the caller’s classrooms. The same `client_event_id` answers with the first entry. It may
+      have happened today or yesterday, as long as the report of that day is not approved.
+    x-permission-code: activity:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ACTIVITY-LOGGED]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/activities.yaml#/ActivityEntryCreateRequest'
+    responses:
+      '201':
+        description: Logged.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/ActivityEntry'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        description: >-
+          REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+activityEntriesBatch:
+  post:
+    tags: [activities]
+    operationId: activityEntryBatchCreate
+    summary: Log one activity for several children
+    description: >-
+      A whole classroom at lunch. Each child is on their own: one that is refused does not hold up the rest.
+    x-permission-code: activity:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ACTIVITY-LOGGED]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/activities.yaml#/ActivityBatchRequest'
+    responses:
+      '200':
+        description: What became of each, in the order sent.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/activities.yaml#/ActivityResult'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+activityEntriesSync:
+  post:
+    tags: [activities]
+    operationId: activityEntrySync
+    summary: Send activities recorded offline
+    description: >-
+      As for attendance (§5), and just as good online. Times are corrected by the difference between the
+      device’s clock and ours when it is more than five minutes. A malformed event is rejected alone. A batch
+      may be sent again any number of times.
+    x-permission-code: activity:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ACTIVITY-LOGGED]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+      - $ref: '../components/parameters.yaml#/DeviceTimeHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/activities.yaml#/ActivitySyncRequest'
+    responses:
+      '200':
+        description: What became of each, in the order sent.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/activities.yaml#/ActivityResult'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+activityEntry:
+  patch:
+    tags: [activities]
+    operationId: activityEntryUpdate
+    summary: Correct an activity
+    description: >-
+      Only the person who recorded it, until the report of the day is approved. The type and the child stay. A
+      recorded dose never changes.
+    x-permission-code: activity:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ACTIVITY-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/activities.yaml#/ActivityEntryUpdateRequest'
+    responses:
+      '200':
+        description: Corrected.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/ActivityEntry'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        description: >-
+          REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  delete:
+    tags: [activities]
+    operationId: activityEntryRemove
+    summary: Remove an activity
+    description: >-
+      As for a correction: `activity:delete` is held by no role, and removing one’s own mistake is part of
+      correcting it (DISC-043). The row is kept for the audit.
+    x-permission-code: activity:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ACTIVITY-REMOVED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '204':
+        description: Removed.
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        description: >-
+          REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+classroomActivities:
+  get:
+    tags: [activities]
+    operationId: classroomActivityList
+    summary: Activities of a classroom on a day
+    description: >-
+      The one recorded last comes first. Staff only.
+    x-permission-code: activity:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[date]
+        in: query
+        required: false
+        description: The calendar day at the branch. Without it, today.
+        schema:
+          type: string
+          format: date
+      - name: filter[child_id]
+        in: query
+        required: false
+        description: Only this child.
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: A page of activities.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/activities.yaml#/ActivityEntry'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+classroomCareDue:
+  get:
+    tags: [activities]
+    operationId: classroomCareDueGet
+    summary: What a classroom still has to do today
+    description: >-
+      Medication of the children who came today, with its window, and what is not logged yet. Staff only.
+    x-permission-code: med-auth:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Today at the branch.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/CareDue'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+dailyReports:
+  get:
+    tags: [activities]
+    operationId: dailyReportList
+    summary: Reports of a day
+    description: >-
+      A row for each child who came that day, also when nothing is logged yet (EMPTY). It appears moments
+      after the check-in. Staff only.
+    x-permission-code: report:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[date]
+        in: query
+        required: true
+        description: The calendar day at the branch.
+        schema:
+          type: string
+          format: date
+      - name: filter[classroom_id]
+        in: query
+        required: false
+        description: Only this classroom.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[status]
+        in: query
+        required: false
+        description: Only reports in this state.
+        schema:
+          type: string
+          enum: [EMPTY, DRAFTING, PENDING_REVIEW, APPROVED, PUBLISHED]
+    responses:
+      '200':
+        description: A page of the queue.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/activities.yaml#/DailyReportSummary'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+dailyReport:
+  get:
+    tags: [activities]
+    operationId: dailyReportGet
+    summary: A report with its activities
+    description: >-
+      Staff only. The family reads `/children/{id}/daily-reports/{date}`. Reading it here does not count as
+      opening it.
+    x-permission-code: report:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The report.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/DailyReport'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [activities]
+    operationId: dailyReportUpdate
+    summary: Rewrite the text of a report
+    description: >-
+      In PENDING_REVIEW, and in DRAFTING after it was sent back, which puts it up for review again. The caller
+      has seen the text, so an opened report stays opened for them.
+    x-permission-code: report:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [REPORT-EDITED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/activities.yaml#/DailyReportUpdateRequest'
+    responses:
+      '200':
+        description: Rewritten.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/DailyReport'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          VERSION_CONFLICT, or STATE_TRANSITION_INVALID in a state without a text to edit.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        description: >-
+          REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+dailyReportOpen:
+  post:
+    tags: [activities]
+    operationId: dailyReportOpen
+    summary: Mark a report as read by the reviewer
+    description: >-
+      Call it when the text is on the screen. Approving asks for it (UXD-04). It is forgotten when a new draft
+      replaces the text.
+    x-permission-code: report:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Marked. A second time changes nothing.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/DailyReport'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          STATE_TRANSITION_INVALID. There is no text to read.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+dailyReportDraftRequest:
+  post:
+    tags: [activities]
+    operationId: dailyReportDraftRequest
+    summary: Write the draft anew
+    description: >-
+      From the activities as they are now. It replaces the text, also one that a person edited.
+    x-permission-code: report:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [REPORT-DRAFTED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '200':
+        description: Drafted. A day without activities stays EMPTY.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/DailyReport'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        description: >-
+          REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+dailyReportApprove:
+  post:
+    tags: [activities]
+    operationId: dailyReportApprove
+    summary: Approve a report and publish it
+    description: >-
+      The only way to the family (BR-13). It takes the version that was read. By a branch manager instead of
+      the teacher, the audit log says so.
+    x-permission-code: report:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [REPORT-APPROVED, REPORT-APPROVED-FOR-TEACHER, REPORT-PUBLISHED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '200':
+        description: Published.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/DailyReport'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          VERSION_CONFLICT, or STATE_TRANSITION_INVALID when it does not wait for a review.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        description: >-
+          REPORT_NOT_OPENED when the caller has not opened the text as it is now. REPORT_ALREADY_APPROVED when
+          it is approved already.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+dailyReportReject:
+  post:
+    tags: [activities]
+    operationId: dailyReportReject
+    summary: Send a report back
+    x-permission-code: report:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [REPORT-REJECTED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/activities.yaml#/DailyReportRejectRequest'
+    responses:
+      '200':
+        description: Back in DRAFTING, with the note.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/DailyReport'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          VERSION_CONFLICT, or STATE_TRANSITION_INVALID when it does not wait for a review.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        description: >-
+          REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childDailyReports:
+  get:
+    tags: [activities]
+    operationId: childDailyReportList
+    summary: Published reports of a child
+    description: >-
+      Newest first. Published ones only, whoever asks.
+    x-permission-code: report:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+    responses:
+      '200':
+        description: A page of reports.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/activities.yaml#/PublishedReport'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childDailyReport:
+  get:
+    tags: [activities]
+    operationId: childDailyReportGet
+    summary: The published report of a day
+    description: >-
+      RESOURCE_NOT_FOUND until it is published.
+    x-permission-code: report:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/DateParam'
+    responses:
+      '200':
+        description: The report.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/activities.yaml#/PublishedReport'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childFeed:
+  get:
+    tags: [activities]
+    operationId: childFeedList
+    summary: A child’s days, for the family
+    description: >-
+      Newest day first, only days with something to show. Check-ins and doses appear at once, and activities
+      with the published report. A photo that the caller may not see is left out, not marked. Staff see what
+      the family sees.
+    x-permission-code: report:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+    responses:
+      '200':
+        description: A page of days.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/activities.yaml#/FeedDay'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

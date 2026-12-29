@@ -666,6 +666,7 @@ export const en: Messages = {
     allocation_exceeds_balance: "The amount is more than the invoice's balance.",
     med_auth_invalid: 'There is no valid medication authorization for this time.',
     report_already_approved: 'This report has already been approved.',
+    report_not_opened: 'Open and read the report before you approve it.',
     branch_not_empty: 'Move the children and staff out of this branch before archiving it.',
     classroom_has_children: 'Move the children out of this classroom before archiving it.',
     conversation_not_allowed: 'You cannot start a conversation with this person.',

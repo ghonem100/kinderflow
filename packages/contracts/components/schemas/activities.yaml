@@ -1,0 +1,897 @@
+# API Contract §2.7 and §2.8.
+
+ActivityType:
+  type: string
+  enum: [MEAL, NAP, DIAPER, MOOD, LEARNING, NOTE, MEDICATION_ADMIN]
+
+ReportStatus:
+  type: string
+  enum: [EMPTY, DRAFTING, PENDING_REVIEW, APPROVED, PUBLISHED]
+
+MedicationAuthorizationStatus:
+  type: string
+  enum: [PENDING, APPROVED, REVOKED]
+
+ExpectedLog:
+  type: string
+  description: What a day is expected to have. A missing one is a reminder and stops nothing.
+  enum: [MEAL, NAP, MOOD]
+
+# Payloads, version 1. A later version is a new schema beside these; a stored entry keeps
+# the version it was written with.
+
+MealPayload:
+  type: object
+  required: [meal, amount_eaten]
+  properties:
+    meal:
+      type: string
+      enum: [BREAKFAST, LUNCH, SNACK]
+    amount_eaten:
+      type: string
+      enum: [ALL, MOST, SOME, NONE]
+    items:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: What was served.
+  additionalProperties: false
+
+NapPayload:
+  type: object
+  description: Recorded when the nap ends. A timer runs on the device.
+  required: [started_at, ended_at]
+  properties:
+    started_at:
+      type: string
+      format: date-time
+    ended_at:
+      type: string
+      format: date-time
+      description: Not before `started_at`.
+  additionalProperties: false
+
+DiaperPayload:
+  type: object
+  required: [kind]
+  properties:
+    kind:
+      type: string
+      enum: [WET, SOILED, BOTH, DRY]
+  additionalProperties: false
+
+MoodPayload:
+  type: object
+  required: [mood]
+  properties:
+    mood:
+      type: string
+      enum: [HAPPY, CALM, TIRED, UPSET, UNWELL]
+  additionalProperties: false
+
+LearningPayload:
+  type: object
+  required: [area]
+  properties:
+    area:
+      type: string
+      enum: [ART, LANGUAGE, MATH, MOVEMENT, MUSIC, OUTDOOR, PLAY]
+    text:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+NotePayload:
+  type: object
+  description: For the family, who read it once the report of the day is published.
+  required: [text]
+  properties:
+    text:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+MedicationPayload:
+  type: object
+  description: Written by the server when a dose is recorded. Never accepted from a client.
+  required: [administration_id, medication_name, dose, route]
+  properties:
+    administration_id:
+      $ref: './common.yaml#/Uuid'
+    medication_name:
+      type: string
+    dose:
+      type: string
+    route:
+      type: string
+  additionalProperties: false
+
+ActivityPayload:
+  description: The `type` beside it says which one.
+  oneOf:
+    - $ref: '#/MealPayload'
+    - $ref: '#/NapPayload'
+    - $ref: '#/DiaperPayload'
+    - $ref: '#/MoodPayload'
+    - $ref: '#/LearningPayload'
+    - $ref: '#/NotePayload'
+    - $ref: '#/MedicationPayload'
+
+ActivityPayloadInput:
+  description: The `type` beside it says which one.
+  oneOf:
+    - $ref: '#/MealPayload'
+    - $ref: '#/NapPayload'
+    - $ref: '#/DiaperPayload'
+    - $ref: '#/MoodPayload'
+    - $ref: '#/LearningPayload'
+    - $ref: '#/NotePayload'
+
+LoggedActivityType:
+  type: string
+  description: Doses have an endpoint of their own.
+  enum: [MEAL, NAP, DIAPER, MOOD, LEARNING, NOTE]
+
+ActivityEntryCreateRequest:
+  type: object
+  required: [client_event_id, child_id, type, payload, device_recorded_at]
+  properties:
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+      description: Made on the device. The same entry sent twice is one entry.
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    type:
+      $ref: '#/LoggedActivityType'
+    payload:
+      $ref: '#/ActivityPayloadInput'
+    payload_version:
+      type: integer
+      enum: [1]
+      default: 1
+    device_recorded_at:
+      type: string
+      format: date-time
+      description: The device’s clock at the moment of saving.
+    occurred_at:
+      type: string
+      format: date-time
+      description: >-
+        When it happened, by the same clock. Without it, when it was saved. Ignored for a nap, which happened
+        when it started.
+  additionalProperties: false
+
+ActivitySyncEvent:
+  type: object
+  required: [client_event_id, child_id, type, payload, device_recorded_at]
+  properties:
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+      description: Made on the device. The same entry sent twice is one entry.
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    type:
+      $ref: '#/LoggedActivityType'
+    payload:
+      $ref: '#/ActivityPayloadInput'
+    payload_version:
+      type: integer
+      enum: [1]
+      default: 1
+    device_recorded_at:
+      type: string
+      format: date-time
+      description: The device’s clock at the moment of saving.
+    occurred_at:
+      type: string
+      format: date-time
+      description: >-
+        When it happened, by the same clock. Without it, when it was saved. Ignored for a nap, which happened
+        when it started.
+    recorded_by:
+      $ref: './common.yaml#/Uuid'
+      description: Who recorded it, when a colleague sends it from a shared device. May name the sender.
+  additionalProperties: false
+
+ActivitySyncRequest:
+  type: object
+  required: [device_id, device_time, events]
+  properties:
+    device_id:
+      $ref: './common.yaml#/Uuid'
+    device_time:
+      type: string
+      format: date-time
+      description: The device’s clock when the batch was made. `X-Device-Time` counts first.
+    events:
+      type: array
+      minItems: 1
+      maxItems: 200
+      items:
+        $ref: '#/ActivitySyncEvent'
+  additionalProperties: false
+
+ActivityBatchRequest:
+  type: object
+  required: [type, payload, device_recorded_at, items]
+  properties:
+    type:
+      $ref: '#/LoggedActivityType'
+    payload:
+      $ref: '#/ActivityPayloadInput'
+    payload_version:
+      type: integer
+      enum: [1]
+      default: 1
+    device_recorded_at:
+      type: string
+      format: date-time
+      description: The device’s clock at the moment of saving.
+    occurred_at:
+      type: string
+      format: date-time
+      description: When it happened, by the same clock. Without it, when it was saved.
+    items:
+      type: array
+      minItems: 1
+      maxItems: 60
+      items:
+        $ref: '#/ActivityBatchItem'
+  additionalProperties: false
+
+ActivityBatchItem:
+  type: object
+  required: [client_event_id, child_id]
+  properties:
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+    child_id:
+      $ref: './common.yaml#/Uuid'
+  additionalProperties: false
+
+ActivityResult:
+  type: object
+  required: [client_event_id, result]
+  properties:
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+    result:
+      type: string
+      enum: [APPLIED, DUPLICATE, REJECTED]
+      description: >-
+        DUPLICATE means that the server already had it. Nothing here waits for a manager, unlike attendance.
+    server_event_id:
+      $ref: './common.yaml#/Uuid'
+      description: The activity entry. Absent when it was rejected.
+    code:
+      type: string
+      description: >-
+        Why it was rejected, such as REPORT_ALREADY_APPROVED, RESOURCE_NOT_FOUND, SYNC_CLOCK_SKEW or
+        VALIDATION_FAILED. SYNC_DUPLICATE for a duplicate.
+  additionalProperties: false
+
+ActivityEntryUpdateRequest:
+  type: object
+  properties:
+    payload:
+      $ref: '#/ActivityPayloadInput'
+    occurred_at:
+      type: string
+      format: date-time
+      description: On the same day. A nap takes it from its payload.
+  additionalProperties: false
+
+ActivityAuthor:
+  type: object
+  required: [id, display_name]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    display_name:
+      type: string
+  additionalProperties: false
+
+MediaRef:
+  type: object
+  description: A photo the caller may open with `GET /media/{id}`.
+  required: [id, thumb_url]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    thumb_url:
+      type: [string, 'null']
+      description: A small picture, for five minutes. Null before the photo is READY.
+  additionalProperties: false
+
+ActivityEntry:
+  type: object
+  required:
+    - id
+    - client_event_id
+    - child
+    - classroom_id
+    - date
+    - type
+    - payload
+    - payload_version
+    - occurred_at
+    - recorded_by
+    - can_edit
+    - media
+    - version
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    classroom_id:
+      $ref: './common.yaml#/Uuid'
+      description: Where the child was then.
+    date:
+      type: string
+      format: date
+      description: The calendar day at the branch, whose report it belongs to.
+    type:
+      $ref: '#/ActivityType'
+    payload:
+      $ref: '#/ActivityPayload'
+    payload_version:
+      type: integer
+    occurred_at:
+      type: string
+      format: date-time
+    recorded_by:
+      $ref: '#/ActivityAuthor'
+    can_edit:
+      type: boolean
+      description: The caller recorded it, it is not a dose, and the report of the day is not approved yet (FL-07).
+    media:
+      type: array
+      items:
+        $ref: '#/MediaRef'
+    version:
+      type: integer
+  additionalProperties: false
+
+# Medication (§2.8).
+
+ClockTime:
+  type: string
+  pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+  description: On the wall at the branch, such as `12:30`.
+
+MedicationSignatureRequest:
+  type: object
+  required: [signed_name]
+  properties:
+    signed_name:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: The guardian types their name.
+    guardian_id:
+      $ref: './common.yaml#/Uuid'
+      description: >-
+        Required from staff, who enter what a guardian signed on paper. Refused from a parent, who signs for
+        themselves.
+  additionalProperties: false
+
+MedicationSignature:
+  type: object
+  required: [guardian_id, signed_name, on_paper, signed_at]
+  properties:
+    guardian_id:
+      $ref: './common.yaml#/Uuid'
+    signed_name:
+      type: string
+    on_paper:
+      type: boolean
+      description: Staff entered it from a paper. False when the guardian signed in their own account.
+    signed_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+MedicationAuthorizationCreateRequest:
+  type: object
+  required:
+    - medication_name
+    - dose
+    - route
+    - window_start
+    - window_end
+    - valid_from
+    - valid_until
+    - signature
+  properties:
+    medication_name:
+      type: string
+      minLength: 1
+      maxLength: 200
+    dose:
+      type: string
+      minLength: 1
+      maxLength: 200
+    route:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: How it is given, such as by mouth.
+    window_start:
+      $ref: '#/ClockTime'
+    window_end:
+      $ref: '#/ClockTime'
+    valid_from:
+      type: string
+      format: date
+    valid_until:
+      type: string
+      format: date
+      description: The last day, not before `valid_from` and at most a year after it.
+    instructions:
+      type: [string, 'null']
+      maxLength: 500
+    signature:
+      $ref: '#/MedicationSignatureRequest'
+  additionalProperties: false
+
+MedicationAuthorizationRevokeRequest:
+  type: object
+  required: [reason]
+  properties:
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+MedicationAuthorization:
+  type: object
+  required:
+    - id
+    - child
+    - branch_id
+    - medication_name
+    - dose
+    - route
+    - window_start
+    - window_end
+    - valid_from
+    - valid_until
+    - instructions
+    - status
+    - is_effective
+    - signature
+    - approved_at
+    - revoked_at
+    - revoke_reason
+    - version
+    - created_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    medication_name:
+      type: string
+    dose:
+      type: string
+    route:
+      type: string
+    window_start:
+      $ref: '#/ClockTime'
+    window_end:
+      $ref: '#/ClockTime'
+    valid_from:
+      type: string
+      format: date
+    valid_until:
+      type: string
+      format: date
+    instructions:
+      type: [string, 'null']
+    status:
+      $ref: '#/MedicationAuthorizationStatus'
+    is_effective:
+      type: boolean
+      description: Approved, and today is one of its days. The time window is not looked at.
+    signature:
+      $ref: '#/MedicationSignature'
+    approved_at:
+      type: [string, 'null']
+      format: date-time
+    revoked_at:
+      type: [string, 'null']
+      format: date-time
+    revoke_reason:
+      type: [string, 'null']
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+MedicationAdministrationCreateRequest:
+  type: object
+  required: [client_event_id, authorization_id]
+  properties:
+    client_event_id:
+      $ref: './common.yaml#/Uuid'
+      description: Made on the device. The same dose sent twice is one dose.
+    authorization_id:
+      $ref: './common.yaml#/Uuid'
+    note:
+      type: [string, 'null']
+      maxLength: 500
+      description: The family reads it.
+  additionalProperties: false
+
+MedicationAdministration:
+  type: object
+  required: [id, authorization_id, child_id, medication_name, dose, route, given_at, given_by, note]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    authorization_id:
+      $ref: './common.yaml#/Uuid'
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    medication_name:
+      type: string
+    dose:
+      type: string
+      description: As authorized.
+    route:
+      type: string
+    given_at:
+      type: string
+      format: date-time
+      description: By the server’s clock.
+    given_by:
+      $ref: '#/ActivityAuthor'
+    note:
+      type: [string, 'null']
+  additionalProperties: false
+
+DueMedication:
+  type: object
+  required:
+    - authorization_id
+    - child
+    - medication_name
+    - dose
+    - route
+    - instructions
+    - window_start
+    - window_end
+    - state
+    - given_at
+  properties:
+    authorization_id:
+      $ref: './common.yaml#/Uuid'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    medication_name:
+      type: string
+    dose:
+      type: string
+    route:
+      type: string
+    instructions:
+      type: [string, 'null']
+    window_start:
+      $ref: '#/ClockTime'
+    window_end:
+      $ref: '#/ClockTime'
+    state:
+      type: string
+      enum: [UPCOMING, DUE, GIVEN, MISSED]
+    given_at:
+      type: [string, 'null']
+      format: date-time
+  additionalProperties: false
+
+CareGap:
+  type: object
+  required: [child, missing]
+  properties:
+    child:
+      $ref: './children.yaml#/ChildReference'
+    missing:
+      type: array
+      items:
+        $ref: '#/ExpectedLog'
+  additionalProperties: false
+
+CareDue:
+  type: object
+  required: [date, medications, gaps]
+  properties:
+    date:
+      type: string
+      format: date
+    medications:
+      type: array
+      description: Of the children who came today, by window.
+      items:
+        $ref: '#/DueMedication'
+    gaps:
+      type: array
+      description: Children who came today and miss something. Those who miss nothing are left out.
+      items:
+        $ref: '#/CareGap'
+  additionalProperties: false
+
+# Daily reports (§2.7, BR-13).
+
+ReportContent:
+  type: object
+  description: >-
+    What the family reads, in either language. Null in one language means that it is not written in it, and
+    the other is shown. Never null in both.
+  required: [ar, en]
+  properties:
+    ar:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 4000
+    en:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 4000
+  additionalProperties: false
+
+ReportCoverage:
+  type: object
+  required: [activity_count, missing]
+  properties:
+    activity_count:
+      type: integer
+    missing:
+      type: array
+      items:
+        $ref: '#/ExpectedLog'
+  additionalProperties: false
+
+DailyReportSummary:
+  type: object
+  description: A row of the review queue.
+  required:
+    - id
+    - child
+    - classroom_id
+    - date
+    - status
+    - content_source
+    - coverage
+    - opened_at
+    - review_note
+    - approved_at
+    - published_at
+    - version
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    classroom_id:
+      $ref: './common.yaml#/Uuid'
+    date:
+      type: string
+      format: date
+    status:
+      $ref: '#/ReportStatus'
+    content_source:
+      type: [string, 'null']
+      enum: [TEMPLATE, EDITED, null]
+      description: Who wrote the text as it is now. Null without a text.
+    coverage:
+      $ref: '#/ReportCoverage'
+    opened_at:
+      type: [string, 'null']
+      format: date-time
+      description: When the caller opened the text as it is now. Null when they have not.
+    review_note:
+      type: [string, 'null']
+      description: Why it was sent back, the last time. Never shown to the family.
+    approved_at:
+      type: [string, 'null']
+      format: date-time
+    published_at:
+      type: [string, 'null']
+      format: date-time
+    version:
+      type: integer
+  additionalProperties: false
+
+DailyReport:
+  type: object
+  required:
+    - id
+    - child
+    - classroom_id
+    - date
+    - status
+    - content_source
+    - coverage
+    - opened_at
+    - review_note
+    - approved_at
+    - published_at
+    - version
+    - content
+    - is_stale
+    - approved_by
+    - activities
+    - preview
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    classroom_id:
+      $ref: './common.yaml#/Uuid'
+    date:
+      type: string
+      format: date
+    status:
+      $ref: '#/ReportStatus'
+    content_source:
+      type: [string, 'null']
+      enum: [TEMPLATE, EDITED, null]
+      description: Who wrote the text as it is now. Null without a text.
+    coverage:
+      $ref: '#/ReportCoverage'
+    opened_at:
+      type: [string, 'null']
+      format: date-time
+      description: When the caller opened the text as it is now. Null when they have not.
+    review_note:
+      type: [string, 'null']
+      description: Why it was sent back, the last time. Never shown to the family.
+    approved_at:
+      type: [string, 'null']
+      format: date-time
+    published_at:
+      type: [string, 'null']
+      format: date-time
+    version:
+      type: integer
+    content:
+      oneOf:
+        - $ref: '#/ReportContent'
+        - type: 'null'
+    is_stale:
+      type: boolean
+      description: Activities changed after the text was drafted. `request-draft` writes it anew.
+    approved_by:
+      oneOf:
+        - $ref: '#/ActivityAuthor'
+        - type: 'null'
+    activities:
+      type: array
+      description: Those the text is made of, oldest first.
+      items:
+        $ref: '#/ActivityEntry'
+    preview:
+      oneOf:
+        - $ref: '#/PublishedReport'
+        - type: 'null'
+      description: >-
+        What the family gets, or would get if it were approved now. The same code makes both. Null without a
+        text.
+  additionalProperties: false
+
+DailyReportUpdateRequest:
+  type: object
+  required: [content]
+  properties:
+    content:
+      $ref: '#/ReportContent'
+  additionalProperties: false
+
+DailyReportRejectRequest:
+  type: object
+  required: [note]
+  properties:
+    note:
+      type: string
+      minLength: 1
+      maxLength: 500
+      description: For the teacher.
+  additionalProperties: false
+
+PublishedActivity:
+  type: object
+  required: [id, type, payload, payload_version, occurred_at, media]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    type:
+      $ref: '#/ActivityType'
+    payload:
+      $ref: '#/ActivityPayload'
+    payload_version:
+      type: integer
+    occurred_at:
+      type: string
+      format: date-time
+    media:
+      type: array
+      items:
+        $ref: '#/MediaRef'
+  additionalProperties: false
+
+PublishedReport:
+  type: object
+  description: A report as the family sees it. Nothing about drafts, reviews or how the text was made (FL-10).
+  required: [id, child, date, content, teacher_name, activities, media, published_at]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    date:
+      type: string
+      format: date
+    content:
+      $ref: '#/ReportContent'
+    teacher_name:
+      type: [string, 'null']
+      description: Who approved it. Null in a preview of a report that is not approved.
+    activities:
+      type: array
+      description: Oldest first.
+      items:
+        $ref: '#/PublishedActivity'
+    media:
+      type: array
+      description: Classroom photos of that day with the child in them, when the consents allow.
+      items:
+        $ref: '#/MediaRef'
+    published_at:
+      type: [string, 'null']
+      format: date-time
+      description: Null only in a preview.
+  additionalProperties: false
+
+FeedAttendance:
+  type: object
+  required: [direction, occurred_at]
+  properties:
+    direction:
+      $ref: './attendance.yaml#/AttendanceDirection'
+    occurred_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+FeedDay:
+  type: object
+  required: [date, attendance, medications, report]
+  properties:
+    date:
+      type: string
+      format: date
+    attendance:
+      type: array
+      items:
+        $ref: '#/FeedAttendance'
+    medications:
+      type: array
+      description: Shown at once, not only when the report is published.
+      items:
+        $ref: '#/MedicationAdministration'
+    report:
+      oneOf:
+        - $ref: '#/PublishedReport'
+        - type: 'null'
+      description: With the activities of the day. Null until it is published.
+  additionalProperties: false

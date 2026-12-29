@@ -143,3 +143,20 @@ DocumentIdParam:
   schema:
     type: string
     format: uuid
+
+AuthorizationIdParam:
+  name: authId
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+
+DateParam:
+  name: date
+  in: path
+  required: true
+  description: A calendar day at the branch.
+  schema:
+    type: string
+    format: date

@@ -350,7 +350,7 @@ test('isPermissionCode narrows, and rejects a near-miss', () => {
 // ===========================================================================
 
 test('the whole §4 catalog is present', () => {
-  assert.equal(ALL_ERROR_CODES.length, 47);
+  assert.equal(ALL_ERROR_CODES.length, 48);
   for (const code of ['PERMISSION_DENIED', 'PICKUP_NOT_AUTHORIZED', 'INTERNAL_ERROR']) {
     assert.ok(ALL_ERROR_CODES.includes(code), `${code} missing from the catalog`);
   }
@@ -460,6 +460,11 @@ test('the operations are the ones listed here, and nothing else', () => {
   // An endpoint enters the contract on purpose, so adding one means editing this list.
   const ids = OPERATIONS.map((op) => op.operationId).sort();
   assert.deepEqual(ids, [
+    'activityEntryBatchCreate',
+    'activityEntryCreate',
+    'activityEntryRemove',
+    'activityEntrySync',
+    'activityEntryUpdate',
     'attendanceAmendmentApprove',
     'attendanceAmendmentCreate',
     'attendanceAmendmentList',
@@ -490,9 +495,12 @@ test('the operations are the ones listed here, and nothing else', () => {
     'childConsentsGet',
     'childConsentsUpdate',
     'childCreate',
+    'childDailyReportGet',
+    'childDailyReportList',
     'childDocumentCreate',
     'childDocumentList',
     'childDocumentRemove',
+    'childFeedList',
     'childGet',
     'childGuardianAdd',
     'childGuardianList',
@@ -502,6 +510,11 @@ test('the operations are the ones listed here, and nothing else', () => {
     'childMedicalRecordCreate',
     'childMedicalRecordList',
     'childMedicalRecordUpdate',
+    'childMedicationAdministrationList',
+    'childMedicationAuthorizationApprove',
+    'childMedicationAuthorizationCreate',
+    'childMedicationAuthorizationList',
+    'childMedicationAuthorizationRevoke',
     'childPickupApprove',
     'childPickupCreate',
     'childPickupList',
@@ -509,12 +522,21 @@ test('the operations are the ones listed here, and nothing else', () => {
     'childPickupUpdate',
     'childUpdate',
     'childWithdraw',
+    'classroomActivityList',
     'classroomArchive',
+    'classroomCareDueGet',
     'classroomCreate',
     'classroomGet',
     'classroomList',
     'classroomRosterGet',
     'classroomUpdate',
+    'dailyReportApprove',
+    'dailyReportDraftRequest',
+    'dailyReportGet',
+    'dailyReportList',
+    'dailyReportOpen',
+    'dailyReportReject',
+    'dailyReportUpdate',
     'featureFlagsGet',
     'guardianGet',
     'guardianInvite',
@@ -526,6 +548,10 @@ test('the operations are the ones listed here, and nothing else', () => {
     'mediaRemove',
     'mediaUploadComplete',
     'mediaUploadCreate',
+    'medicationAdministrationCreate',
+    'medicationAuthorizationList',
+    'notificationList',
+    'notificationMarkRead',
     'organizationGet',
     'organizationUpdate',
     'pickupList',

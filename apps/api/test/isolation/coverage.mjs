@@ -487,7 +487,36 @@ export const ENDPOINT_PROBES = Object.freeze({
  * endpoints are. The task that serves an operation takes it out of this list and gives
  * it a probe or an exemption. rbac-matrix.integration.mjs reads the list too.
  */
-export const NOT_SERVED = Object.freeze(['authMfaEnroll', 'authMfaVerify']);
+export const NOT_SERVED = Object.freeze([
+  'authMfaEnroll',
+  'authMfaVerify',
+  'activityEntryBatchCreate',
+  'activityEntryCreate',
+  'activityEntryRemove',
+  'activityEntrySync',
+  'activityEntryUpdate',
+  'childDailyReportGet',
+  'childDailyReportList',
+  'childFeedList',
+  'childMedicationAdministrationList',
+  'childMedicationAuthorizationApprove',
+  'childMedicationAuthorizationCreate',
+  'childMedicationAuthorizationList',
+  'childMedicationAuthorizationRevoke',
+  'classroomActivityList',
+  'classroomCareDueGet',
+  'dailyReportApprove',
+  'dailyReportDraftRequest',
+  'dailyReportGet',
+  'dailyReportList',
+  'dailyReportOpen',
+  'dailyReportReject',
+  'dailyReportUpdate',
+  'medicationAdministrationCreate',
+  'medicationAuthorizationList',
+  'notificationList',
+  'notificationMarkRead',
+]);
 
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
 const PLATFORM =
