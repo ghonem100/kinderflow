@@ -15,6 +15,7 @@ export const notice = (n: number, more: Partial<Notification>): Notification => 
   child: null,
   data: {},
   read_at: null,
+  acknowledged_at: null,
   created_at: new Date().toISOString(),
   ...more,
 });
