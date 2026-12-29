@@ -20,7 +20,8 @@ export type LockedCategory = (typeof LOCKED)[number];
 
 /**
  * Nobody switches a safety alert off (BR-01, BR-14), nor word of who was let into the nursery
- * (BR-17). They do not wait for quiet hours, and whoever handles the event emails what happened.
+ * (BR-17) or took its data along (RBAC §6). They do not wait for quiet hours. An email about
+ * one is sent by whoever handles the event.
  */
 export const isLocked = (category: NotificationCategory): category is LockedCategory =>
   (LOCKED as readonly NotificationCategory[]).includes(category);

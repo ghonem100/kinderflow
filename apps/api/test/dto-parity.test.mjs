@@ -40,6 +40,7 @@ import {
   invoiceIssueBatchRequestSchema,
   invoiceUpdateRequestSchema,
   feePlanUpdateRequestSchema,
+  auditExportRequestSchema,
   exportRequestSchema,
   loginRequestSchema,
   notificationMarkReadRequestSchema,
@@ -91,7 +92,10 @@ import {
   ActivityEntryUpdateDto,
   ActivitySyncDto,
 } from '../dist/modules/activities/presentation/activities.dto.js';
-import { ExportRequestDto } from '../dist/modules/activities/presentation/exports.controller.js';
+import {
+  AuditExportRequestDto,
+  ExportRequestDto,
+} from '../dist/modules/analytics/presentation/analytics.dto.js';
 import {
   AnnouncementCreateDto,
   AnnouncementUpdateDto,
@@ -969,13 +973,26 @@ CASES.push({
   schema: exportRequestSchema,
   body: { kind: 'daily_reports', from: '2026-09-01', to: '2026-09-30' },
   fields: {
-    kind: { valid: ['daily_reports'], invalid: ['PAYMENTS', '', 1, null] },
-    format: { valid: ['csv'], invalid: ['CSV', 'pdf', '', null] },
+    kind: { valid: ['daily_reports', 'kpis'], invalid: ['PAYMENTS', 'audit_log', '', 1, null] },
+    format: { valid: ['csv', 'xlsx'], invalid: ['CSV', 'pdf', '', null] },
     from: DAY,
     to: DAY,
     branch_id: ID,
   },
   optional: ['format', 'branch_id'],
+});
+CASES.push({
+  dto: AuditExportRequestDto,
+  schema: auditExportRequestSchema,
+  body: { from: '2026-09-01', to: '2026-09-30' },
+  fields: {
+    format: { valid: ['csv', 'xlsx'], invalid: ['CSV', '', null] },
+    from: DAY,
+    to: DAY,
+    entity_type: { valid: ['invoices'], invalid: ['Invoices', '', '1x', null] },
+    actor_id: ID,
+  },
+  optional: ['format', 'entity_type', 'actor_id'],
 });
 
 const readable = (max) => {

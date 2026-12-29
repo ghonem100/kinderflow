@@ -675,6 +675,7 @@ model Branch {
   kpiSnapshots    KpiDailySnapshot[]
   childPlacements ChildPlacement[]
   classroomPlaces ClassroomPlaces[]
+  dataExports     DataExport[]
 
   @@unique([tenantId, id])
   @@index([tenantId, status])
@@ -861,6 +862,7 @@ model User {
   payments             Payment[]
   creditNotes          CreditNote[]               @relation("CreditNoteCreator")
   breakGlass           BreakGlassGrant[]
+  dataExports          DataExport[]
   decidedCreditNotes   CreditNote[]               @relation("CreditNoteDecider")
 
   @@unique([tenantId, email])
@@ -1429,6 +1431,41 @@ model BreakGlassGrant {
   @@index([tenantId, id])
   @@index([requestedBy, expiresAt])
   @@map("break_glass_grants")
+}
+
+/// KF-S7-ANLY-005 — a file somebody took along, and how far it is. The file goes after a
+/// day; the row stays.
+/// @kf-tenancy tenant-scoped
+model DataExport {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  kind        String   @db.VarChar(16)
+  format      String   @db.VarChar(4)
+  fromDay     DateTime @map("from_day") @db.Date
+  /// Included.
+  toDay       DateTime @map("to_day") @db.Date
+  /// The branch that was asked for.
+  branchId    String?  @map("branch_id") @db.Uuid
+  /// NULL, read as empty: the whole nursery. Otherwise all that the person may take.
+  branchIds   String[] @map("branch_ids") @db.Uuid
+  /// Whether the daily figures come with money.
+  withMoney   Boolean  @map("with_money")
+  /// Filters of the audit log.
+  entityType  String?  @map("entity_type") @db.VarChar(63)
+  actorId     String?  @map("actor_id") @db.Uuid
+  status      String   @default("pending") @db.VarChar(8)
+  rowCount    Int?     @map("row_count")
+  requestedBy String   @map("requested_by") @db.Uuid
+  mediaId     String   @map("media_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  requester User    @relation(fields: [tenantId, requestedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch    Branch? @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, mediaId])
+  @@index([tenantId, id])
+  @@map("data_exports")
 }
 
 // ---------------------------------------------------------------------------

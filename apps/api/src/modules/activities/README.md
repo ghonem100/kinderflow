@@ -29,9 +29,7 @@
 - **Before a branch closes**, `DraftSchedule` drafts what nobody drafted, `KF_REPORT_DRAFT_LEAD_MINUTES`
   ahead, and later what a tablet sends late. One job for a classroom and day. Nobody approves
   for the teacher.
-- **An export** (`ReportExports`, `ExportWorker`) holds published reports only. Whoever asked
-  downloads it, for a day. The request and the finished file are in the audit log as SEC-DATA-001,
-  and the owners are told.
+- **An export** of the reports is made by `modules/analytics`. It holds published ones only.
 - **The preview is the published report**: `ReportReader.family` and `publishedView` make both.
 - **Doses** are not part of a report, because one may be given after the approval.
 

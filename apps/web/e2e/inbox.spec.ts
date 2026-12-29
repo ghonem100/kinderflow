@@ -61,7 +61,7 @@ test('the list is grouped by day, and an unknown event has a general text', asyn
 }) => {
   await signIn(context, 'OWNER');
   await fakeInbox(context, [
-    notice(1, { type: 'ReportsExported', category: 'REPORTS' }),
+    notice(1, { type: 'DataExported', category: 'REPORTS' }),
     notice(2, { type: 'SomethingNew' }),
     notice(3, { child, created_at: new Date(Date.now() - DAY_MS).toISOString() }),
     notice(4, { child, created_at: '2026-01-05T09:00:00Z' }),

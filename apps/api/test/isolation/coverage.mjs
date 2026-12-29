@@ -648,6 +648,19 @@ export const TABLE_FIXTURES = Object.freeze([
     }),
   },
   {
+    table: 'data_exports',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      kind: 'attendance',
+      format: 'csv',
+      from_day: '2026-09-01',
+      to_day: '2026-09-30',
+      with_money: false,
+      requested_by: refs.users.id,
+      media_id: crypto.randomUUID(),
+    }),
+  },
+  {
     table: 'audit_log',
     platformRow: true,
     row: (tenantId) => ({
@@ -994,8 +1007,6 @@ export const ENDPOINT_PROBES = Object.freeze({
 export const NOT_SERVED = Object.freeze([
   'authMfaEnroll',
   'authMfaVerify',
-  'analyticsExportList',
-  'auditLogExportCreate',
   'platformTenantExportCreate',
   'platformTenantExportDownload',
   'platformTenantExportList',
@@ -1064,6 +1075,8 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   pushSubscriptionCreate: 'the browser of the caller; the request carries no identifier',
   pickupList: OWN_TENANT,
   roleList: 'reference data',
+  analyticsExportList: OWN_TENANT,
+  auditLogExportCreate: 'a foreign user in the filter gives an empty file; exports.integration.mjs',
   auditLogList: 'a foreign user in the filter gives an empty list; audit-log.integration.mjs',
   breakGlassGrantList: OWN_TENANT,
   platformBreakGlassClose: PLATFORM,
