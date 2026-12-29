@@ -602,12 +602,7 @@ export const ENDPOINT_PROBES = Object.freeze({
  * endpoints are. The task that serves an operation takes it out of this list and gives
  * it a probe or an exemption. rbac-matrix.integration.mjs reads the list too.
  */
-export const NOT_SERVED = Object.freeze([
-  'authMfaEnroll',
-  'authMfaVerify',
-  'notificationList',
-  'notificationMarkRead',
-]);
+export const NOT_SERVED = Object.freeze(['authMfaEnroll', 'authMfaVerify']);
 
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
 const PLATFORM =
@@ -647,6 +642,9 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   attendanceAmendmentList:
     'a foreign branch in the filter gives an empty list; attendance-days.integration.mjs',
   guardianList: OWN_TENANT,
+  notificationList: 'only what the caller was told; notifications.integration.mjs',
+  notificationMarkRead:
+    'an id that is not the caller’s is passed over; notifications.integration.mjs',
   pickupList: OWN_TENANT,
   roleList: 'reference data',
   auditLogList: 'a foreign user in the filter gives an empty list; audit-log.integration.mjs',

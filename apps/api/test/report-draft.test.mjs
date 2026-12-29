@@ -5,8 +5,10 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { isDraftDue } from '../dist/modules/activities/domain/draft-time.js';
 import { firstNameOf, hashOf, snapshotOf } from '../dist/modules/activities/domain/snapshot.js';
 import { templateDraft } from '../dist/modules/activities/domain/template-draft.js';
+import { toTimeColumn } from '../dist/shared-kernel/time/calendar.js';
 
 const CHILD = {
   id: '01890a5d-ac96-774b-bcce-b302099a8057',
@@ -124,4 +126,16 @@ describe('template', () => {
     assert.equal(changes(3), 'تغيير الحفاض: 3 مرات.');
     assert.equal(changes(11), 'تغيير الحفاض: 11 مرة.');
   });
+});
+
+test('RPT-006 — a draft is due an hour before the branch closes, and after the day', () => {
+  // 15:30 in Cairo, which is UTC+3 on this day.
+  const closing = { timezone: 'Africa/Cairo', closingTime: toTimeColumn('15:30') };
+  const due = (now, lead = 60) => isDraftDue(DATE, closing, lead, new Date(now));
+  assert.equal(due('2026-09-01T11:29:59Z'), false);
+  assert.equal(due('2026-09-01T11:30:00Z'), true);
+  assert.equal(due('2026-09-01T11:30:00Z', 0), false);
+  assert.equal(due('2026-09-01T20:59:59Z'), true);
+  assert.equal(due('2026-09-01T21:00:00Z'), true, 'the next day at the branch');
+  assert.equal(due('2026-08-31T20:00:00Z'), false, 'the day before');
 });

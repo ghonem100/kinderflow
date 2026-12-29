@@ -103,6 +103,7 @@ enum AttendanceAmendmentStatus {
 enum NotificationCategory {
   SAFETY
   ATTENDANCE
+  REPORTS
 
   @@map("notification_category")
 }

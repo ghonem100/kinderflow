@@ -26,6 +26,9 @@
   the worker, or with the first activity. No other file writes to `daily_reports`.
 - **Drafts** are written from `domain/snapshot.ts`, which Sprint 5 sends to a model too. It holds
   nothing that a person typed, and no doses. A new payload field stays out until it is named there.
+- **Before a branch closes**, `DraftSchedule` drafts what nobody drafted, `KF_REPORT_DRAFT_LEAD_MINUTES`
+  ahead, and later what a tablet sends late. One job for a classroom and day. Nobody approves
+  for the teacher.
 - **The preview is the published report**: `ReportReader.family` and `publishedView` make both.
 - **Doses** are not part of a report, because one may be given after the approval.
 

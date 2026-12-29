@@ -21,6 +21,7 @@ import {
   guardianUpdateRequestSchema,
   invitationAcceptRequestSchema,
   loginRequestSchema,
+  notificationMarkReadRequestSchema,
   medicationAdministrationCreateRequestSchema,
   medicationAuthorizationCreateRequestSchema,
   medicationAuthorizationRevokeRequestSchema,
@@ -57,6 +58,7 @@ import {
   ActivityEntryUpdateDto,
   ActivitySyncDto,
 } from '../dist/modules/activities/presentation/activities.dto.js';
+import { MarkReadDto } from '../dist/modules/communication/presentation/notifications.dto.js';
 import {
   AuthorizationCreateDto,
   AuthorizationRevokeDto,
@@ -749,6 +751,18 @@ CASES.push(
     optional: ['note'],
   },
 );
+CASES.push({
+  dto: MarkReadDto,
+  schema: notificationMarkReadRequestSchema,
+  body: { ids: [BRANCH_ID] },
+  fields: {
+    ids: {
+      valid: [Array(100).fill(BRANCH_ID)],
+      invalid: [[], Array(101).fill(BRANCH_ID), ['x'], [null], BRANCH_ID, null],
+    },
+  },
+  optional: [],
+});
 
 const pipe = createValidationPipe();
 const accepts = (metatype, body) =>
