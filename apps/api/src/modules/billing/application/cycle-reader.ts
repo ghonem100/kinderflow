@@ -12,7 +12,7 @@ import { cycleBefore, cycleOf, overlap, type Cycle } from '../domain/cycle.ts';
 import type { InvoiceInput, NamedRule } from '../domain/invoice.ts';
 import { siblingRanks } from '../domain/siblings.ts';
 import { CURRENCY } from '../domain/terms.ts';
-import { DiscountRulesService, engineRule } from './discount-rules.service.ts';
+import { currentRules, engineRule } from './discount-rules.service.ts';
 import { WITH_COMPONENTS } from './fee-plans.service.ts';
 import { NurseryClock } from './nursery-clock.ts';
 
@@ -40,7 +40,6 @@ export class CycleReader {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: NurseryClock,
-    private readonly rules: DiscountRulesService,
   ) {}
 
   async cycle(month: string): Promise<Cycle> {
@@ -97,7 +96,7 @@ export class CycleReader {
         primaryGuardians: guardians.map(({ guardianId }) => guardianId),
       })),
     );
-    const rules = (await this.rules.current()).map((row) => ({
+    const rules = (await currentRules(this.prisma)).map((row) => ({
       ...engineRule(row, CURRENCY),
       name: { ar: row.nameAr, en: row.nameEn },
     }));

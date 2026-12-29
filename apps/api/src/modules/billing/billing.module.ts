@@ -53,15 +53,7 @@ export class BillingModule {}
 
 /** What the module does when an event arrives, or in the background. Worker process only. */
 @Module({
-  providers: [
-    AssignmentStore,
-    CycleReader,
-    DiscountRulesService,
-    InvoiceRuns,
-    InvoiceStore,
-    NurseryClock,
-    Withdrawals,
-  ],
+  providers: [AssignmentStore, CycleReader, InvoiceRuns, InvoiceStore, NurseryClock, Withdrawals],
   exports: [InvoiceRuns],
 })
 export class BillingWorkerModule {}
