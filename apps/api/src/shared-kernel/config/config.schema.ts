@@ -126,6 +126,10 @@ export const configSchema = z.object({
   /** Minutes after which an offline gate warns that its pickup lists are old. */
   KF_PICKUP_STALE_MINUTES: z.coerce.number().int().min(1).max(1_440).default(120),
 
+  // --- Daily reports (KF-S4-RPT-006) -----------------------------------------
+  /** Minutes before the branch closes at which the drafts of the day are written. */
+  KF_REPORT_DRAFT_LEAD_MINUTES: z.coerce.number().int().min(0).max(720).default(60),
+
   // --- Files (KF-S2-MEDIA-005) -----------------------------------------------
   /** Days until the storage of a deleted file is freed. Until then it can be restored. */
   KF_MEDIA_PURGE_AFTER_DAYS: z.coerce.number().int().min(0).max(3_650).default(30),
@@ -229,6 +233,7 @@ export interface AppConfig {
   readonly fieldKeys: readonly { readonly id: string; readonly key: string }[] | undefined;
   readonly children: { readonly parentWithdrawnDays: number };
   readonly attendance: { readonly pickupStaleMinutes: number };
+  readonly reports: { readonly draftLeadMinutes: number };
   readonly media: { readonly purgeAfterDays: number };
   readonly queue: {
     readonly prefix: string;
@@ -314,6 +319,7 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     fieldKeys: e.KF_FIELD_KEYS,
     children: Object.freeze({ parentWithdrawnDays: e.KF_PARENT_WITHDRAWN_DAYS }),
     attendance: Object.freeze({ pickupStaleMinutes: e.KF_PICKUP_STALE_MINUTES }),
+    reports: Object.freeze({ draftLeadMinutes: e.KF_REPORT_DRAFT_LEAD_MINUTES }),
     media: Object.freeze({ purgeAfterDays: e.KF_MEDIA_PURGE_AFTER_DAYS }),
     queue: Object.freeze({
       prefix: e.KF_QUEUE_PREFIX,

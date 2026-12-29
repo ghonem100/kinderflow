@@ -11,6 +11,7 @@ import { CareDueService } from './application/care-due.service.ts';
 import { DayMedia } from './application/day-media.ts';
 import { DayReader } from './application/day-reader.ts';
 import { DosesService } from './application/doses.service.ts';
+import { DraftSchedule } from './application/draft-schedule.ts';
 import { ReportDrafter } from './application/drafter.ts';
 import { EntryReader } from './application/entries.ts';
 import { FamilyReports } from './application/family-reports.ts';
@@ -54,6 +55,8 @@ import { FamilyReportsController, ReportsController } from './presentation/repor
 })
 export class ActivitiesModule {}
 
-/** What the module does when an event arrives. Worker process only. */
-@Module({ providers: [ReportDays, ReportOpener] })
+/** What the module does when an event arrives, or the day ends. Worker process only. */
+@Module({
+  providers: [DayReader, DraftSchedule, ReportDays, ReportDrafter, ReportOpener, ReportStore],
+})
 export class ActivitiesWorkerModule {}
