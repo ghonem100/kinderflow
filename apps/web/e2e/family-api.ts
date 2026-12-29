@@ -60,6 +60,7 @@ export async function fakeFamily(
         const unread = api.notifications.filter(({ read_at }) => read_at === null);
         return page(query.get('filter[unread]') === 'true' ? unread : api.notifications, {
           unread_count: unread.length,
+          unacknowledged_count: 0,
         });
       }
       if (first !== 'children' || !part) return undefined;

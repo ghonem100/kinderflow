@@ -23,8 +23,7 @@ export const summaryView = ({
   classroom_id: report.classroomId,
   date: isoDay(report.date),
   status: report.status,
-  // Until Sprint 5 nothing else writes a draft.
-  content_source: report.contentSource as Schemas['DailyReportSummary']['content_source'],
+  content_source: report.contentSource,
   coverage: {
     activity_count: entries.length,
     missing: missingFrom(entries.map(({ type }) => type)),
@@ -40,6 +39,14 @@ export const reportView = (detail: ReportDetail): Schemas['DailyReport'] => ({
   ...summaryView(detail),
   content: detail.preview && contentOf(detail.preview),
   is_stale: detail.isStale,
+  // Until KF-S5-AI-004 the standard template writes every draft.
+  drafting: {
+    uses_ai: false,
+    can_redraft: detail.report.approvedAt === null && detail.entries.length > 0,
+    redrafts_left: null,
+    is_fallback: false,
+    activity_ids: detail.preview ? detail.entries.map(({ id }) => id) : [],
+  },
   approved_by: detail.approver && {
     id: detail.approver.id,
     display_name: detail.approver.name,

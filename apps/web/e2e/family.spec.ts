@@ -205,6 +205,7 @@ test('PAR-003: a published report rings the bell, and its notification opens it'
     child: LAYLA,
     data: { ...data },
     read_at: null,
+    acknowledged_at: null,
     created_at: new Date().toISOString(),
   });
   api.notifications = [

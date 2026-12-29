@@ -1,0 +1,256 @@
+# API Contract §2.9 (BR-14).
+
+IncidentSeverity:
+  type: string
+  enum: [MINOR, SERIOUS]
+
+IncidentStatus:
+  type: string
+  enum: [FILED, UNDER_REVIEW, APPROVED, NOTIFIED, ACKNOWLEDGED, CLOSED]
+
+IncidentType:
+  type: string
+  enum: [FALL, INJURY, BITE, ALLERGY, ILLNESS, BEHAVIOR, OTHER]
+
+IncidentText:
+  type: string
+  minLength: 1
+  maxLength: 2000
+
+Incident:
+  type: object
+  required:
+    - id
+    - child
+    - type
+    - severity
+    - status
+    - occurred_at
+    - description
+    - actions_taken
+    - media
+    - approved_at
+    - notified_at
+    - acknowledgments
+    - acknowledged_by_me
+    - review
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    child:
+      $ref: './children.yaml#/ChildReference'
+    type:
+      $ref: '#/IncidentType'
+    severity:
+      $ref: '#/IncidentSeverity'
+    status:
+      $ref: '#/IncidentStatus'
+    occurred_at:
+      type: string
+      format: date-time
+    description:
+      type: string
+    actions_taken:
+      type: [string, 'null']
+      description: What the nursery did about it.
+    media:
+      type: array
+      description: Photos of this child, if the family consents to photos (BR-19).
+      items:
+        $ref: './activities.yaml#/MediaRef'
+    approved_at:
+      type: [string, 'null']
+      format: date-time
+    notified_at:
+      type: [string, 'null']
+      format: date-time
+      description: When the family was told.
+    acknowledgments:
+      type: array
+      description: Oldest first.
+      items:
+        $ref: '#/IncidentAcknowledgment'
+    acknowledged_by_me:
+      type: boolean
+      description: Whether the caller, as a guardian, acknowledged it.
+    review:
+      oneOf:
+        - $ref: '#/IncidentReview'
+        - type: 'null'
+      description: For staff. Always null for a parent.
+  additionalProperties: false
+
+IncidentAcknowledgment:
+  type: object
+  required: [guardian_name, channel, acknowledged_at]
+  properties:
+    guardian_name:
+      type: string
+    channel:
+      type: string
+      enum: [IN_APP]
+    acknowledged_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+IncidentReview:
+  type: object
+  required:
+    - branch_id
+    - classroom_id
+    - filed_by
+    - filed_at
+    - approved_by
+    - contacts
+    - closed_at
+    - close_note
+    - version
+  properties:
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    filed_by:
+      $ref: './activities.yaml#/ActivityAuthor'
+    filed_at:
+      type: string
+      format: date-time
+      description: The age of a waiting incident counts from here.
+    approved_by:
+      oneOf:
+        - $ref: './activities.yaml#/ActivityAuthor'
+        - type: 'null'
+    contacts:
+      type: array
+      description: Phone calls to the family, oldest first.
+      items:
+        $ref: '#/IncidentContact'
+    closed_at:
+      type: [string, 'null']
+      format: date-time
+    close_note:
+      type: [string, 'null']
+    version:
+      type: integer
+      description: Goes back in `If-Match`.
+  additionalProperties: false
+
+IncidentContact:
+  type: object
+  required: [id, guardian, outcome, contacted_at, note, recorded_by]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    guardian:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          $ref: './common.yaml#/Uuid'
+        name:
+          type: string
+      additionalProperties: false
+    outcome:
+      $ref: '#/IncidentContactOutcome'
+    contacted_at:
+      type: string
+      format: date-time
+    note:
+      type: [string, 'null']
+    recorded_by:
+      $ref: './activities.yaml#/ActivityAuthor'
+  additionalProperties: false
+
+IncidentContactOutcome:
+  type: string
+  enum: [REACHED, MISSED]
+  description: MISSED is a call that nobody answered.
+
+IncidentCreateRequest:
+  type: object
+  required: [children, type, severity, occurred_at]
+  properties:
+    children:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items:
+        $ref: '#/IncidentChild'
+      description: Each child once. Each gets a record of its own, with its own text.
+    type:
+      $ref: '#/IncidentType'
+    severity:
+      $ref: '#/IncidentSeverity'
+    occurred_at:
+      type: string
+      format: date-time
+      description: Not in the future, and at most seven days ago.
+  additionalProperties: false
+
+IncidentChild:
+  type: object
+  required: [child_id, description]
+  properties:
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    description:
+      type: string
+      minLength: 1
+      maxLength: 2000
+      description: What this child’s family reads. It names no other child.
+    actions_taken:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 2000
+      description: The same.
+  additionalProperties: false
+
+IncidentUpdateRequest:
+  type: object
+  properties:
+    type:
+      $ref: '#/IncidentType'
+    severity:
+      $ref: '#/IncidentSeverity'
+    occurred_at:
+      type: string
+      format: date-time
+    description:
+      $ref: '#/IncidentText'
+    actions_taken:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 2000
+  additionalProperties: false
+
+IncidentContactCreateRequest:
+  type: object
+  required: [guardian_id, outcome, contacted_at]
+  properties:
+    guardian_id:
+      $ref: './common.yaml#/Uuid'
+    outcome:
+      $ref: '#/IncidentContactOutcome'
+    contacted_at:
+      type: string
+      format: date-time
+      description: Not in the future, and not before the incident.
+    note:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+IncidentCloseRequest:
+  type: object
+  required: [note]
+  properties:
+    note:
+      type: string
+      minLength: 1
+      maxLength: 500
+      description: Never shown to the family.
+  additionalProperties: false

@@ -8,6 +8,10 @@ export class NotificationListQueryDto extends PageQueryDto {
   @IfPresent()
   @IsIn(['true', 'false'])
   readonly 'filter[unread]'?: 'true' | 'false';
+
+  @IfPresent()
+  @IsIn(['true', 'false'])
+  readonly 'filter[unacknowledged]'?: 'true' | 'false';
 }
 
 export class MarkReadDto {

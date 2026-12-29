@@ -1,0 +1,73 @@
+# API Contract §2.14.
+
+AiOutputLanguage:
+  type: string
+  enum: [BOTH, AR, EN]
+  description: The languages in which AI writes a report. A family without one of them reads the other.
+
+AiSettings:
+  type: object
+  required: [is_available, drafting_enabled, output_language, version]
+  properties:
+    is_available:
+      type: boolean
+      description: >-
+        Whether the platform offers AI at the moment. While it does not, reports use the standard template,
+        whatever `drafting_enabled` says.
+    drafting_enabled:
+      type: boolean
+      description: False until the owner turns it on. The standard template writes the drafts otherwise.
+    output_language:
+      $ref: '#/AiOutputLanguage'
+    version:
+      type: integer
+  additionalProperties: false
+
+AiSettingsUpdateRequest:
+  type: object
+  properties:
+    drafting_enabled:
+      type: boolean
+    output_language:
+      $ref: '#/AiOutputLanguage'
+  additionalProperties: false
+
+AiUsage:
+  type: object
+  required: [tokens_daily_limit, tokens_used_today, tokens_left_today, resets_at, days]
+  properties:
+    tokens_daily_limit:
+      type: [integer, 'null']
+      description: Null while the plan has no limit.
+    tokens_used_today:
+      type: integer
+    tokens_left_today:
+      type: [integer, 'null']
+    resets_at:
+      type: string
+      format: date-time
+      description: The next midnight at the nursery.
+    days:
+      type: array
+      description: Oldest first. A day without use is left out.
+      items:
+        $ref: '#/AiUsageDay'
+  additionalProperties: false
+
+AiUsageDay:
+  type: object
+  required: [date, input_tokens, output_tokens, draft_count, cost_usd_micros]
+  properties:
+    date:
+      type: string
+      format: date
+    input_tokens:
+      type: integer
+    output_tokens:
+      type: integer
+    draft_count:
+      type: integer
+    cost_usd_micros:
+      type: integer
+      description: An estimate, in millionths of a US dollar.
+  additionalProperties: false

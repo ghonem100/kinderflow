@@ -1,7 +1,7 @@
 /** What a person was told, for that person only (API Contract §2.12). */
 import { Injectable } from '@nestjs/common';
 
-import type { Notification } from '../../../generated/prisma/client.ts';
+import type { Notification, Prisma } from '../../../generated/prisma/client.ts';
 import type { Access } from '../../../shared-kernel/auth/access.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
@@ -30,7 +30,7 @@ export class InboxService {
   list(
     tenantId: string,
     access: Access,
-    { unread }: { readonly unread: boolean },
+    { unread, unacknowledged }: { readonly unread: boolean; readonly unacknowledged: boolean },
     { after, take }: Keyset,
   ): Promise<Notice[]> {
     return this.prisma.unitOfWork(tenantId, async () => {
@@ -38,6 +38,7 @@ export class InboxService {
         where: {
           ...inboxOf(access.userId),
           ...(unread && { readAt: null }),
+          ...(unacknowledged && { category: 'SAFETY' as const }),
           ...(after === null ? {} : { id: { lt: after } }),
         },
         orderBy: { id: 'desc' },
@@ -57,10 +58,18 @@ export class InboxService {
     });
   }
 
-  unread(tenantId: string, userId: string): Promise<number> {
-    return this.prisma.unitOfWork(tenantId, () =>
-      this.prisma.client.notification.count({ where: { ...inboxOf(userId), readAt: null } }),
-    );
+  counts(
+    tenantId: string,
+    userId: string,
+  ): Promise<{ readonly unread_count: number; readonly unacknowledged_count: number }> {
+    return this.prisma.unitOfWork(tenantId, async () => {
+      const count = (where: Prisma.NotificationWhereInput) =>
+        this.prisma.client.notification.count({ where: { ...inboxOf(userId), ...where } });
+      return {
+        unread_count: await count({ readAt: null }),
+        unacknowledged_count: await count({ category: 'SAFETY' }),
+      };
+    });
   }
 
   /** An id that is not the caller's is passed over. The first time counts. */

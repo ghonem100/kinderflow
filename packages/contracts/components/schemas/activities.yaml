@@ -690,7 +690,7 @@ DailyReportSummary:
       $ref: '#/ReportStatus'
     content_source:
       type: [string, 'null']
-      enum: [TEMPLATE, EDITED, null]
+      enum: [TEMPLATE, AI, EDITED, null]
       description: Who wrote the text as it is now. Null without a text.
     coverage:
       $ref: '#/ReportCoverage'
@@ -728,6 +728,7 @@ DailyReport:
     - version
     - content
     - is_stale
+    - drafting
     - approved_by
     - activities
     - preview
@@ -745,7 +746,7 @@ DailyReport:
       $ref: '#/ReportStatus'
     content_source:
       type: [string, 'null']
-      enum: [TEMPLATE, EDITED, null]
+      enum: [TEMPLATE, AI, EDITED, null]
       description: Who wrote the text as it is now. Null without a text.
     coverage:
       $ref: '#/ReportCoverage'
@@ -771,6 +772,8 @@ DailyReport:
     is_stale:
       type: boolean
       description: Activities changed after the text was drafted. `request-draft` writes it anew.
+    drafting:
+      $ref: '#/ReportDrafting'
     approved_by:
       oneOf:
         - $ref: '#/ActivityAuthor'
@@ -787,6 +790,31 @@ DailyReport:
       description: >-
         What the family gets, or would get if it were approved now. The same code makes both. Null without a
         text.
+  additionalProperties: false
+
+ReportDrafting:
+  type: object
+  description: What `request-draft` does at the moment. Nothing here names a model or its cost (FL-10).
+  required: [uses_ai, can_redraft, redrafts_left, is_fallback, activity_ids]
+  properties:
+    uses_ai:
+      type: boolean
+      description: AI writes the next draft. False means the standard template.
+    can_redraft:
+      type: boolean
+      description: False once the report is approved, on a day without activities, and when the quota is used up.
+    redrafts_left:
+      type: [integer, 'null']
+      description: About how many drafts the quota of today still allows. Null without a limit.
+    is_fallback:
+      type: boolean
+      description: >-
+        AI was unavailable, so the last draft is by the standard template. False while AI is switched off.
+    activity_ids:
+      type: array
+      description: The activities that the last draft was made from, oldest first. Empty without a draft.
+      items:
+        $ref: './common.yaml#/Uuid'
   additionalProperties: false
 
 DailyReportUpdateRequest:

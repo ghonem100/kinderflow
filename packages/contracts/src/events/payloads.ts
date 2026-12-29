@@ -3,7 +3,7 @@
  * every one. Ids and states only: a consumer reads the rest under its own tenant
  * context, and personal data does not spread into queues and logs.
  */
-import type { ActivityType, ConsentType, PlanCode } from '../enums.js';
+import type { ActivityType, ConsentType, IncidentSeverity, PlanCode } from '../enums.js';
 
 type AttendanceRecorded = {
   readonly child_id: string;
@@ -19,6 +19,13 @@ type AboutReport = {
   readonly report_id: string;
   /** An ISO date at the branch. */
   readonly date: string;
+};
+
+type AboutIncident = {
+  readonly child_id: string;
+  readonly branch_id: string;
+  readonly incident_id: string;
+  readonly severity: IncidentSeverity;
 };
 
 export interface DomainEventPayloads {
@@ -109,6 +116,23 @@ export interface DomainEventPayloads {
     readonly to: string;
     readonly branch_id: string | null;
     readonly report_count: number;
+  };
+  readonly IncidentFiled: AboutIncident;
+  /** The family is told of it. */
+  readonly IncidentApproved: AboutIncident;
+  readonly IncidentAcknowledged: AboutIncident & { readonly guardian_id: string };
+  /** When the message arrives, which can be later than it was written (BR-18). */
+  readonly MessageSent: {
+    readonly child_id: string;
+    readonly branch_id: string;
+    readonly conversation_id: string;
+    readonly message_id: string;
+  };
+  readonly AnnouncementPublished: {
+    readonly announcement_id: string;
+    /** Null for the whole nursery. */
+    readonly branch_id: string | null;
+    readonly classroom_id: string | null;
   };
   readonly MediaUploaded: { readonly media_id: string };
   readonly MediaQuarantined: { readonly media_id: string };

@@ -193,6 +193,7 @@ for (const locale of ['ar', 'en'] as const) {
           child: { id: LAYLA.id, name: LAYLA.name },
           data: { child_id: LAYLA.id, report_id: reportId(1), date },
           read_at: null,
+          acknowledged_at: null,
           created_at: new Date().toISOString(),
         },
       ];

@@ -20,6 +20,8 @@ const noticeView = ({
   child: child && { id: child.id, name: { ar: child.nameAr, en: child.nameEn } },
   data: it.data as Record<string, unknown>,
   read_at: it.readAt?.toISOString() ?? null,
+  // Nothing acknowledges one before KF-S5-NOTIF-003.
+  acknowledged_at: null,
   created_at: it.createdAt.toISOString(),
 });
 
@@ -35,7 +37,10 @@ export class NotificationsController {
   @ApiContract(fromContract(OPERATIONS, 'notificationList', { scope }))
   async list(@Req() req: Request, @Query() query: NotificationListQueryDto) {
     const [tenantId, access] = [tenantOf(req), accessOf(req)];
-    const filter = { unread: query['filter[unread]'] === 'true' };
+    const filter = {
+      unread: query['filter[unread]'] === 'true',
+      unacknowledged: query['filter[unacknowledged]'] === 'true',
+    };
     const { data, meta } = await this.paginator.page(
       'notifications',
       query,
@@ -44,7 +49,7 @@ export class NotificationsController {
     );
     return {
       data,
-      meta: { ...meta, unread_count: await this.inbox.unread(tenantId, access.userId) },
+      meta: { ...meta, ...(await this.inbox.counts(tenantId, access.userId)) },
     };
   }
 

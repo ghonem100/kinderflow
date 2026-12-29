@@ -49,6 +49,13 @@ export const report = (
   approved_by: null,
   published_at: null,
   is_stale: false,
+  drafting: {
+    uses_ai: false,
+    can_redraft: true,
+    redrafts_left: null,
+    is_fallback: false,
+    activity_ids: [],
+  },
   version: 1,
   ...more,
 });
@@ -80,7 +87,14 @@ const full = ({ missing, media: _, ...row }: FakeReport): DailyReport => ({
 });
 
 /** What only the answer for one report holds. */
-const DETAILS = ['content', 'is_stale', 'approved_by', 'activities', 'preview'] as const;
+const DETAILS = [
+  'content',
+  'is_stale',
+  'drafting',
+  'approved_by',
+  'activities',
+  'preview',
+] as const;
 
 export interface FakeReports {
   rows: FakeReport[];
