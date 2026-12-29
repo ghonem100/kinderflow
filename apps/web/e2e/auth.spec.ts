@@ -47,7 +47,8 @@ const NAVIGATION: readonly (readonly [Role, string, readonly string[]])[] = [
     'en',
     [
       ...['Dashboard', 'Branches', 'Children', 'Staff', 'Billing', 'Reports', 'Messages'],
-      ...['Settings', 'Audit log', 'Subscription', 'Exports'],
+      // Not in §06: BR-14 has the owner see what waits in every branch.
+      ...['Incidents', 'Settings', 'Audit log', 'Subscription', 'Exports'],
     ],
   ],
   [
@@ -64,7 +65,7 @@ const NAVIGATION: readonly (readonly [Role, string, readonly string[]])[] = [
     'ar',
     [
       ...['لوحة المتابعة', 'الفروع', 'الأطفال', 'الموظفون', 'الفوترة', 'التقارير', 'الرسائل'],
-      ...['الإعدادات', 'سجل التدقيق', 'الاشتراك', 'التصدير'],
+      ...['الحوادث', 'الإعدادات', 'سجل التدقيق', 'الاشتراك', 'التصدير'],
     ],
   ],
 ];
