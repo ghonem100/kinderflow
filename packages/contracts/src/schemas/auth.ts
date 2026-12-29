@@ -41,8 +41,15 @@ export const invitationAcceptRequestSchema = z.object({
 });
 export type InvitationAcceptRequestInput = z.infer<typeof invitationAcceptRequestSchema>;
 
-/** TOTP codes are exactly six digits. */
+/** What the password was answered with. It opens nothing but `/auth/mfa`. */
+const mfaTokenSchema = z.string().min(1);
+
+export const mfaEnrollRequestSchema = z.object({ mfa_token: mfaTokenSchema });
+export type MfaEnrollRequestInput = z.infer<typeof mfaEnrollRequestSchema>;
+
+/** The six digits of an authenticator app, or a recovery code as a person types it. */
 export const mfaVerifyRequestSchema = z.object({
-  code: z.string().regex(/^[0-9]{6}$/),
+  mfa_token: mfaTokenSchema,
+  code: z.string().min(6).max(32),
 });
 export type MfaVerifyRequestInput = z.infer<typeof mfaVerifyRequestSchema>;

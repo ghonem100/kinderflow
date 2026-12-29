@@ -19,6 +19,11 @@ code with the token's roles. `ScopeGuard` then reads the grants from `user_roles
 keeps only those whose role holds that code, so a scope never widens another role.
 Change a grant and call `permissionsChanged` in the same unit of work.
 
+**From a password to a session** there is one way, `SecondFactorService.signIn`. Platform
+staff get a challenge there and give a code of their authenticator app (DISC-051);
+`needsSecondFactor` in `domain/session-policy.ts` says who. Nothing but this service and
+the tests may call `SessionService.open`.
+
 **Who manages whom** is in `domain/staff-policy.ts`: an owner everyone, a branch manager
 the receptionists and teachers of their branches. `RoleGrants` is the only code that
 adds or removes a role, and `InvitationService.issue` the only one that makes a link;

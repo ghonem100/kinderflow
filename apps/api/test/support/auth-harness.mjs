@@ -13,6 +13,7 @@ import { Controller, Get, Module, Req } from '@nestjs/common';
 import { Redis } from 'ioredis';
 
 import { SessionService } from '../../dist/modules/iam/application/session.service.js';
+import { codeAt } from '../../dist/modules/iam/domain/totp.js';
 import { AccountRepository } from '../../dist/modules/iam/infrastructure/account.repository.js';
 import { ApiContract } from '../../dist/shared-kernel/auth/api-contract.decorator.js';
 import { kfContext } from '../../dist/shared-kernel/auth/principal.js';
@@ -193,6 +194,18 @@ export function authHarness({ database } = {}) {
         csrf: kf.csrfFor(session.sessionId),
         sessionId: session.sessionId,
       };
+    },
+    /** The code an authenticator app shows now, or `steps` codes later. */
+    codeOf: (secret, steps = 0) => codeAt(secret, Math.floor(Date.now() / 30_000) + steps),
+    /** Sets up an authenticator app with the challenge that a password got. */
+    async enrollApp({ mfa_token }) {
+      const { body } = await kf.post('/auth/mfa/enroll', { body: { mfa_token } });
+      const { secret, otpauth_url } = body.data;
+      const res = await kf.post('/auth/mfa/verify', {
+        body: { mfa_token, code: kf.codeOf(secret) },
+      });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      return { secret, otpauth_url, res, ...res.body.data };
     },
     /** Moves a session's past further back. */
     age: (jar, interval) =>

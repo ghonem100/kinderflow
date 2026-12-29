@@ -218,13 +218,16 @@ test('the command invites a SUPER_ADMIN, who can then sign in', async () => {
   await kf.mail(email.toLowerCase(), 2);
   refused(await accept(old), 401, 'AUTH_INVITE_EXPIRED');
 
-  const { access_token: token } = ok(await accept(await tokenFor(email, 2)));
+  const challenge = ok(await accept(await tokenFor(email, 2)));
+  assert.equal(challenge.access_token, undefined, 'a password alone opens no session');
+  const { access_token: token, secret } = await kf.enrollApp(challenge);
   ok(await kf.get('/platform/tenants', { token }));
   const again = await run(email, 'Mona');
   assert.equal(again.code, 1);
   assert.match(again.output, /already has a platform account/);
+  const { mfa_token } = ok(await kf.post('/auth/login', { body: { email, password: PASSWORD } }));
   const { access_token: signedIn } = ok(
-    await kf.post('/auth/login', { body: { email, password: PASSWORD } }),
+    await kf.post('/auth/mfa/verify', { body: { mfa_token, code: kf.codeOf(secret, 1) } }),
   );
   ok(await provision(wanted(), { as: { token: signedIn } }), 201);
 });

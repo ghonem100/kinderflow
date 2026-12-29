@@ -21,6 +21,11 @@ export interface MailParams {
   };
   readonly 'password-changed': { readonly name: string };
   readonly 'account-locked': { readonly name: string; readonly minutes: number };
+  /** The authenticator app of a platform account. */
+  readonly 'second-factor-changed': {
+    readonly name: string;
+    readonly change: 'added' | 'removed';
+  };
   readonly 'pickup-list-changed': {
     readonly name: string;
     readonly nursery: Bilingual;
@@ -191,6 +196,31 @@ const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
         `Hello ${name},`,
         `A wrong password was entered several times, so sign-in to your account is paused for ${minutes} minutes.`,
         "If it wasn't you, reset your password.",
+      ],
+    }),
+  },
+  'second-factor-changed': {
+    ar: ({ name, change }) => ({
+      subject: change === 'added' ? 'تم ربط تطبيق المصادقة بحسابك' : 'تمت إزالة تطبيق المصادقة',
+      paragraphs: [
+        `مرحبًا ${name}،`,
+        change === 'added'
+          ? 'سيُطلب رمز من التطبيق مع كلمة المرور عند كل تسجيل دخول.'
+          : 'تم تسجيل الخروج من كل الأجهزة. ستربط تطبيقًا جديدًا عند تسجيل الدخول القادم.',
+        'إذا لم تطلب ذلك فأعد تعيين كلمة المرور الآن وأبلغ فريق المنصة.',
+      ],
+    }),
+    en: ({ name, change }) => ({
+      subject:
+        change === 'added'
+          ? 'An authenticator app was linked to your account'
+          : 'Your authenticator app was removed',
+      paragraphs: [
+        `Hello ${name},`,
+        change === 'added'
+          ? 'From now on, every sign-in needs a code from the app as well as your password.'
+          : 'Every device was signed out. You will link a new app the next time you sign in.',
+        "If you didn't ask for this, reset your password now and tell the platform team.",
       ],
     }),
   },

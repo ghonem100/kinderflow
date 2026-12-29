@@ -21,7 +21,8 @@ import { AccountRepository } from '../infrastructure/account.repository.ts';
 import { LoginAttempts } from '../infrastructure/login-attempts.ts';
 import { asActor } from './as-actor.ts';
 import { PasswordService } from './password.service.ts';
-import { SessionService, type Device, type SessionTokens } from './session.service.ts';
+import { SecondFactorService, type SignIn } from './second-factor.service.ts';
+import type { Device } from './session.service.ts';
 import { TokenService } from './token.service.ts';
 
 const LINK_SECONDS = 7 * 24 * 60 * 60;
@@ -43,7 +44,7 @@ export class InvitationService {
     private readonly attempts: LoginAttempts,
     private readonly tokens: TokenService,
     private readonly passwords: PasswordService,
-    private readonly sessions: SessionService,
+    private readonly secondFactor: SecondFactorService,
     private readonly audit: AuditWriter,
     private readonly mailer: Mailer,
   ) {}
@@ -82,13 +83,13 @@ export class InvitationService {
     };
   }
 
-  /** Sets the password, activates the account and signs in. */
+  /** Sets the password, activates the account and signs in, as far as a password does. */
   async accept(
     token: string,
     password: string,
     displayName: string | undefined,
     device: Device,
-  ): Promise<SessionTokens> {
+  ): Promise<SignIn> {
     // A used, replaced or forged link and one that ran out all get this answer.
     const refusal = new AppError('AUTH_INVITE_EXPIRED');
     const result = await this.tokens.verify('invite', token);
@@ -97,7 +98,7 @@ export class InvitationService {
     const { sub, tid } = result.claims;
     const passwordHash = await this.passwords.hash(password);
 
-    const { session, email } = await asActor(sub, () =>
+    const { signIn, email } = await asActor(sub, () =>
       this.prisma.unitOfWork(tid, async () => {
         const now = new Date();
         const { count } = await this.prisma.client.user.updateMany({
@@ -122,7 +123,6 @@ export class InvitationService {
         if (!account) throw refusal;
         if (account.tenant && !tenantIsOpen(account.tenant.status))
           throw new AppError('TENANT_SUSPENDED');
-        const opened = await this.sessions.open(account, device);
         await this.audit.write({
           action: 'USER-ACTIVATED',
           entityType: 'users',
@@ -131,12 +131,14 @@ export class InvitationService {
           after: { status: 'ACTIVE' },
           recordValues: ['status'],
         });
-        await this.audit.write({ action: 'SEC-AUTH-001', entityType: 'users', entityId: sub });
-        return { session: opened, email: account.email };
+        return {
+          signIn: await this.secondFactor.signIn(account, passwordHash, device),
+          email: account.email,
+        };
       }),
     );
     // Guesses made at this address before the account had a password.
     await this.attempts.clear(email);
-    return session;
+    return signIn;
   }
 }

@@ -43,6 +43,8 @@ import {
   auditExportRequestSchema,
   exportRequestSchema,
   loginRequestSchema,
+  mfaEnrollRequestSchema,
+  mfaVerifyRequestSchema,
   notificationMarkReadRequestSchema,
   notificationPreferencesUpdateRequestSchema,
   pushSubscriptionCreateRequestSchema,
@@ -173,6 +175,8 @@ import { MediaUploadRequestDto } from '../dist/modules/media/presentation/media.
 import {
   InvitationAcceptDto,
   LoginDto,
+  MfaEnrollDto,
+  MfaVerifyDto,
   PasswordForgotDto,
   PasswordResetDto,
 } from '../dist/modules/iam/presentation/auth.dto.js';
@@ -377,6 +381,20 @@ const CASES = [
     body: { email: 'a@b.co', password: 'secret' },
     fields: { email: EMAILS, password: text(1, 256), tenant: text(1, 63) },
     optional: ['tenant'],
+  },
+  {
+    dto: MfaEnrollDto,
+    schema: mfaEnrollRequestSchema,
+    body: { mfa_token: 't' },
+    fields: { mfa_token: { valid: ['x'], invalid: ['', 1, null] } },
+    optional: [],
+  },
+  {
+    dto: MfaVerifyDto,
+    schema: mfaVerifyRequestSchema,
+    body: { mfa_token: 't', code: '123456' },
+    fields: { mfa_token: { valid: ['x'], invalid: ['', 1, null] }, code: text(6, 32) },
+    optional: [],
   },
   {
     dto: PasswordForgotDto,

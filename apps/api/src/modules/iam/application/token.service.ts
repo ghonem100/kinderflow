@@ -29,6 +29,7 @@ const TYP: Record<TokenKind, string> = {
   refresh: 'kf-refresh+jwt',
   invite: 'kf-invite+jwt',
   reset: 'kf-reset+jwt',
+  mfa: 'kf-mfa+jwt',
 };
 
 const base = z.object({ sub: z.uuid(), tid: z.uuid().nullable() });
@@ -49,6 +50,7 @@ const SCHEMAS = {
   refresh: base.extend({ jti: z.uuid(), gen: z.number().int().positive() }),
   invite: link,
   reset: link,
+  mfa: base.extend({ pwd: z.string().min(1) }),
 } satisfies { [K in TokenKind]: z.ZodType<TokenClaims[K]> };
 
 export type TokenVerification<K extends TokenKind> =

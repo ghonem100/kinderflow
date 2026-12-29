@@ -3,7 +3,7 @@
 import { Button } from '@kf/ui';
 import { Printer } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { encode } from 'uqr';
+import { QrCode } from '@/components/qr-code';
 import { Sheet } from '@/components/sheet';
 import { childCode } from '@/lib/attendance/search';
 import type { Child } from './data';
@@ -21,7 +21,7 @@ export function ChildCard({ child, onClose }: { child: Child; onClose: () => voi
           // White in the dark theme too: a camera needs the contrast.
           className="light flex w-full max-w-sidebar flex-col items-center gap-4 rounded-lg border border-default bg-surface p-4 text-primary"
         >
-          <Code text={childCode(child.id)} label={t('cardCode', { name })} />
+          <QrCode text={childCode(child.id)} label={t('cardCode', { name })} />
           <p className="text-center text-h2 font-semibold">
             <bdi>{name}</bdi>
           </p>
@@ -32,23 +32,5 @@ export function ChildCard({ child, onClose }: { child: Child; onClose: () => voi
         </Button>
       </div>
     </Sheet>
-  );
-}
-
-function Code({ text, label }: { text: string; label: string }) {
-  const { data, size } = encode(text, { ecc: 'M', border: 2 });
-  const path = data
-    .flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : '')))
-    .join('');
-  return (
-    <svg
-      role="img"
-      aria-label={label}
-      viewBox={`0 0 ${size} ${size}`}
-      shapeRendering="crispEdges"
-      className="w-full"
-    >
-      <path d={path} fill="currentColor" />
-    </svg>
   );
 }

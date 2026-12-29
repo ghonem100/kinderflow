@@ -52,10 +52,11 @@
 
 /**
  * §2.1 Authentication. Most `/auth` operations are `public` or "any
- * authenticated" and carry no code; only MFA enrollment does.
+ * authenticated" and carry no code. The MFA pair had one and lost it: it runs before
+ * there is a session (DISC-051). The code stays for §2.4.
  */
 const AUTH = {
-  /** §2.1 POST /auth/mfa/enroll · POST /auth/mfa/verify */
+  /** §2.4 PATCH /users/{id}, /users/{id}/sessions */
   USER_UPDATE: 'user:update',
 } as const;
 

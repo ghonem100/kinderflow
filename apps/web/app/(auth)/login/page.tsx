@@ -16,11 +16,12 @@ export default function LoginPage() {
     <>
       <h1 className="mb-6 text-h1 font-semibold">{t('title')}</h1>
       <Suspense>
-        <LoginPanel />
+        <LoginPanel>
+          <p className="mt-2">
+            <TextLink href={FORGOT_PASSWORD_PATH}>{t('forgotLink')}</TextLink>
+          </p>
+        </LoginPanel>
       </Suspense>
-      <p className="mt-6">
-        <TextLink href={FORGOT_PASSWORD_PATH}>{t('forgotLink')}</TextLink>
-      </p>
     </>
   );
 }

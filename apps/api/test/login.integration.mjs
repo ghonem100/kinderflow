@@ -192,7 +192,7 @@ test('IAM-004 — me carries the user, the tenant, the roles and their scopes', 
 test('platform staff sign in, see no tenant, and sign out', async () => {
   const user = await member({ tenantId: null, role: 'SUPER_ADMIN' });
   const { body } = await login(user.email);
-  const token = body.data.access_token;
+  const { access_token: token } = await kf.enrollApp(body.data);
   const me = await kf.get('/auth/me', { token });
   assert.equal(me.status, 200, JSON.stringify(me.body));
   assert.equal(me.body.data.tenant, null);

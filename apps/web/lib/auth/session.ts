@@ -166,17 +166,58 @@ async function begin(token: string): Promise<SessionHint | null> {
   return session;
 }
 
-export async function signIn(credentials: Credentials): Promise<SessionHint | null> {
-  const { data } = await direct().request('post', '/auth/login', { body: credentials });
-  return begin(data.access_token);
+/** The password was right, and the account needs a second factor (platform staff). */
+export interface Challenge {
+  readonly token: string;
+  /** For the authenticator app of an account that has none yet. */
+  readonly setup: ResponseBodyOf<'/auth/mfa/enroll', 'post'>['data'] | null;
+}
+/** Null when none of the account's roles can sign in here. */
+export type SignInResult = SessionHint | Challenge | null;
+export const isChallenge = (result: SignInResult): result is Challenge =>
+  result !== null && 'setup' in result;
+
+async function afterPassword(
+  data: ResponseBodyOf<'/auth/login', 'post'>['data'],
+): Promise<SignInResult> {
+  if ('access_token' in data) return begin(data.access_token);
+  const { mfa_token: token, mfa_step: step } = data;
+  if (step === 'verify') return { token, setup: null };
+  // Asked for once, here: each call makes a new secret and spoils the one before.
+  const enrolled = await direct().request('post', '/auth/mfa/enroll', {
+    body: { mfa_token: token },
+  });
+  return { token, setup: enrolled.data };
 }
 
-/** Activates an invited account, which also signs in. */
+export async function signIn(credentials: Credentials): Promise<SignInResult> {
+  const { data } = await direct().request('post', '/auth/login', { body: credentials });
+  return afterPassword(data);
+}
+
+export interface SecondFactorResult {
+  /** Once, after the app was set up. */
+  readonly recoveryCodes: readonly string[] | null;
+  /** Opens the page. Later than the answer, because the recovery codes must be seen first. */
+  readonly begin: () => Promise<SessionHint | null>;
+}
+
+export async function giveSecondFactor(
+  { token }: Challenge,
+  code: string,
+): Promise<SecondFactorResult> {
+  const { data } = await direct().request('post', '/auth/mfa/verify', {
+    body: { mfa_token: token, code },
+  });
+  return { recoveryCodes: data.recovery_codes ?? null, begin: () => begin(data.access_token) };
+}
+
+/** Activates an invited account, which signs in as a password does. */
 export async function acceptInvitation(
   body: RequestBodyOf<'/auth/invitations/accept', 'post'>,
-): Promise<SessionHint | null> {
+): Promise<SignInResult> {
   const { data } = await direct().request('post', '/auth/invitations/accept', { body });
-  return begin(data.access_token);
+  return afterPassword(data);
 }
 
 /** Succeeds whether or not the address has an account. */

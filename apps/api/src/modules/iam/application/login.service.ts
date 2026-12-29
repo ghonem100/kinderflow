@@ -18,7 +18,8 @@ import { AccountRepository, type SignInTarget } from '../infrastructure/account.
 import { LoginAttempts } from '../infrastructure/login-attempts.ts';
 import { asActor } from './as-actor.ts';
 import { PasswordService } from './password.service.ts';
-import { SessionService, type Device, type SessionTokens } from './session.service.ts';
+import { SecondFactorService, type SignIn } from './second-factor.service.ts';
+import type { Device } from './session.service.ts';
 
 export interface Credentials {
   readonly email: string;
@@ -39,12 +40,12 @@ export class LoginService {
     private readonly accounts: AccountRepository,
     private readonly attempts: LoginAttempts,
     private readonly passwords: PasswordService,
-    private readonly sessions: SessionService,
+    private readonly secondFactor: SecondFactorService,
     private readonly audit: AuditWriter,
     private readonly mailer: Mailer,
   ) {}
 
-  async login(credentials: Credentials, device: Device): Promise<SessionTokens> {
+  async login(credentials: Credentials, device: Device): Promise<SignIn> {
     const email = credentials.email.toLowerCase();
     const attempt = await this.attempts.begin(email);
     if (attempt.lockedFor > 0) throw locked(attempt.lockedFor);
@@ -80,7 +81,7 @@ export class LoginService {
     userId: string,
     hash: { readonly checked: string; readonly next: string },
     device: Device,
-  ): Promise<SessionTokens | AppError> {
+  ): Promise<SignIn | AppError> {
     await this.accounts.enterTenant();
     const signedIn = await this.accounts.recordSignIn(userId, hash.checked, hash.next);
     const account = await this.accounts.find(userId);
@@ -94,9 +95,7 @@ export class LoginService {
       await this.writeEvent('SEC-AUTH-002', userId);
       return new AppError('TENANT_SUSPENDED');
     }
-    const session = await this.sessions.open(account, device);
-    await this.writeEvent('SEC-AUTH-001', userId);
-    return session;
+    return this.secondFactor.signIn(account, hash.next, device);
   }
 
   /** With no account the entry goes to the platform's own chain, without the address. */
