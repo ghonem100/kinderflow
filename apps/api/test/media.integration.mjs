@@ -20,7 +20,7 @@ import { MediaWorkerModule } from '../dist/modules/media/index.js';
 import { OutboxWorkerModule } from '../dist/shared-kernel/outbox/outbox.module.js';
 import { ObjectStore } from '../dist/shared-kernel/storage/object-store.js';
 import { authHarness } from './support/auth-harness.mjs';
-import { nurseryKit, ok, refused } from './support/nursery.mjs';
+import { nurseryKit, ok, others, refused } from './support/nursery.mjs';
 import { HTML, jpegWithGps, pdf } from './support/sample-files.mjs';
 
 const kf = authHarness();
@@ -361,10 +361,10 @@ test('a pickup photo: from the parent, on one entry, and gone from it when delet
   const [queued] = ok(await manager.get('/authorized-pickups?filter[status]=pending_approval'));
   assert.ok(queued.pickup.photo_thumb_url);
   const teacher = await as('TEACHER', { classroomId: room });
-  assert.ok(ok(await teacher.get(list))[0].photo_thumb_url);
+  assert.ok(others(ok(await teacher.get(list)))[0].photo_thumb_url);
 
   assert.equal((await manager.delete(`/media/${photo.id}`)).status, 204);
-  const [bare] = ok(await parent.get(list));
+  const [bare] = others(ok(await parent.get(list)));
   assert.deepEqual([bare.photo_media_id, bare.photo_thumb_url], [null, null]);
 });
 
