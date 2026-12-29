@@ -159,6 +159,7 @@ test('the two planes do not mix', async () => {
     kf.get('/fixture/platform', { token: (await kf.signIn(user)).access });
   assert.equal((await platform(staff)).status, 200);
   assert.equal((await platform(owner)).body.code, 'PERMISSION_DENIED');
-  // A tenant's data takes break-glass, whatever the matrix grants SUPER_ADMIN there.
-  assert.equal((await read(staff, await kf.branch(owner.tenantId))).status, 401);
+  // A tenant's data takes a break-glass grant, whatever the matrix grants SUPER_ADMIN there. Without
+  // one it is not there (KF-S7-PLAT-002).
+  assert.equal((await read(staff, await kf.branch(owner.tenantId))).status, 404);
 });
