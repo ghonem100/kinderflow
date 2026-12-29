@@ -252,6 +252,7 @@ export const NOTIFICATION_CATEGORY = [
   'INCIDENTS',
   'MESSAGES',
   'ANNOUNCEMENTS',
+  'BILLING',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORY)[number];
 
@@ -357,6 +358,14 @@ export const ENUMS = Object.freeze({
   ChildStatus: CHILD_STATUS,
   InvoiceStatus: INVOICE_STATUS,
   PaymentMethod: PAYMENT_METHOD,
+  FeeComponentType: FEE_COMPONENT_TYPE,
+  FeePeriod: FEE_PERIOD,
+  DiscountRuleType: DISCOUNT_RULE_TYPE,
+  InvoiceKind: INVOICE_KIND,
+  InvoiceLineType: INVOICE_LINE_TYPE,
+  InvoiceRunStatus: INVOICE_RUN_STATUS,
+  CreditNoteStatus: CREDIT_NOTE_STATUS,
+  LateFeeType: LATE_FEE_TYPE,
   ActivityType: ACTIVITY_TYPE,
   IncidentSeverity: INCIDENT_SEVERITY,
   IncidentStatus: INCIDENT_STATUS,

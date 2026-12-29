@@ -107,6 +107,7 @@ enum NotificationCategory {
   INCIDENTS
   MESSAGES
   ANNOUNCEMENTS
+  BILLING
 
   @@map("notification_category")
 }
@@ -144,6 +145,82 @@ enum PaymentMethod {
   OTHER
 
   @@map("payment_method")
+}
+
+/// API Contract §2.11.
+enum FeeComponentType {
+  TUITION
+  REGISTRATION
+  MEALS
+  TRANSPORT
+  ACTIVITIES
+  OTHER
+
+  @@map("fee_component_type")
+}
+
+enum FeePeriod {
+  MONTHLY
+  YEARLY
+  ONCE
+
+  @@map("fee_period")
+}
+
+/// BR-07.
+enum DiscountRuleType {
+  SIBLING
+  PERCENTAGE
+  FIXED
+
+  @@map("discount_rule_type")
+}
+
+/// PENALTY is the late fee of another invoice (BR-10).
+enum InvoiceKind {
+  CYCLE
+  PENALTY
+
+  @@map("invoice_kind")
+}
+
+enum InvoiceLineType {
+  TUITION
+  REGISTRATION
+  MEALS
+  TRANSPORT
+  ACTIVITIES
+  OTHER
+  DISCOUNT
+  ADJUSTMENT
+  PENALTY
+
+  @@map("invoice_line_type")
+}
+
+enum InvoiceRunStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+
+  @@map("invoice_run_status")
+}
+
+enum CreditNoteStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("credit_note_status")
+}
+
+/// BR-10.
+enum LateFeeType {
+  FLAT
+  PERCENTAGE
+
+  @@map("late_fee_type")
 }
 
 /// Domain §2.5 — the ActivityEntry aggregate's type list. Seven members; the
@@ -582,6 +659,8 @@ model Branch {
   incidents       Incident[]
   conversations   Conversation[]
   announcements   Announcement[]
+  invoiceRuns     InvoiceRun[]
+  invoices        Invoice[]
 
   @@unique([tenantId, id])
   @@index([tenantId, status])
@@ -650,28 +729,39 @@ model Subscription {
 /// provisioning states every value, so the defaults live in one place.
 /// @kf-tenancy tenant-scoped
 model TenantSettings {
-  id                String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
-  tenantId          String   @unique @map("tenant_id") @db.Uuid
+  id                    String       @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId              String       @unique @map("tenant_id") @db.Uuid
   /// BCP 47, e.g. `ar-EG`.
-  locale            String   @db.VarChar(16)
+  locale                String       @db.VarChar(16)
   /// IANA zone, e.g. `Africa/Cairo`.
-  timezone          String   @db.VarChar(64)
+  timezone              String       @db.VarChar(64)
   /// BR-18. Wall-clock times; the window may cross midnight.
-  quietHoursStart   DateTime @map("quiet_hours_start") @db.Time(0)
-  quietHoursEnd     DateTime @map("quiet_hours_end") @db.Time(0)
+  quietHoursStart       DateTime     @map("quiet_hours_start") @db.Time(0)
+  quietHoursEnd         DateTime     @map("quiet_hours_end") @db.Time(0)
   /// 1 to 28, so that every month has the day.
-  billingCycleDay   Int      @map("billing_cycle_day") @db.SmallInt
+  billingCycleDay       Int          @map("billing_cycle_day") @db.SmallInt
   /// D8 / BR-20.
-  retentionYears    Int      @map("retention_years") @db.SmallInt
+  retentionYears        Int          @map("retention_years") @db.SmallInt
   /// UXD-04: a report is approved only by someone who opened it.
-  requireReportOpen Boolean  @default(true) @map("require_report_open")
+  requireReportOpen     Boolean      @default(true) @map("require_report_open")
   /// KF-S5-AI-007. Off until the owner turns it on.
-  aiDraftingEnabled Boolean  @default(false) @map("ai_drafting_enabled")
+  aiDraftingEnabled     Boolean      @default(false) @map("ai_drafting_enabled")
   /// BOTH, AR or EN.
-  aiOutputLanguage  String   @default("BOTH") @map("ai_output_language") @db.VarChar(4)
-  version           Int      @default(1)
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  aiOutputLanguage      String       @default("BOTH") @map("ai_output_language") @db.VarChar(4)
+  /// From the day an invoice is issued to its due date.
+  billingDueDays        Int          @default(7) @map("billing_due_days") @db.SmallInt
+  /// Days after the due date on which the family is reminded.
+  billingReminderDays   Int[]        @default([3, 7, 14]) @map("billing_reminder_days") @db.SmallInt
+  /// BR-10. NULL until the owner turns it on.
+  lateFeeType           LateFeeType? @map("late_fee_type")
+  lateFeeAmountMinor    Int?         @map("late_fee_amount_minor")
+  lateFeeRateBp         Int?         @map("late_fee_rate_bp") @db.SmallInt
+  lateFeeGraceDays      Int?         @map("late_fee_grace_days") @db.SmallInt
+  paymentInstructionsAr String?      @map("payment_instructions_ar") @db.VarChar(1000)
+  paymentInstructionsEn String?      @map("payment_instructions_en") @db.VarChar(1000)
+  version               Int          @default(1)
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
@@ -740,6 +830,12 @@ model User {
   messages             Message[]
   escalations          ConversationEscalation[]
   announcements        Announcement[]
+  invoiceRuns          InvoiceRun[]
+  approvedInvoices     Invoice[]                  @relation("InvoiceDiscountApprover")
+  issuedInvoices       Invoice[]                  @relation("InvoiceIssuer")
+  payments             Payment[]
+  creditNotes          CreditNote[]               @relation("CreditNoteCreator")
+  decidedCreditNotes   CreditNote[]               @relation("CreditNoteDecider")
 
   @@unique([tenantId, email])
   @@unique([tenantId, id])
@@ -885,6 +981,8 @@ model Child {
   attendanceDays           AttendanceDay[]
   incidents                Incident[]
   conversations            Conversation[]
+  feeAssignments           FeeAssignment[]
+  invoices                 Invoice[]
 
   @@unique([tenantId, id])
   @@index([tenantId, branchId, status])
@@ -920,6 +1018,7 @@ model Guardian {
   pickupEntries            AuthorizedPickup[]
   incidentCalls            IncidentContact[]
   incidentAcknowledgments  IncidentAcknowledgment[]
+  payments                 Payment[]
 
   @@unique([tenantId, id])
   @@index([tenantId, phone])
@@ -1803,4 +1902,312 @@ model Announcement {
   @@unique([tenantId, id])
   @@index([tenantId, branchId, publishedAt])
   @@map("announcements")
+}
+
+// ---------------------------------------------------------------------------
+// M-006 — billing. Domain Part 3 rows 33 to 41; Domain §2.7; BR-06 to BR-10. Every amount
+// is an INTEGER of minor units. What the database holds itself is in the migration.
+// ---------------------------------------------------------------------------
+
+/// @kf-tenancy tenant-scoped
+model FeePlan {
+  id         String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  nameAr     String    @map("name_ar") @db.VarChar(200)
+  nameEn     String    @map("name_en") @db.VarChar(200)
+  currency   String    @db.Char(3)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
+  version    Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  components    FeeComponent[]
+  discountRules DiscountRule[]
+  assignments   FeeAssignment[]
+
+  @@unique([tenantId, id])
+  @@map("fee_plans")
+}
+
+/// @kf-tenancy tenant-scoped
+model FeeComponent {
+  id           String           @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String           @map("tenant_id") @db.Uuid
+  feePlanId    String           @map("fee_plan_id") @db.Uuid
+  position     Int              @db.SmallInt
+  nameAr       String           @map("name_ar") @db.VarChar(200)
+  nameEn       String           @map("name_en") @db.VarChar(200)
+  type         FeeComponentType
+  amountMinor  Int              @map("amount_minor")
+  period       FeePeriod
+  /// Whether discount rules count it.
+  discountable Boolean          @default(true)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  plan FeePlan @relation(fields: [tenantId, feePlanId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, feePlanId])
+  @@map("fee_components")
+}
+
+/// BR-07. Applied by position, then by id.
+/// @kf-tenancy tenant-scoped
+model DiscountRule {
+  id          String           @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String           @map("tenant_id") @db.Uuid
+  /// NULL for every plan.
+  feePlanId   String?          @map("fee_plan_id") @db.Uuid
+  nameAr      String           @map("name_ar") @db.VarChar(200)
+  nameEn      String           @map("name_en") @db.VarChar(200)
+  type        DiscountRuleType
+  position    Int              @db.SmallInt
+  /// FIXED.
+  amountMinor Int?             @map("amount_minor")
+  /// PERCENTAGE, in basis points.
+  rateBp      Int?             @map("rate_bp") @db.SmallInt
+  /// SIBLING: [{ from_child, rate_bp }].
+  tiers       Json             @default("[]")
+  archivedAt  DateTime?        @map("archived_at") @db.Timestamptz(6)
+  version     Int              @default(1)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  plan FeePlan? @relation(fields: [tenantId, feePlanId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, position])
+  @@map("discount_rules")
+}
+
+/// The plan of a child between two days. Those of one child never overlap.
+/// @kf-tenancy tenant-scoped
+model FeeAssignment {
+  id        String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  childId   String    @map("child_id") @db.Uuid
+  feePlanId String    @map("fee_plan_id") @db.Uuid
+  startsOn  DateTime  @map("starts_on") @db.Date
+  /// The last day. NULL while it is open.
+  endsOn    DateTime? @map("ends_on") @db.Date
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child Child   @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  plan  FeePlan @relation(fields: [tenantId, feePlanId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, childId, startsOn])
+  @@index([tenantId, feePlanId])
+  @@map("fee_assignments")
+}
+
+/// One request to make the drafts of a cycle, and how far it got.
+/// @kf-tenancy tenant-scoped
+model InvoiceRun {
+  id                String           @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId          String           @map("tenant_id") @db.Uuid
+  /// Such as 2026-07.
+  cycle             String           @db.Char(7)
+  /// NULL for the whole nursery.
+  branchId          String?          @map("branch_id") @db.Uuid
+  refreshDrafts     Boolean          @default(false) @map("refresh_drafts")
+  status            InvoiceRunStatus @default(QUEUED)
+  total             Int              @default(0)
+  done              Int              @default(0)
+  created           Int              @default(0)
+  refreshed         Int              @default(0)
+  kept              Int              @default(0)
+  missingAssignment Int              @default(0) @map("missing_assignment")
+  failed            Int              @default(0)
+  /// The request that asked for it, so that a repeated one makes no second run.
+  requestKey        String           @map("request_key") @db.Uuid
+  requestedBy       String           @map("requested_by") @db.Uuid
+  finishedAt        DateTime?        @map("finished_at") @db.Timestamptz(6)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch    Branch? @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  requester User    @relation(fields: [tenantId, requestedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, requestKey])
+  @@index([tenantId, cycle, createdAt])
+  @@map("invoice_runs")
+}
+
+/// Domain §2.7. A draft is calculated again and again; an issued one never changes (BR-08).
+/// @kf-tenancy tenant-scoped
+model Invoice {
+  id                 String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId           String        @map("tenant_id") @db.Uuid
+  kind               InvoiceKind   @default(CYCLE)
+  status             InvoiceStatus @default(DRAFT)
+  /// INV-2026-000123. The sequence has no gaps and never starts over.
+  number             String?       @db.VarChar(32)
+  sequence           Int?
+  childId            String        @map("child_id") @db.Uuid
+  branchId           String        @map("branch_id") @db.Uuid
+  cycle              String        @db.Char(7)
+  periodFrom         DateTime      @map("period_from") @db.Date
+  periodTo           DateTime      @map("period_to") @db.Date
+  currency           String        @db.Char(3)
+  subtotalMinor      Int           @map("subtotal_minor")
+  discountMinor      Int           @default(0) @map("discount_minor")
+  adjustmentMinor    Int           @default(0) @map("adjustment_minor")
+  totalMinor         Int           @map("total_minor")
+  /// These three and the status of an issued invoice are worked out by the database.
+  paidMinor          Int           @default(0) @map("paid_minor")
+  creditedMinor      Int           @default(0) @map("credited_minor")
+  balanceMinor       Int           @default(0) @map("balance_minor")
+  flags              String[]      @default([]) @db.VarChar(32)
+  /// BR-07: an owner approves what was taken off by hand.
+  discountApprovedBy String?       @map("discount_approved_by") @db.Uuid
+  discountApprovedAt DateTime?     @map("discount_approved_at") @db.Timestamptz(6)
+  issuedAt           DateTime?     @map("issued_at") @db.Timestamptz(6)
+  issuedBy           String?       @map("issued_by") @db.Uuid
+  dueDate            DateTime?     @map("due_date") @db.Date
+  overdueSince       DateTime?     @map("overdue_since") @db.Timestamptz(6)
+  /// PENALTY: the overdue invoice it is about.
+  lateFeeForId       String?       @map("late_fee_for_id") @db.Uuid
+  /// When a late fee was drafted for this one. There is never a second.
+  lateFeeAt          DateTime?     @map("late_fee_at") @db.Timestamptz(6)
+  version            Int           @default(1)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child       Child               @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch      Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  approver    User?               @relation("InvoiceDiscountApprover", fields: [tenantId, discountApprovedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  issuer      User?               @relation("InvoiceIssuer", fields: [tenantId, issuedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  lateFeeFor  Invoice?            @relation("InvoiceLateFee", fields: [tenantId, lateFeeForId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  lateFees    Invoice[]           @relation("InvoiceLateFee")
+  lines       InvoiceLine[]
+  allocations PaymentAllocation[]
+  creditNotes CreditNote[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@unique([tenantId, sequence])
+  @@index([tenantId, childId, cycle])
+  @@index([tenantId, cycle, branchId])
+  @@index([tenantId, status, dueDate])
+  @@map("invoices")
+}
+
+/// The lines of an invoice sum to its total: what is taken off is negative.
+/// @kf-tenancy tenant-scoped
+model InvoiceLine {
+  id            String          @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId      String          @map("tenant_id") @db.Uuid
+  invoiceId     String          @map("invoice_id") @db.Uuid
+  position      Int             @db.SmallInt
+  type          InvoiceLineType
+  descriptionAr String          @map("description_ar") @db.VarChar(200)
+  descriptionEn String          @map("description_en") @db.VarChar(200)
+  amountMinor   Int             @map("amount_minor")
+  /// BR-06: why someone adjusted it by hand.
+  reason        String?         @db.VarChar(500)
+  /// The fee it bills. No key: a component can leave its plan.
+  componentId   String?         @map("component_id") @db.Uuid
+  /// How the amount came about, as InvoiceLineSnapshot in the contract.
+  snapshot      Json?
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  invoice Invoice @relation(fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, invoiceId, position])
+  @@index([tenantId, componentId])
+  @@map("invoice_lines")
+}
+
+/// BR-09. Never changes. A mistake is undone by a counter-entry with the negative amount.
+/// @kf-tenancy tenant-scoped
+model Payment {
+  id          String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String        @map("tenant_id") @db.Uuid
+  /// REC-2026-000045, without gaps.
+  number      String        @db.VarChar(32)
+  sequence    Int
+  guardianId  String        @map("guardian_id") @db.Uuid
+  currency    String        @db.Char(3)
+  amountMinor Int           @map("amount_minor")
+  method      PaymentMethod
+  reference   String?       @db.VarChar(100)
+  receivedAt  DateTime      @map("received_at") @db.Timestamptz(6)
+  recordedBy  String        @map("recorded_by") @db.Uuid
+  reversesId  String?       @map("reverses_id") @db.Uuid
+  reason      String?       @db.VarChar(500)
+  requestKey  String        @map("request_key") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  guardian    Guardian            @relation(fields: [tenantId, guardianId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  recorder    User                @relation(fields: [tenantId, recordedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  reverses    Payment?            @relation("PaymentReversal", fields: [tenantId, reversesId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  reversedBy  Payment?            @relation("PaymentReversal")
+  allocations PaymentAllocation[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@unique([tenantId, sequence])
+  @@unique([tenantId, reversesId])
+  @@unique([tenantId, requestKey])
+  @@index([tenantId, guardianId, receivedAt])
+  @@index([tenantId, receivedAt])
+  @@map("payments")
+}
+
+/// A ledger. What a payment covers of an invoice is the sum of its entries, and what is
+/// taken back is a negative one.
+/// @kf-tenancy tenant-scoped
+model PaymentAllocation {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  paymentId   String   @map("payment_id") @db.Uuid
+  invoiceId   String   @map("invoice_id") @db.Uuid
+  amountMinor Int      @map("amount_minor")
+  /// Made with the payment itself, and not later out of its credit.
+  initial     Boolean
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  payment Payment @relation(fields: [tenantId, paymentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  invoice Invoice @relation(fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, paymentId])
+  @@index([tenantId, invoiceId])
+  @@map("payment_allocations")
+}
+
+/// BR-08: what an issued invoice is corrected with. It counts once an owner approved it.
+/// @kf-tenancy tenant-scoped
+model CreditNote {
+  id           String           @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String           @map("tenant_id") @db.Uuid
+  /// CN-2026-000007, given with the approval.
+  number       String?          @db.VarChar(32)
+  sequence     Int?
+  status       CreditNoteStatus @default(PENDING)
+  invoiceId    String           @map("invoice_id") @db.Uuid
+  currency     String           @db.Char(3)
+  amountMinor  Int              @map("amount_minor")
+  reason       String           @db.VarChar(500)
+  createdBy    String           @map("created_by") @db.Uuid
+  decidedBy    String?          @map("decided_by") @db.Uuid
+  decidedAt    DateTime?        @map("decided_at") @db.Timestamptz(6)
+  decisionNote String?          @map("decision_note") @db.VarChar(500)
+  requestKey   String           @map("request_key") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  invoice Invoice @relation(fields: [tenantId, invoiceId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  creator User    @relation("CreditNoteCreator", fields: [tenantId, createdBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  decider User?   @relation("CreditNoteDecider", fields: [tenantId, decidedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, number])
+  @@unique([tenantId, sequence])
+  @@unique([tenantId, requestKey])
+  @@index([tenantId, invoiceId])
+  @@index([tenantId, status])
+  @@map("credit_notes")
 }

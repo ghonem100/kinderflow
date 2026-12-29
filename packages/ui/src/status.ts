@@ -7,6 +7,7 @@ import {
   Bell,
   BellRing,
   BookOpen,
+  Bus,
   CheckCheck,
   Circle,
   CircleAlert,
@@ -37,6 +38,7 @@ import {
   Moon,
   OctagonAlert,
   Package,
+  Palette,
   Pill,
   ReceiptText,
   Scale,
@@ -117,6 +119,54 @@ export const STATUS = {
     BANK_TRANSFER: as('neutral', Landmark, 'تحويل بنكي', 'Bank transfer'),
     CHEQUE: as('neutral', ReceiptText, 'شيك', 'Cheque'),
     OTHER: as('neutral', Ellipsis, 'أخرى', 'Other'),
+  },
+  FeeComponentType: {
+    TUITION: as('neutral', BookOpen, 'الرسوم الدراسية', 'Tuition'),
+    REGISTRATION: as('neutral', UserPlus, 'رسوم التسجيل', 'Registration'),
+    MEALS: as('neutral', Utensils, 'الوجبات', 'Meals'),
+    TRANSPORT: as('neutral', Bus, 'المواصلات', 'Transport'),
+    ACTIVITIES: as('neutral', Palette, 'الأنشطة', 'Activities'),
+    OTHER: as('neutral', Ellipsis, 'أخرى', 'Other'),
+  },
+  FeePeriod: {
+    MONTHLY: as('neutral', Clock, 'شهريًا', 'Monthly'),
+    YEARLY: as('neutral', Clock, 'سنويًا', 'Yearly'),
+    ONCE: as('neutral', Circle, 'مرة واحدة', 'Once'),
+  },
+  DiscountRuleType: {
+    SIBLING: as('neutral', UserRound, 'خصم الإخوة', 'Sibling discount'),
+    PERCENTAGE: as('neutral', Scale, 'نسبة مئوية', 'Percentage'),
+    FIXED: as('neutral', Banknote, 'مبلغ ثابت', 'Fixed amount'),
+  },
+  InvoiceKind: {
+    CYCLE: as('neutral', ReceiptText, 'فاتورة شهرية', 'Monthly invoice'),
+    PENALTY: as('neutral', Clock, 'غرامة تأخير', 'Late fee'),
+  },
+  InvoiceLineType: {
+    TUITION: as('neutral', BookOpen, 'الرسوم الدراسية', 'Tuition'),
+    REGISTRATION: as('neutral', UserPlus, 'رسوم التسجيل', 'Registration'),
+    MEALS: as('neutral', Utensils, 'الوجبات', 'Meals'),
+    TRANSPORT: as('neutral', Bus, 'المواصلات', 'Transport'),
+    ACTIVITIES: as('neutral', Palette, 'الأنشطة', 'Activities'),
+    OTHER: as('neutral', Ellipsis, 'أخرى', 'Other'),
+    DISCOUNT: as('neutral', Undo2, 'خصم', 'Discount'),
+    ADJUSTMENT: as('neutral', FilePen, 'تعديل', 'Adjustment'),
+    PENALTY: as('neutral', Clock, 'غرامة تأخير', 'Late fee'),
+  },
+  InvoiceRunStatus: {
+    QUEUED: as('info', Hourglass, 'بانتظار البدء', 'Queued'),
+    RUNNING: as('info', LoaderCircle, 'قيد التنفيذ', 'Running'),
+    COMPLETED: as('success', CircleCheck, 'اكتمل', 'Completed'),
+    FAILED: as('danger', CircleX, 'لم يكتمل', 'Failed'),
+  },
+  CreditNoteStatus: {
+    PENDING: as('warning', Hourglass, 'بانتظار الموافقة', 'Waiting for approval'),
+    APPROVED: as('success', CircleCheck, 'معتمد', 'Approved'),
+    REJECTED: as('neutral', CircleX, 'مرفوض', 'Rejected'),
+  },
+  LateFeeType: {
+    FLAT: as('neutral', Banknote, 'مبلغ ثابت', 'Flat amount'),
+    PERCENTAGE: as('neutral', Scale, 'نسبة من المتبقي', 'Percentage of what is open'),
   },
   ActivityType: {
     MEAL: as('neutral', Utensils, 'وجبة', 'Meal'),
@@ -285,6 +335,7 @@ export const STATUS = {
     INCIDENTS: as('neutral', TriangleAlert, 'الحوادث', 'Incidents'),
     MESSAGES: as('neutral', Send, 'الرسائل', 'Messages'),
     ANNOUNCEMENTS: as('neutral', Bell, 'الإعلانات', 'Announcements'),
+    BILLING: as('neutral', ReceiptText, 'الفواتير والمدفوعات', 'Invoices and payments'),
   },
 } as const satisfies {
   readonly [E in StatusEnum]: Readonly<Record<StatusValue<E>, StatusPresentation>>;

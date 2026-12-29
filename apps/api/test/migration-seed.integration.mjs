@@ -207,7 +207,7 @@ test('the thirty enums exist as PostgreSQL types', async () => {
         ORDER BY t.typname`,
     );
     const types = rows.map((r) => r.typname);
-    assert.equal(types.length, 33, `expected 33 enum types, found ${types.length}: ${types}`);
+    assert.equal(types.length, 41, `expected 41 enum types, found ${types.length}: ${types}`);
     for (const expected of ['plan_code', 'invoice_status', 'media_status', 'consent_type']) {
       assert.ok(types.includes(expected), `${expected} is missing`);
     }

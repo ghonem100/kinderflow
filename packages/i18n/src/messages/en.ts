@@ -764,6 +764,7 @@ export const en: Messages = {
       INCIDENTS: 'Incidents',
       MESSAGES: 'Messages',
       ANNOUNCEMENTS: 'Announcements',
+      BILLING: 'Invoices and payments',
     },
     about: {
       SAFETY: 'Unauthorized pickup attempts and serious incidents.',
@@ -772,6 +773,7 @@ export const en: Messages = {
       INCIDENTS: 'An incident, its details, and who has read about it.',
       MESSAGES: 'Messages between families and the nursery.',
       ANNOUNCEMENTS: 'What the nursery publishes to all families.',
+      BILLING: 'New and overdue invoices, and payments received.',
     },
     channel: {
       IN_APP: 'In the app',

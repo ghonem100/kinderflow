@@ -253,6 +253,7 @@ const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
         INCIDENTS: 'إشعار عن بلاغ حادث',
         MESSAGES: 'رسالة جديدة',
         ANNOUNCEMENTS: 'إعلان جديد من الحضانة',
+        BILLING: 'إشعار عن الفواتير والمدفوعات',
       }[about],
       paragraphs: [
         `مرحبًا ${name}،`,
@@ -268,6 +269,7 @@ const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
         INCIDENTS: 'A notification about an incident',
         MESSAGES: 'A new message',
         ANNOUNCEMENTS: 'A new announcement from the nursery',
+        BILLING: 'A notification about invoices and payments',
       }[about],
       paragraphs: [
         `Hello ${name},`,

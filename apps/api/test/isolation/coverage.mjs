@@ -16,6 +16,9 @@
  * never as a superuser. `row` is called more than once per tenant, so any
  * column under a UNIQUE constraint must vary between calls — use `uniq()`.
  *
+ * `andThen(row, refs)` — a statement that runs after the row was seeded, for a later entry
+ * that needs it in another state.
+ *
  *   { table: 'children', row: (tenantId, refs) => ({
  *       tenant_id: tenantId, branch_id: refs.branches.id, full_name: uniq('child') }) },
  *
@@ -448,6 +451,127 @@ export const TABLE_FIXTURES = Object.freeze([
       title_en: 'x',
       body_en: 'x',
       author_id: refs.users.id,
+    }),
+  },
+  {
+    table: 'fee_plans',
+    row: (tenantId) => ({ tenant_id: tenantId, name_ar: 'خطة', name_en: 'Plan', currency: 'EGP' }),
+  },
+  {
+    table: 'fee_components',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      fee_plan_id: refs.fee_plans.id,
+      position: 1,
+      name_ar: 'رسوم',
+      name_en: 'Tuition',
+      type: 'TUITION',
+      amount_minor: 100,
+      period: 'MONTHLY',
+    }),
+  },
+  {
+    table: 'discount_rules',
+    row: (tenantId) => ({
+      tenant_id: tenantId,
+      name_ar: 'خصم',
+      name_en: 'Discount',
+      type: 'FIXED',
+      position: 1,
+      amount_minor: 100,
+    }),
+  },
+  {
+    table: 'fee_assignments',
+    row: (tenantId, refs) => {
+      const day = aDay();
+      return {
+        tenant_id: tenantId,
+        child_id: refs.children.id,
+        fee_plan_id: refs.fee_plans.id,
+        starts_on: day,
+        ends_on: day,
+      };
+    },
+  },
+  {
+    table: 'invoice_runs',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      cycle: '2026-07',
+      request_key: crypto.randomUUID(),
+      requested_by: refs.users.id,
+    }),
+  },
+  {
+    table: 'invoices',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      branch_id: refs.branches.id,
+      cycle: `20${crypto.randomInt(10, 100)}-07`,
+      period_from: '2026-07-01',
+      period_to: '2026-07-31',
+      currency: 'EGP',
+      subtotal_minor: 100,
+      total_minor: 100,
+    }),
+  },
+  {
+    table: 'invoice_lines',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      invoice_id: refs.invoices.id,
+      position: 1,
+      type: 'TUITION',
+      description_ar: 'رسوم',
+      description_en: 'Tuition',
+      amount_minor: 100,
+      snapshot: '{}',
+    }),
+    // What follows needs an issued invoice, and an issued one takes no lines.
+    andThen: (_row, refs) => ({
+      text: `UPDATE invoices SET status = 'ISSUED', number = 'INV-1', sequence = 1,
+               issued_at = now(), issued_by = $2, due_date = current_date + 7 WHERE id = $1`,
+      values: [refs.invoices.id, refs.users.id],
+    }),
+  },
+  {
+    table: 'payments',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      number: uniq('REC'),
+      // Receipts have no gaps.
+      sequence: (refs.payments?.sequence ?? 0) + 1,
+      guardian_id: refs.guardians.id,
+      currency: 'EGP',
+      amount_minor: 100,
+      method: 'CASH',
+      received_at: new Date(),
+      recorded_by: refs.users.id,
+      request_key: crypto.randomUUID(),
+    }),
+  },
+  {
+    table: 'payment_allocations',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      payment_id: refs.payments.id,
+      invoice_id: refs.invoices.id,
+      amount_minor: 40,
+      initial: true,
+    }),
+  },
+  {
+    table: 'credit_notes',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      invoice_id: refs.invoices.id,
+      currency: 'EGP',
+      amount_minor: 10,
+      reason: 'x',
+      created_by: refs.users.id,
+      request_key: crypto.randomUUID(),
     }),
   },
   {
