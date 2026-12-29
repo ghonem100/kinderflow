@@ -1,7 +1,6 @@
 'use client';
 
 import type { components } from '@kf/contracts';
-import { formatNumber } from '@kf/i18n';
 import { Badge, Select, Textarea, type InputProps } from '@kf/ui';
 import { CircleCheck, CircleX, Clock, Hourglass, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -79,21 +78,4 @@ export function TenantField({
         ))}
     </Select>
   );
-}
-
-const GIGA = 1_000_000_000;
-
-/** `1.2 GB`, and `340 MB` below one. */
-export function useBytes() {
-  const t = useTranslations('platform');
-  const locale = useLocale();
-  // The unit comes from the messages: `formatNumber` keeps what it returns left to right,
-  // which would put an Arabic unit before its number.
-  return (bytes: number) => {
-    const giga = bytes >= GIGA;
-    const n = formatNumber(giga ? bytes / GIGA : bytes / (GIGA / 1_000), locale, {
-      maximumFractionDigits: 1,
-    });
-    return giga ? t('gigabytes', { n }) : t('megabytes', { n });
-  };
 }

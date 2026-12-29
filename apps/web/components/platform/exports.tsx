@@ -14,12 +14,13 @@ import { Failure } from '@/components/forms/parts';
 import { PagedList } from '@/components/paged-list';
 import { useViewer } from '@/components/roles';
 import { Sheet } from '@/components/sheet';
+import { useBytes } from '@/components/subscription/usage';
 import { useApi } from '@/lib/api/provider';
 import { recordHref } from '@/lib/surfaces';
 import { useForm } from '@/lib/use-form';
 import { useRequestKey } from '@/lib/use-request-key';
 import { useMyGrant, useRefresh, useTenantExports, type TenantExport } from './data';
-import { ExportBadge, ReasonField, TenantField, useBytes } from './parts';
+import { ExportBadge, ReasonField, TenantField } from './parts';
 
 /** Full exports, one nursery at a time. The choice is in the address. */
 export function PlatformExports() {

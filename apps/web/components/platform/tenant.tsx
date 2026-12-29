@@ -7,7 +7,7 @@ import {
   type RequestBodyOf,
 } from '@kf/contracts';
 import { formatDateTime, formatNumber } from '@kf/i18n';
-import { Button, Input, STATUS, StatusBadge, cn, toast } from '@kf/ui';
+import { Button, Input, STATUS, StatusBadge, toast } from '@kf/ui';
 import { TriangleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -17,11 +17,12 @@ import { Facts, Loaded } from '@/components/children/section';
 import { Failure } from '@/components/forms/parts';
 import { useViewer } from '@/components/roles';
 import { Sheet } from '@/components/sheet';
+import { PlanUsage } from '@/components/subscription/usage';
 import { useApi } from '@/lib/api/provider';
 import { useForm } from '@/lib/use-form';
 import { GrantForTenant } from './break-glass';
 import { useRefresh, useTenant, type TenantDetail } from './data';
-import { ReasonField, useBytes } from './parts';
+import { ReasonField } from './parts';
 import { TenantExports } from './exports';
 
 /** One nursery as the platform sees it: counts and limits, nothing of its own data (KF-S7-FE-003). */
@@ -85,7 +86,12 @@ function Head({ tenant }: { tenant: TenantDetail }) {
             [t('tenants.slug'), <bdi key="s">{slug}</bdi>],
             [t('tenants.plan'), plan ? STATUS.PlanCode[plan][locale] : '—'],
             [t('tenants.contact'), <bdi key="e">{tenant.contact_email ?? '—'}</bdi>],
-            [t('tenants.phone'), <bdi key="p">{tenant.contact_phone ?? '—'}</bdi>],
+            [
+              t('tenants.phone'),
+              <bdi key="p" dir="ltr">
+                {tenant.contact_phone ?? '—'}
+              </bdi>,
+            ],
             [t('tenants.created'), day(tenant.created_at)],
             [
               t('platform.lastActive'),
@@ -109,33 +115,10 @@ const Notice = ({ title, reason, more }: { title: string; reason: string; more: 
   </div>
 );
 
-const GIGA = 1_000_000_000;
-
 function Usage({ tenant: { usage, limits } }: { tenant: TenantDetail }) {
   const t = useTranslations('platform');
   const locale = useLocale();
-  const bytes = useBytes();
   const number = (value: number) => formatNumber(value, locale);
-  const limited = [
-    {
-      id: 'children',
-      used: usage.children,
-      limit: limits?.max_children ?? null,
-      show: number,
-    },
-    {
-      id: 'storage',
-      used: usage.storage_bytes,
-      limit: limits?.storage_gb ? limits.storage_gb * GIGA : null,
-      show: bytes,
-    },
-    {
-      id: 'ai',
-      used: usage.ai_tokens_today,
-      limit: limits?.ai_tokens_daily ?? null,
-      show: number,
-    },
-  ] as const;
   return (
     <Panel title={t('usage')}>
       <Facts
@@ -144,39 +127,12 @@ function Usage({ tenant: { usage, limits } }: { tenant: TenantDetail }) {
           [t('staff'), number(usage.staff)],
         ]}
       />
-      <ul className="flex flex-col gap-4">
-        {limited.map(({ id, used, limit, show }) => {
-          const full = limit !== null && used >= limit * 0.9;
-          return (
-            <li key={id}>
-              <p id={`usage-${id}`} className="flex justify-between gap-4">
-                <span>{t(`limits.${id}`)}</span>
-                <span className="tabular font-medium">
-                  {limit === null
-                    ? t('noLimit', { used: show(used) })
-                    : t('ofLimit', { used: show(used), limit: show(limit) })}
-                </span>
-              </p>
-              {limit === null ? null : (
-                <div
-                  role="meter"
-                  aria-labelledby={`usage-${id}`}
-                  aria-valuemin={0}
-                  aria-valuemax={limit}
-                  aria-valuenow={Math.min(used, limit)}
-                  className="mt-1 h-2 overflow-hidden rounded-full bg-sunken"
-                >
-                  <div
-                    className={cn('h-full', full ? 'bg-warning-600' : 'bg-primary-600')}
-                    style={{ inlineSize: `${Math.min(100, (used / (limit || 1)) * 100)}%` }}
-                  />
-                </div>
-              )}
-              {full ? <p className="text-body-sm text-warning-600">{t('nearLimit')}</p> : null}
-            </li>
-          );
-        })}
-      </ul>
+      <PlanUsage
+        limits={limits}
+        childCount={usage.children}
+        storageBytes={usage.storage_bytes}
+        aiTokens={usage.ai_tokens_today}
+      />
     </Panel>
   );
 }
