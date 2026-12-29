@@ -436,6 +436,7 @@ export const en: Messages = {
       AnnouncementPublished: 'A new announcement from the nursery',
       InvoiceIssued: 'A new invoice: {name}',
       InvoiceOverdue: 'An invoice is past its due date: {name}',
+      InvoiceReminder: 'Reminder, an invoice is still open: {name}',
       PaymentRecorded: 'A payment was recorded. The receipt is ready.',
       CreditIssued: 'Something was taken off an invoice: {name}',
       ReportsExported: 'Daily reports were exported to a file.',
@@ -651,11 +652,6 @@ export const en: Messages = {
     waitingDiscounts: 'Discounts waiting for the owner',
     waitingCredits: 'Credit notes waiting for the owner',
     noCreditNotes: 'No credit notes here.',
-    creditStatus: {
-      PENDING: 'Waiting for approval',
-      APPROVED: 'Approved',
-      REJECTED: 'Rejected',
-    },
     creditTabs: {
       PENDING: 'Waiting',
       APPROVED: 'Approved',
@@ -683,7 +679,8 @@ export const en: Messages = {
     runQueued: 'The drafts are about to be made.',
     runProgress: '{done} of {total} done',
     runLeave: 'You may leave this page. The work goes on.',
-    runDone: '{created} drafts were made, and {kept} invoices were there already.',
+    runDone:
+      '{created, plural, =0 {No new draft was made} one {One draft was made} other {# drafts were made}}{kept, plural, =0 {.} one {, and one invoice was there already.} other {, and # invoices were there already.}}',
     runRefreshed: '{count} were recalculated.',
     runMissed: '{count} could not be made. Try again.',
     runFailed: 'The run stopped. The drafts it made are kept. Try again for the rest.',

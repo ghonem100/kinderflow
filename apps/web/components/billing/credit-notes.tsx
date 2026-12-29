@@ -6,7 +6,7 @@ import {
   type RequestBodyOf,
 } from '@kf/contracts';
 import { formatDate } from '@kf/i18n';
-import { Button, Textarea, toast } from '@kf/ui';
+import { Button, StatusBadge, Textarea, toast } from '@kf/ui';
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -23,7 +23,6 @@ import { isolate } from '@/lib/isolate';
 import { recordHref } from '@/lib/surfaces';
 import { useForm } from '@/lib/use-form';
 import { useCreditNotes, useRefreshBilling, useRefusal, type CreditNote } from './data';
-import { CreditNoteBadge } from './invoice';
 
 /** What was taken off issued invoices, and what is asked for (BR-08). */
 export function CreditNotes() {
@@ -88,7 +87,7 @@ function CreditNoteCard({ note }: { note: CreditNote }) {
           >
             <bdi>{invoice.number}</bdi>
           </Link>
-          <CreditNoteBadge status={status} />
+          <StatusBadge of="CreditNoteStatus" value={status} locale={locale} />
         </div>
         <Money className="text-h3" value={{ amount_minor, currency }} />
       </div>

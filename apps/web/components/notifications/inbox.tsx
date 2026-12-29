@@ -221,11 +221,16 @@ function hrefOf({ type, child, data }: Notification, surface: Surface): string |
 function Text({ row, surface }: { row: Notification; surface: Surface }) {
   const t = useTranslations('notifications');
   const locale = useLocale();
-  const { type, child } = row;
+  const { type, child, data } = row;
   // The nursery may have taken the child from this person's list: then no name is known.
   const text =
     isIn(ABOUT_CHILD, type) && child
-      ? t(`text.${type}`, { name: child.name[locale] })
+      ? t(
+          type === 'InvoiceOverdue' && data.is_reminder === true
+            ? 'text.InvoiceReminder'
+            : `text.${type}`,
+          { name: child.name[locale] },
+        )
       : isIn(ABOUT_WORK, type)
         ? t(`text.${type}`)
         : t('general');

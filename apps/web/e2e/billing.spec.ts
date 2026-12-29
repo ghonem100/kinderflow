@@ -87,7 +87,7 @@ test('a month runs from the preview to issued invoices', async ({ page, context 
 
   await page.getByRole('button', { name: /^إعداد/ }).click();
   await expect(page.getByRole('progressbar', { name: 'تم 3 من 8' })).toBeVisible();
-  await expect(page.getByText('أُعدت 8 مسودة', { exact: false })).toBeVisible();
+  await expect(page.getByText('أُعدت 8 مسودات.', { exact: false })).toBeVisible();
 
   const drafts = page.getByRole('table', { name: 'مراجعة المسودات' });
   await expect(drafts.getByRole('row')).toHaveCount(9);
@@ -190,7 +190,7 @@ test('a draft shows how each amount came about, and a manual discount waits for 
   ];
   const api = await fakeBilling(context, { invoices });
   await page.goto(`/console/invoices/${invoiceId(1)}`);
-  await expect(page.getByText('21 يوم من 30', { exact: false })).toBeVisible();
+  await expect(page.getByText('21 يومًا من 30', { exact: false })).toBeVisible();
   await expect(page.getByText('ترتيب الطفل بين إخوته في الحضانة: 2')).toBeVisible();
   await expectAccessible(page);
 

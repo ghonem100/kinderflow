@@ -419,6 +419,7 @@ export const ar = {
       AnnouncementPublished: 'إعلان جديد من الحضانة',
       InvoiceIssued: 'فاتورة جديدة: {name}',
       InvoiceOverdue: 'فاتورة تجاوزت موعد سدادها: {name}',
+      InvoiceReminder: 'تذكير بفاتورة لم تُسدد: {name}',
       PaymentRecorded: 'سُجّلت دفعة، والإيصال جاهز.',
       CreditIssued: 'خُصم مبلغ من فاتورة: {name}',
       ReportsExported: 'صُدّرت تقارير يومية إلى ملف.',
@@ -466,7 +467,8 @@ export const ar = {
     lines: 'تفاصيل الفاتورة',
     noLines: 'لا توجد بنود في هذه الفاتورة.',
     reasonIs: 'السبب: {reason}',
-    proratedNote: '{days} يوم من {of}، من أصل <amount></amount>',
+    proratedNote:
+      '{days, plural, =0 {لا أيام} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}} من {of}، من أصل <amount></amount>',
     siblingNote: 'ترتيب الطفل بين إخوته في الحضانة: {rank}',
     rateNote: '{rate} من <amount></amount>',
     payments: 'الدفعات',
@@ -631,11 +633,6 @@ export const ar = {
     waitingDiscounts: 'خصومات تنتظر موافقة المالك',
     waitingCredits: 'إشعارات دائنة تنتظر موافقة المالك',
     noCreditNotes: 'لا توجد إشعارات دائنة هنا.',
-    creditStatus: {
-      PENDING: 'بانتظار الموافقة',
-      APPROVED: 'معتمد',
-      REJECTED: 'مرفوض',
-    },
     creditTabs: {
       PENDING: 'بانتظار الموافقة',
       APPROVED: 'المعتمدة',
@@ -664,7 +661,8 @@ export const ar = {
     runQueued: 'تبدأ إعداد المسودات بعد لحظات.',
     runProgress: 'تم {done} من {total}',
     runLeave: 'يمكنك ترك الصفحة. يستمر العمل بدونها.',
-    runDone: 'أُعدت {created} مسودة، وكانت {kept} فاتورة موجودة من قبل.',
+    runDone:
+      '{created, plural, =0 {لم تُعد مسودات جديدة} one {أُعدت مسودة واحدة} two {أُعدت مسودتان} few {أُعدت # مسودات} many {أُعدت # مسودة} other {أُعدت # مسودة}}{kept, plural, =0 {.} one {، وكانت فاتورة واحدة موجودة من قبل.} two {، وكانت فاتورتان موجودتين من قبل.} few {، وكانت # فواتير موجودة من قبل.} many {، وكانت # فاتورة موجودة من قبل.} other {، وكانت # فاتورة موجودة من قبل.}}',
     runRefreshed: 'أُعيد حساب {count}.',
     runMissed: 'تعذر إعداد {count}. أعد المحاولة.',
     runFailed: 'توقف إعداد المسودات. ما أُعد منها محفوظ. أعد المحاولة لإكمال الباقي.',

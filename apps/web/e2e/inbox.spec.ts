@@ -81,6 +81,27 @@ test('the list is grouped by day, and an unknown event has a general text', asyn
   );
 });
 
+test('an overdue invoice and its reminder read apart, and open the invoice', async ({
+  page,
+  context,
+}) => {
+  await signIn(context, 'PARENT');
+  const invoice_id = '01a2c10f-df2d-7f29-aea3-7022a2b063f5';
+  const about = { type: 'InvoiceOverdue', category: 'BILLING', child } as const;
+  await fakeInbox(context, [
+    notice(1, { ...about, data: { invoice_id, is_reminder: true, days_overdue: 3 } }),
+    notice(2, { ...about, data: { invoice_id, is_reminder: false, days_overdue: 1 } }),
+  ]);
+  await page.goto('/parent/inbox');
+  const rows = page.locator('main').getByRole('listitem');
+  await expect(rows.nth(0)).toContainText('تذكير بفاتورة لم تُسدد');
+  await expect(rows.nth(1)).toContainText('فاتورة تجاوزت موعد سدادها');
+  await expect(rows.nth(0).getByRole('link')).toHaveAttribute(
+    'href',
+    `/parent/invoices/${invoice_id}`,
+  );
+});
+
 test('an alert whose confirmation failed stays, and says so', async ({ page, context }) => {
   await signIn(context, 'PARENT');
   await fakeInbox(context, [alert(1)]);
