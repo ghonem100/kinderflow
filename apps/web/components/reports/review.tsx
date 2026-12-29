@@ -21,6 +21,7 @@ import { useMissing } from '@/components/teacher/care';
 import { logFor } from '@/lib/activity/preselect';
 import { useApi } from '@/lib/api/provider';
 import { useTimeZone } from '@/lib/attendance/provider';
+import { isolate } from '@/lib/isolate';
 import { dayIn } from '@/lib/attendance/view';
 import { changedIn, contentOf, outdated, textsOf, type Language, type Texts } from './content';
 import { useReport, type DailyReport } from './data';
@@ -109,7 +110,7 @@ function Report(props: ReportProps) {
         <>
           <p className="text-secondary">
             {t('approvedBy', {
-              name: report.approved_by?.display_name ?? '',
+              name: isolate(report.approved_by?.display_name ?? ''),
               time: report.approved_at
                 ? formatDateTime(report.approved_at, locale, { timeZone })
                 : '',

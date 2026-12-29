@@ -81,6 +81,10 @@ The teacher's quick log is `components/teacher/log`. Entries travel through the 
 - `components/notifications` makes the text of a notification from its event name. A new event needs an entry in `KNOWN` and in the messages, else the general text shows.
 - `e2e/daily-loop.spec.ts` runs a day from the classroom to the family on two devices.
 
+## Medicines
+
+`components/children/medications.tsx` holds a guardian's signed permissions: a tab in the child's record, and the manager's approval queue. The teacher's list of the day is `components/teacher/care.tsx`. Neither is kept on the device, and a dose is recorded online only, because the server checks the permission at that moment (BR-06).
+
 ## Rules
 
 - `lib/surfaces.ts` decides which role sees which page. Someone with two roles gets both. The navigation and the 404 check both read it, so add a section there and nowhere else.

@@ -88,6 +88,7 @@ test('AC1: a teacher sees no financial tab, no documents and no medical notes', 
     'أولياء الأمور',
     'المصرح لهم بالاستلام',
     'الصحة',
+    'الأدوية',
     'الموافقات',
   ]);
   await tab(page, 'الصحة').click();

@@ -21,7 +21,8 @@ export type AuthorizedPickup = Schemas['AuthorizedPickup'];
 export const versionTag = (version: number): string => `"${version}"`;
 
 /** The parts of a child's record, each its own request and permission. */
-type Part = 'record' | 'guardians' | 'pickups' | 'medical' | 'consents' | 'documents';
+type Part =
+  'record' | 'guardians' | 'pickups' | 'medical' | 'medications' | 'consents' | 'documents';
 
 export function useChildKeys(id: string) {
   const { surface } = useViewer();

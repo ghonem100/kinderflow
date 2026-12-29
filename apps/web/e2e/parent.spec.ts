@@ -46,6 +46,7 @@ test('AC1: a parent moves between two children and sees nobody else', async ({ p
     'بياناتي',
     'المصرح لهم بالاستلام',
     'الصحة',
+    'الأدوية',
     'الموافقات',
     'المستندات',
   ]);

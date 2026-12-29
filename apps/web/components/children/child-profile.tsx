@@ -16,6 +16,7 @@ import { Documents } from './documents';
 import { Guardians } from './guardians';
 import { Avatar, PhotoStatus } from './media';
 import { Medical } from './medical';
+import { Medications } from './medications';
 import { Pickups } from './pickups';
 import { Facts, Loaded } from './section';
 
@@ -24,6 +25,7 @@ const TABS = [
   ['guardians', 'guardian:read'],
   ['pickups', 'pickup:read'],
   ['medical', 'medical:read'],
+  ['medications', 'med-auth:read'],
   ['consents', 'consent:read'],
   ['documents', 'document:read'],
 ] as const;
@@ -53,6 +55,7 @@ export function ChildProfile({ id }: { id: string }) {
                 guardians: () => <Guardians childId={id} />,
                 pickups: () => <Pickups childId={id} />,
                 medical: () => <Medical childId={id} />,
+                medications: () => <Medications childId={id} />,
                 consents: () => <Consents childId={id} />,
                 documents: () => <Documents childId={id} />,
               })[tab]()

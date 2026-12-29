@@ -149,6 +149,7 @@ export function defaults() {
       ],
     } as Schemas['ConsentSet'],
     documents: [] as Schemas['ChildDocument'][],
+    medications: [] as Schemas['MedicationAuthorization'][],
   };
 }
 
@@ -229,6 +230,9 @@ function read(data: ReturnType<typeof defaults>, { path, query }: Call): Answer 
         })),
     );
   }
+  if (path === '/medication-authorizations') {
+    return page(data.medications.filter(({ status }) => status === query.get('filter[status]')));
+  }
   if (path === '/authorized-pickups') {
     return page(
       data.pickups
@@ -255,6 +259,8 @@ function read(data: ReturnType<typeof defaults>, { path, query }: Call): Answer 
       };
     case 'medical-records':
       return { data: data.medical };
+    case 'medication-authorizations':
+      return { data: data.medications };
     case 'consents':
       return { data: data.consents };
     case 'documents':
