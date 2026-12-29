@@ -1,0 +1,49 @@
+# API Contract §2.13. The dashboards and the other exports are Sprint 7.
+
+analyticsExports:
+  post:
+    tags: [analytics]
+    operationId: analyticsExportCreate
+    summary: Export the published reports of a period
+    description: >-
+      Makes a CSV file in the background. Ask `GET /media/{id}` with the returned id until it is READY, and it
+      gives the link to download it, only to the person who asked. The file is gone after a day. Reports that
+      nobody approved are never in it. The owners are told of every export.
+    x-permission-code: analytics:export
+    x-rate-limit-tier: RL-C
+    x-audit-events: [SEC-DATA-001]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/analytics.yaml#/ExportRequest'
+    responses:
+      '202':
+        description: The file is being made.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/media.yaml#/MediaFile'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

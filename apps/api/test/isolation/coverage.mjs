@@ -531,6 +531,12 @@ export const ENDPOINT_PROBES = Object.freeze({
   childFeedList: byId('children', 'GET', '/children/{id}/feed'),
   childDailyReportList: byId('children', 'GET', '/children/{id}/daily-reports'),
   childDailyReportGet: byId('children', 'GET', '/children/{id}/daily-reports/2026-09-01'),
+  analyticsExportCreate: byId('branches', 'POST', '/analytics/exports', {
+    kind: 'daily_reports',
+    from: '2026-09-01',
+    to: '2026-09-02',
+    branch_id: '{id}',
+  }),
   classroomCareDueGet: byId('classrooms', 'GET', '/classrooms/{id}/care-due'),
   childMedicationAuthorizationList: byId(
     'children',

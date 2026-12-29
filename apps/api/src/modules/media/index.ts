@@ -1,5 +1,6 @@
 /** Public surface of Media (SAD §3.2 rule 1). */
-export { MediaModule, MediaWorkerModule } from './media.module.ts';
+export { MadeFilesModule, MediaModule, MediaWorkerModule } from './media.module.ts';
+export { MadeFiles } from './application/made-files.ts';
 export { MediaFiles, type Attachment } from './application/media-files.ts';
 export {
   MediaOwners,

@@ -1,0 +1,22 @@
+# API Contract §2.13.
+
+ExportKind:
+  type: string
+  enum: [daily_reports]
+
+ExportRequest:
+  type: object
+  required: [kind, from, to]
+  properties:
+    kind:
+      $ref: '#/ExportKind'
+    from:
+      type: string
+      format: date
+    to:
+      type: string
+      format: date
+      description: Included. At most 92 days in all.
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+  additionalProperties: false

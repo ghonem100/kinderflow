@@ -437,8 +437,8 @@ test('the enums that could be established carry their members', () => {
 // Domain events
 // ===========================================================================
 
-test('the §1.5 event catalog is transcribed whole', () => {
-  assert.equal(ALL_DOMAIN_EVENTS.length, 45);
+test('the §1.5 event catalog is transcribed whole, and one event is ours (DISC-046)', () => {
+  assert.equal(ALL_DOMAIN_EVENTS.length, 46);
   assert.ok(isDomainEventName('ChildWithdrawn'));
   assert.equal(isDomainEventName('ChildWithdrawnV2'), false);
 });
@@ -465,6 +465,7 @@ test('the operations are the ones listed here, and nothing else', () => {
     'activityEntryRemove',
     'activityEntrySync',
     'activityEntryUpdate',
+    'analyticsExportCreate',
     'attendanceAmendmentApprove',
     'attendanceAmendmentCreate',
     'attendanceAmendmentList',

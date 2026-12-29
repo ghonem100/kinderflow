@@ -20,6 +20,7 @@ import {
   guardianLinkUpdateRequestSchema,
   guardianUpdateRequestSchema,
   invitationAcceptRequestSchema,
+  exportRequestSchema,
   loginRequestSchema,
   notificationMarkReadRequestSchema,
   medicationAdministrationCreateRequestSchema,
@@ -58,6 +59,7 @@ import {
   ActivityEntryUpdateDto,
   ActivitySyncDto,
 } from '../dist/modules/activities/presentation/activities.dto.js';
+import { ExportRequestDto } from '../dist/modules/activities/presentation/exports.controller.js';
 import { MarkReadDto } from '../dist/modules/communication/presentation/notifications.dto.js';
 import {
   AuthorizationCreateDto,
@@ -762,6 +764,18 @@ CASES.push({
     },
   },
   optional: [],
+});
+CASES.push({
+  dto: ExportRequestDto,
+  schema: exportRequestSchema,
+  body: { kind: 'daily_reports', from: '2026-09-01', to: '2026-09-30' },
+  fields: {
+    kind: { valid: ['daily_reports'], invalid: ['PAYMENTS', '', 1, null] },
+    from: DAY,
+    to: DAY,
+    branch_id: ID,
+  },
+  optional: ['branch_id'],
 });
 
 const pipe = createValidationPipe();

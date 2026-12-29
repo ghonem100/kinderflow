@@ -15,7 +15,8 @@ export interface OwnedFile {
 }
 
 export interface Sight {
-  readonly branchId: string;
+  /** Null for what belongs to the whole nursery. */
+  readonly branchId: string | null;
   /** Those of the children in the picture whom the caller may know about. */
   readonly childIds: readonly string[];
   /** BR-19, decided anew for every link. */
