@@ -14,7 +14,7 @@ export default async function ParentLayout({ children }: { children: ReactNode }
   return (
     <DataProvider surface="parent">
       <ServiceWorkerSetup pages={pagesOf(access)} />
-      <AppShell access={access} status={<NotificationBell />}>
+      <AppShell access={access} status={<NotificationBell surface="parent" />}>
         {children}
       </AppShell>
     </DataProvider>

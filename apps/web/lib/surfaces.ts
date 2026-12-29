@@ -78,14 +78,14 @@ const access = (
 const RECORD_SECTIONS: readonly SectionId[] = ['children', 'reports'];
 const RECORD_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Design §06, row by row. The first surface is where the role lands. */
+/** Design §06, row by row. The first surface is where the role lands. The bell leads to `inbox`. */
 export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
   OWNER: [
     access(
       'console',
       ['dashboard', 'branches', 'children', 'staff', 'billing', 'analytics', 'messages'],
       ['settings', 'audit', 'subscription', 'exports'],
-      ['admissions'],
+      ['admissions', 'inbox'],
     ),
   ],
   BRANCH_MANAGER: [
@@ -94,15 +94,20 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       ['dashboard', 'classrooms', 'children', 'attendance', 'incidents', 'staff', 'messages'],
       // A manager approves a report when the teacher cannot (KF-S4-RPT-003).
       ['reports', 'approvals'],
-      ['admissions'],
+      ['admissions', 'inbox'],
     ),
   ],
   ACCOUNTANT: [
-    access('console', ['billing', 'invoices', 'payments', 'fee-plans', 'aging', 'exports']),
+    access(
+      'console',
+      ['billing', 'invoices', 'payments', 'fee-plans', 'aging', 'exports'],
+      [],
+      ['inbox'],
+    ),
   ],
   RECEPTIONIST: [
     access('gate', ['gate']),
-    access('console', ['children', 'admissions', 'messages']),
+    access('console', ['children', 'admissions', 'messages'], [], ['inbox']),
   ],
   TEACHER: [access('teacher', ['today', 'children', 'log', 'reports', 'inbox'])],
   PARENT: [
@@ -110,7 +115,6 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       'parent',
       ['feed', 'reports', 'messages', 'payments', 'more'],
       [],
-      // The bell in the top bar leads to the inbox.
       ['children', 'inbox'],
     ),
   ],

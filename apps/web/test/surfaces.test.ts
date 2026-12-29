@@ -87,13 +87,22 @@ test('whoever may admit a child can open the form, in the navigation or not', ()
     const may = ['OWNER', 'BRANCH_MANAGER', 'RECEPTIONIST'].includes(role);
     expect(canOpen([role], '/console/admissions'), role).toBe(may);
   }
-  expect(accessFor(['OWNER'], 'console')?.actions).toEqual(['admissions']);
+  expect(accessFor(['OWNER'], 'console')?.actions).toContain('admissions');
   // A receptionist who is also the manager sees it once, in the navigation.
-  expect(accessFor(['BRANCH_MANAGER', 'RECEPTIONIST'], 'console')?.actions).toEqual([]);
+  expect(accessFor(['BRANCH_MANAGER', 'RECEPTIONIST'], 'console')?.actions).not.toContain(
+    'admissions',
+  );
 });
 
 test('a manager who is also a parent is one or the other, by surface', () => {
   const roles = ['BRANCH_MANAGER', 'PARENT'] as const;
   expect(rolesOn(roles, 'parent')).toEqual(['PARENT']);
   expect(rolesOn(roles, 'console')).toEqual(['BRANCH_MANAGER']);
+});
+
+test('everyone who gets notifications can open them, and the platform has none', () => {
+  for (const role of ROLES) {
+    const open = surfacesOf([role]).some((surface) => canOpen([role], `/${surface}/inbox`));
+    expect(open, role).toBe(role !== 'SUPER_ADMIN');
+  }
 });

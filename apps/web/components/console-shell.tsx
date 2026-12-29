@@ -1,7 +1,7 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { Bell, Menu, PanelRightClose, PanelRightOpen, Search, X } from 'lucide-react';
+import { Menu, PanelRightClose, PanelRightOpen, Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -10,6 +10,7 @@ import { hrefFor, pageAt, type SectionId, type SurfaceAccess } from '@/lib/surfa
 import { AccountMenu } from './auth/account-menu';
 import { BottomNav, bottomNavItem } from './bottom-nav';
 import { LocaleSwitch } from './locale-switch';
+import { NotificationBell } from './notifications/bell';
 import { SectionIcon } from './section-icon';
 import { MAIN_ID, SkipLink } from './skip-link';
 
@@ -161,18 +162,12 @@ export function ConsoleShell({ access, children }: ConsoleShellProps) {
             </ol>
           </nav>
           <LocaleSwitch />
-          {/* Slots from Design §4.1. Each is enabled by the task that owns it. */}
+          {/* A slot from Design §4.1, enabled by the task that owns it. */}
           <button type="button" aria-label={t('shell.search')} disabled className={iconButton}>
             <Search aria-hidden className="size-5" />
           </button>
-          <button
-            type="button"
-            aria-label={t('shell.notifications')}
-            disabled
-            className={iconButton}
-          >
-            <Bell aria-hidden className="size-5" />
-          </button>
+          {/* The platform plane belongs to no nursery, and nobody notifies it. */}
+          {platform ? null : <NotificationBell surface="console" />}
           <AccountMenu surface={access.surface} />
         </header>
 

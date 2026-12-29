@@ -79,7 +79,7 @@ The teacher's quick log is `components/teacher/log`. Entries travel through the 
 - Editing one language drops the other, unless the teacher says that it is still right (`content.ts`).
 - `components/family` is the parent's feed and archive. A report's address is the child and the day: `/parent/reports/{child}?date=`. Feeds hold health data, so they are never kept on the device.
 - Photos come only from the `MediaRef`s in an answer. Never ask for a photo by any other id: the API leaves out what the consents do not allow, and `e2e/family.spec.ts` checks the requests.
-- `components/notifications` makes the text of a notification from its event name. A new event needs an entry in `KNOWN` and in the messages, else the general text shows.
+- `components/notifications` is the bell and the inbox of every nursery surface. Opening the inbox marks everything as read except unread `SAFETY` alerts, which stay on top until the person confirms them (KF-S5-NOTIF-003). It makes the text of a notification from its event name. A new event needs an entry in `KNOWN` and in the messages, else the general text shows.
 - `e2e/daily-loop.spec.ts` runs a day from the classroom to the family on two devices.
 
 ## Medicines
