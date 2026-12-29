@@ -3405,6 +3405,7 @@ export interface components {
             child: components["schemas"]["ChildReference"];
             /** Format: date */
             date: string;
+            timezone: components["schemas"]["Timezone"];
             content: components["schemas"]["ReportContent"];
             /** @description Who approved it. Null in a preview of a report that is not approved. */
             teacher_name: string | null;
@@ -3426,6 +3427,7 @@ export interface components {
         FeedDay: {
             /** Format: date */
             date: string;
+            timezone: components["schemas"]["Timezone"];
             attendance: components["schemas"]["FeedAttendance"][];
             /** @description Shown at once, not only when the report is published. */
             medications: components["schemas"]["MedicationAdministration"][];

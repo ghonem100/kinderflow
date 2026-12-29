@@ -14,6 +14,7 @@ import {
   CirclePause,
   CirclePlus,
   CircleX,
+  ClipboardList,
   Clock,
   CloudUpload,
   Copy,
@@ -43,6 +44,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smile,
+  Sparkles,
   StickyNote,
   Syringe,
   Trash2,
@@ -141,6 +143,11 @@ export const STATUS = {
     PENDING_REVIEW: as('ai', Eye, 'بانتظار المراجعة', 'Pending review'),
     APPROVED: as('success', CircleCheck, 'معتمد', 'Approved'),
     PUBLISHED: as('success', Send, 'منشور', 'Published'),
+  },
+  ReportSource: {
+    TEMPLATE: as('neutral', ClipboardList, 'من الأنشطة المسجّلة', 'From the logged activities'),
+    AI: as('ai', Sparkles, 'مسودة بالذكاء الاصطناعي', 'AI draft'),
+    EDITED: as('neutral', FilePen, 'عدّلها شخص', 'Edited by a person'),
   },
   AttendanceDirection: {
     CHECK_IN: as('success', LogIn, 'وصول', 'Check-in'),

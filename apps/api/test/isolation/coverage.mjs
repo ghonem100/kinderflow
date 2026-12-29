@@ -45,6 +45,14 @@ import crypto from 'node:crypto';
 /** A value that is unique per call, for UNIQUE columns in fixtures. */
 export const uniq = (prefix) => `${prefix}-${crypto.randomBytes(5).toString('hex')}`;
 
+/** Noon in Cairo on some day of its own: an authorization takes one dose a day. */
+const dayAndTime = () => {
+  const day = new Date(Date.UTC(2027, 0, 1 + crypto.randomInt(3000))).toISOString().slice(0, 10);
+  // 13:00 or, in summer, 14:00 at the branch.
+  return { given_on: day, given_at: `${day}T11:00:00Z` };
+};
+const aDay = () => dayAndTime().given_on;
+
 /** @type {ReadonlyArray<{ table: string, row: (tenantId: string, refs: Record<string, Record<string, unknown>>) => Record<string, unknown> }>} */
 export const TABLE_FIXTURES = Object.freeze([
   {
@@ -199,6 +207,9 @@ export const TABLE_FIXTURES = Object.freeze([
       ends_at: '2036-01-01T00:00:00Z',
       signed_by: refs.guardians.id,
       signature_ref: 'paper',
+      signed_name: 'Mona',
+      window_start: '12:00',
+      window_end: '14:00',
     }),
   },
   {
@@ -206,9 +217,10 @@ export const TABLE_FIXTURES = Object.freeze([
     row: (tenantId, refs) => ({
       tenant_id: tenantId,
       authorization_id: refs.medication_authorizations.id,
-      given_at: '2026-06-01T10:00:00Z',
+      ...dayAndTime(),
       dose: '5 ml',
       given_by: refs.users.id,
+      client_event_id: crypto.randomUUID(),
     }),
   },
   {
@@ -314,6 +326,43 @@ export const TABLE_FIXTURES = Object.freeze([
       category: 'ATTENDANCE',
       channel: 'EMAIL',
       enabled: false,
+    }),
+  },
+  {
+    table: 'activity_entries',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      branch_id: refs.branches.id,
+      classroom_id: refs.classrooms.id,
+      date: '2026-09-01',
+      type: 'MOOD',
+      payload: '{"mood":"HAPPY"}',
+      payload_version: 1,
+      occurred_at: '2026-09-01T09:00:00Z',
+      device_recorded_at: '2026-09-01T09:00:00Z',
+      client_event_id: crypto.randomUUID(),
+      recorded_by: refs.users.id,
+    }),
+  },
+  {
+    table: 'daily_reports',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      branch_id: refs.branches.id,
+      classroom_id: refs.classrooms.id,
+      date: aDay(),
+    }),
+  },
+  {
+    table: 'report_drafts',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      daily_report_id: refs.daily_reports.id,
+      source: 'TEMPLATE',
+      content_en: 'A good day.',
+      input_hash: '0'.repeat(64),
     }),
   },
   {

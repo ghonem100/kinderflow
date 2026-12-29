@@ -832,7 +832,7 @@ PublishedActivity:
 PublishedReport:
   type: object
   description: A report as the family sees it. Nothing about drafts, reviews or how the text was made (FL-10).
-  required: [id, child, date, content, teacher_name, activities, media, published_at]
+  required: [id, child, date, timezone, content, teacher_name, activities, media, published_at]
   properties:
     id:
       $ref: './common.yaml#/Uuid'
@@ -841,6 +841,8 @@ PublishedReport:
     date:
       type: string
       format: date
+    timezone:
+      $ref: './tenancy.yaml#/Timezone'
     content:
       $ref: '#/ReportContent'
     teacher_name:
@@ -875,11 +877,13 @@ FeedAttendance:
 
 FeedDay:
   type: object
-  required: [date, attendance, medications, report]
+  required: [date, timezone, attendance, medications, report]
   properties:
     date:
       type: string
       format: date
+    timezone:
+      $ref: './tenancy.yaml#/Timezone'
     attendance:
       type: array
       items:
