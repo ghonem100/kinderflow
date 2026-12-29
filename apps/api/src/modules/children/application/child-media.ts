@@ -13,11 +13,10 @@ import { requireValid } from '../../../shared-kernel/database/versioned.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { MediaFiles, MediaOwners, type MediaOwnerPolicy } from '../../media/index.ts';
 import { Places } from '../../tenancy/index.ts';
-import { mayShowChild, mayShowClassroom, type PhotoAnswers } from '../domain/photo-consent.ts';
+import { mayShowChild, mayShowClassroom } from '../domain/photo-consent.ts';
 import { IN_CARE } from '../domain/rules.ts';
 import { ChildAccess } from './child-access.ts';
-
-const NO_ANSWER: PhotoAnswers = { internal: false, group: false };
+import { PhotoConsent } from './photo-consent.ts';
 
 @Injectable()
 export class ChildMedia {
@@ -27,6 +26,7 @@ export class ChildMedia {
     private readonly children: ChildAccess,
     private readonly places: Places,
     private readonly files: MediaFiles,
+    private readonly consent: PhotoConsent,
     private readonly tripwire: CrossTenantTripwire,
   ) {
     const register = (type: MediaOwnerType, policy: MediaOwnerPolicy): void =>
@@ -70,13 +70,13 @@ export class ChildMedia {
       read: 'child:read',
       mayAdd: async (access, childId) => {
         const child = await this.children.hold(access, childId);
-        await this.requireConsent([childId], mayShowChild);
+        await this.consent.require([childId], mayShowChild);
         return child;
       },
       sight: async (access, { ownerId }) => {
         const { branchId } = await this.children.find(access, ownerId);
-        const [answers] = await this.answers([ownerId]);
-        return { branchId, childIds: [ownerId], consented: mayShowChild(answers!) };
+        const consented = mayShowChild((await this.consent.of([ownerId]))(ownerId));
+        return { branchId, childIds: [ownerId], consented };
       },
       removed: async (photoMediaId) => {
         await this.prisma.client.child.updateMany({
@@ -145,7 +145,7 @@ export class ChildMedia {
             code: 'unknown',
             message: 'there is no such child here',
           });
-        await this.requireConsent(childIds, (_, all) => mayShowClassroom(all, false));
+        await this.consent.require(childIds, (_, all) => mayShowClassroom(all, false));
         return place;
       },
       sight: async (access, { ownerId, childIds }) => {
@@ -155,7 +155,8 @@ export class ChildMedia {
         const known = await this.within(access, childIds);
         // A family sees it when their child is in it.
         if (!staff && known.length === 0) return null;
-        const consented = mayShowClassroom(await this.answers(childIds), !staff);
+        const answers = childIds.map(await this.consent.of(childIds));
+        const consented = mayShowClassroom(answers, !staff);
         return { branchId: place.branchId, childIds: known, consented };
       },
       removed: () => Promise.resolve(),
@@ -180,27 +181,5 @@ export class ChildMedia {
       orderBy: { id: 'asc' },
     });
     return rows.map(({ id }) => id);
-  }
-
-  private async requireConsent(
-    childIds: readonly string[],
-    rule: (first: PhotoAnswers, all: readonly PhotoAnswers[]) => boolean,
-  ): Promise<void> {
-    const answers = await this.answers(childIds);
-    if (!rule(answers[0] ?? NO_ANSWER, answers)) throw new AppError('CONSENT_REQUIRED');
-  }
-
-  /** One for each child, in the same order. */
-  private async answers(childIds: readonly string[]): Promise<PhotoAnswers[]> {
-    const granted = await this.prisma.client.consent.findMany({
-      where: { childId: { in: [...childIds] }, granted: true },
-      select: { childId: true, consentType: true },
-    });
-    const has = (id: string, type: string) =>
-      granted.some(({ childId, consentType }) => childId === id && consentType === type);
-    return childIds.map((id) => ({
-      internal: has(id, 'PHOTO_INTERNAL'),
-      group: has(id, 'PHOTO_GROUP'),
-    }));
   }
 }

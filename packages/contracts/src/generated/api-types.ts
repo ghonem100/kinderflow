@@ -2617,10 +2617,10 @@ export interface components {
         /** @enum {string} */
         MediaStatus: "UPLOADING" | "PROCESSING" | "READY" | "QUARANTINED" | "PURGED";
         /**
-         * @description What the file belongs to. `owner_id` is the child for the first three, and the classroom for the last.
+         * @description What the file belongs to. `owner_id` is the child for the first three, then the classroom and the activity. Only its author adds photos to an activity, until the report of the day is approved.
          * @enum {string}
          */
-        MediaOwnerType: "child_photo" | "pickup_photo" | "child_document" | "classroom_photo";
+        MediaOwnerType: "child_photo" | "pickup_photo" | "child_document" | "classroom_photo" | "activity_entry";
         MediaFile: {
             id: components["schemas"]["Uuid"];
             status: components["schemas"]["MediaStatus"];

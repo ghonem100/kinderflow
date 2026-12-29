@@ -6,8 +6,10 @@ MediaStatus:
 
 MediaOwnerType:
   type: string
-  description: What the file belongs to. `owner_id` is the child for the first three, and the classroom for the last.
-  enum: [child_photo, pickup_photo, child_document, classroom_photo]
+  description: >-
+    What the file belongs to. `owner_id` is the child for the first three, then the classroom and the activity.
+    Only its author adds photos to an activity, until the report of the day is approved.
+  enum: [child_photo, pickup_photo, child_document, classroom_photo, activity_entry]
 
 MediaFile:
   type: object

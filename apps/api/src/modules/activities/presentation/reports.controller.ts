@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { OPERATIONS } from '@kf/contracts';
 import type { Request } from 'express';
 
@@ -8,10 +19,11 @@ import { DayParamPipe } from '../../../shared-kernel/http/day-param.pipe.ts';
 import { IdParamPipe } from '../../../shared-kernel/http/id-param.pipe.ts';
 import { versionOf } from '../../../shared-kernel/http/if-match.ts';
 import { PageQueryDto, Paginator } from '../../../shared-kernel/http/pagination.ts';
+import { FeedService } from '../application/feed.service.ts';
 import { FamilyReports } from '../application/family-reports.ts';
 import { ReportsService } from '../application/reports.service.ts';
 import { ReportListQueryDto, ReportRejectDto, ReportUpdateDto } from './reports.dto.ts';
-import { publishedView, reportView, summaryView } from './report-views.ts';
+import { feedDayView, publishedView, reportView, summaryView } from './report-views.ts';
 
 /** A parent holds `report:read` too, and finds nothing among the reports of staff. */
 const scope = 'child';
@@ -96,8 +108,21 @@ export class ReportsController {
 export class FamilyReportsController {
   constructor(
     private readonly reports: FamilyReports,
+    private readonly days: FeedService,
     private readonly paginator: Paginator,
   ) {}
+
+  @Get('feed')
+  @Header('Cache-Control', 'private, no-store')
+  @ApiContract(fromContract(OPERATIONS, 'childFeedList', { scope }))
+  feed(@Req() req: Request, @Param('id', IdParamPipe) id: string, @Query() query: PageQueryDto) {
+    return this.paginator.page(
+      'child-feed',
+      query,
+      (keyset) => this.days.list(tenantOf(req), accessOf(req), id, keyset),
+      feedDayView,
+    );
+  }
 
   @Get('daily-reports')
   @ApiContract(fromContract(OPERATIONS, 'childDailyReportList', { scope }))

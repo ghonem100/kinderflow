@@ -1,7 +1,7 @@
 /** Files, for the modules whose records point to them. All inside a unit of work. */
 import { Injectable } from '@nestjs/common';
 
-import type { MediaAsset } from '../../../generated/prisma/client.ts';
+import type { MediaAsset, Prisma } from '../../../generated/prisma/client.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { ObjectStore, type Link } from '../../../shared-kernel/storage/object-store.ts';
 import { isImage } from '../domain/files.ts';
@@ -19,6 +19,11 @@ export interface FileLinks {
 export type Attachment = 'attached' | 'unknown' | 'waiting' | 'taken' | 'rejected';
 
 const THUMB_TYPE = 'image/webp';
+const IN_USE = {
+  attachedAt: { not: null },
+  deletedAt: null,
+  status: { in: ['PROCESSING', 'READY'] },
+} satisfies Prisma.MediaAssetWhereInput;
 
 @Injectable()
 export class MediaFiles {
@@ -40,6 +45,44 @@ export class MediaFiles {
       data: { attachedAt: new Date() },
     });
     return count === 1 ? 'attached' : 'taken';
+  }
+
+  /** Photos that belong to these, in the order they came. The caller decides who sees them. */
+  photosOf(type: string, ownerIds: readonly string[]): Promise<MediaAsset[]> {
+    if (ownerIds.length === 0) return Promise.resolve([]);
+    return this.prisma.client.mediaAsset.findMany({
+      where: { ...IN_USE, ownerType: type, ownerId: { in: [...ownerIds] } },
+      orderBy: { id: 'asc' },
+    });
+  }
+
+  /** Those with any of the children in them, uploaded from `since` until before `until`. */
+  async photosWith(
+    type: string,
+    childIds: readonly string[],
+    { since, until }: { readonly since: Date; readonly until: Date },
+  ): Promise<{ readonly photo: MediaAsset; readonly childIds: readonly string[] }[]> {
+    const rows = await this.prisma.client.mediaAsset.findMany({
+      where: {
+        ...IN_USE,
+        ownerType: type,
+        createdAt: { gte: since, lt: until },
+        children: { some: { childId: { in: [...childIds] } } },
+      },
+      include: { children: { select: { childId: true } } },
+      orderBy: { id: 'asc' },
+    });
+    return rows.map(({ children, ...photo }) => ({
+      photo,
+      childIds: children.map(({ childId }) => childId),
+    }));
+  }
+
+  async discardOf(type: string, ownerId: string): Promise<void> {
+    await this.prisma.client.mediaAsset.updateMany({
+      where: { ownerType: type, ownerId, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
   }
 
   /** Gone for everyone now. The sweep frees the storage later. */

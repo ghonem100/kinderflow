@@ -3,14 +3,18 @@ import { Module } from '@nestjs/common';
 import { AttendanceModule } from '../attendance/index.ts';
 import { ChildrenModule } from '../children/index.ts';
 import { IamModule } from '../iam/index.ts';
+import { MediaModule } from '../media/index.ts';
 import { ActivitiesService } from './application/activities.service.ts';
+import { ActivityMedia } from './application/activity-media.ts';
 import { AuthorizationsService } from './application/authorizations.service.ts';
 import { CareDueService } from './application/care-due.service.ts';
+import { DayMedia } from './application/day-media.ts';
 import { DayReader } from './application/day-reader.ts';
 import { DosesService } from './application/doses.service.ts';
 import { ReportDrafter } from './application/drafter.ts';
 import { EntryReader } from './application/entries.ts';
 import { FamilyReports } from './application/family-reports.ts';
+import { FeedService } from './application/feed.service.ts';
 import { ActivityRecorder } from './application/recorder.ts';
 import { ReportDays } from './application/report-days.ts';
 import { ReportOpener } from './application/report-opener.ts';
@@ -22,7 +26,7 @@ import { MedicationController } from './presentation/medication.controller.ts';
 import { FamilyReportsController, ReportsController } from './presentation/reports.controller.ts';
 
 @Module({
-  imports: [AttendanceModule, ChildrenModule, IamModule],
+  imports: [AttendanceModule, ChildrenModule, IamModule, MediaModule],
   controllers: [
     ActivitiesController,
     MedicationController,
@@ -31,13 +35,16 @@ import { FamilyReportsController, ReportsController } from './presentation/repor
   ],
   providers: [
     ActivitiesService,
+    ActivityMedia,
     ActivityRecorder,
     AuthorizationsService,
     CareDueService,
+    DayMedia,
     DayReader,
     DosesService,
     EntryReader,
     FamilyReports,
+    FeedService,
     ReportDays,
     ReportDrafter,
     ReportReader,
