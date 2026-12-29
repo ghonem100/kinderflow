@@ -26,6 +26,8 @@ export const SEVERITIES = [
 
 const RESOURCE = 'incidents';
 const REFRESH_MS = 60_000;
+/** The family is told by the worker, moments after the approval. */
+const TELLING_MS = 3_000;
 
 export interface IncidentFilter {
   readonly 'filter[waiting]'?: true;
@@ -57,6 +59,8 @@ export function useIncident(id: string) {
       queryKey: key,
       queryFn: ({ signal }) => api.request('get', '/incidents/{id}', { params: { id }, signal }),
       select: ({ data }) => data,
+      refetchInterval: ({ state }) =>
+        state.data?.data.status === 'APPROVED' ? TELLING_MS : REFRESH_MS,
     }),
     /** Every change answers with the whole record, and can move it between the lists. */
     put: (answer: { data: Incident }) => {

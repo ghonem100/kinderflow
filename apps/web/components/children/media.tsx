@@ -102,8 +102,7 @@ export function PhotoStatus({ mediaId }: { mediaId: string | null }) {
   );
 }
 
-/** `incident` joins the contract with the API of incidents (KF-S5-COMM-006). */
-type OwnerType = components['schemas']['MediaOwnerType'] | 'incident';
+type OwnerType = components['schemas']['MediaOwnerType'];
 const MB = 1024 * 1024;
 export const IMAGES = ['image/jpeg', 'image/png', 'image/webp'];
 const PDF = 'application/pdf';
@@ -129,7 +128,7 @@ export function useUpload(ownerType: OwnerType, ownerId: string) {
           filename: file.name.slice(-255),
           mime: file.type,
           size: file.size,
-          owner_type: ownerType as components['schemas']['MediaOwnerType'],
+          owner_type: ownerType,
           owner_id: ownerId,
         },
       });

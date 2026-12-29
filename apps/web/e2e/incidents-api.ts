@@ -116,8 +116,14 @@ export async function fakeIncidents(
         state.rows = state.rows.map((one) => (one === row ? next : one));
         return { json: { data: family ? { ...next, review: null } : next } };
       };
-      if (method === 'GET') return { json: { data: family ? { ...row, review: null } : row } };
       const now = new Date().toISOString();
+      if (method === 'GET') {
+        // The worker tells the family after the approval was answered.
+        const told: Incident =
+          row.status === 'APPROVED' ? { ...row, status: 'NOTIFIED', notified_at: now } : row;
+        state.rows = state.rows.map((one) => (one === row ? told : one));
+        return { json: { data: family ? { ...told, review: null } : told } };
+      }
       if (step === 'acknowledge') {
         const acknowledgment = {
           guardian_name: 'منى سالم',
@@ -144,10 +150,7 @@ export async function fakeIncidents(
         return problem(409, 'VERSION_CONFLICT');
       }
       if (step === 'approve') {
-        return answer(
-          { status: 'NOTIFIED', approved_at: now, notified_at: now },
-          { approved_by: MANAGER },
-        );
+        return answer({ status: 'APPROVED', approved_at: now }, { approved_by: MANAGER });
       }
       if (step === 'close') {
         return answer({ status: 'CLOSED' }, { closed_at: now, close_note: body.note as string });
