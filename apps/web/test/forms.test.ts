@@ -89,7 +89,16 @@ test('an amount becomes minor units, and one with two readings stays a mistake',
     formOf(`
       <input name="/amount_minor" data-currency="EGP" value="١٬٢٥٠٫٥" />
       <input name="/allocations/0/amount_minor" data-currency="EGP" value="12,5" />
+      <input name="/rate_bp" data-percent value="12.5" />
+      <input name="/due_days" data-integer value="٧" />
+      <input name="/grace_days" data-integer value="1.5" />
     `),
   );
-  expect(body).toEqual({ amount_minor: 125050, allocations: [{ amount_minor: '12,5' }] });
+  expect(body).toEqual({
+    amount_minor: 125050,
+    allocations: [{ amount_minor: '12,5' }],
+    rate_bp: 1250,
+    due_days: 7,
+    grace_days: '1.5',
+  });
 });

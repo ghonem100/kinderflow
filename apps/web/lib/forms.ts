@@ -5,7 +5,8 @@
  * the schema's issues and the API's `errors[]` then all speak of the same
  * names, and nothing has to translate between them.
  */
-import { parseAmount, type Messages } from '@kf/i18n';
+import type { Messages } from '@kf/i18n';
+import { isCurrency, parseMoney, type Money } from '@kf/shared';
 import { ApiError, type ErrorMessageKey } from './api/error';
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
@@ -92,6 +93,17 @@ export function fillIn(
   }
 }
 
+/** The amount that a person typed. Spaces and invisible direction marks come along with a paste. */
+export const amountIn = (text: string, currency: string): Money | null =>
+  isCurrency(currency)
+    ? parseMoney(text.replace(/[\s\u200E\u200F\u061C\u2066-\u2069]/g, ''), currency)
+    : null;
+
+const wholeIn = (text: string): number | null => {
+  const digits = toLatinDigits(text);
+  return /^\d{1,9}$/.test(digits) ? Number(digits) : null;
+};
+
 function valueOf(control: Control): Json | undefined {
   if (control instanceof HTMLInputElement) {
     if (control.type === 'file') return undefined;
@@ -104,8 +116,11 @@ function valueOf(control: Control): Json | undefined {
   const text = control.value.trim();
   if (text === '') return 'nullable' in control.dataset ? null : undefined;
   if (control.type === 'tel') return normalizePhone(text);
-  // What cannot be read as an amount goes on as text, and the schema refuses it.
-  if (control.dataset.currency) return parseAmount(text, control.dataset.currency) ?? text;
+  // What cannot be read as a number goes on as text, and the schema refuses it.
+  if (control.dataset.currency) return amountIn(text, control.dataset.currency)?.minor ?? text;
+  // Percentages are integers too: 12.5% is 1250 basis points, which are hundredths like piastres.
+  if ('percent' in control.dataset) return amountIn(text, 'EGP')?.minor ?? text;
+  if ('integer' in control.dataset) return wholeIn(text) ?? text;
   return control.name.endsWith('/national_id') ? normalizeId(text) : text;
 }
 
@@ -172,6 +187,21 @@ const BY_FIELD: Readonly<Record<string, keyof Messages['fields']['invalid']>> = 
   occurred_at: 'time',
   pickup_person_id: 'person',
   presented_person: 'person',
+  amount_minor: 'amount',
+  rate_bp: 'percent',
+  position: 'number',
+  from_child: 'number',
+  due_days: 'number',
+  grace_days: 'number',
+  reminder_days: 'days',
+  fee_plan_id: 'choice',
+  period: 'choice',
+  method: 'choice',
+  cycle_month: 'choice',
+  starts_on: 'date',
+  ends_on: 'endDate',
+  received_at: 'pastTime',
+  payment_instructions: 'other',
 };
 
 export const problemsAt = (pointers: readonly string[]): Problems =>

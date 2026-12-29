@@ -1,6 +1,7 @@
 import { AnnouncementSection } from '@/components/announcements/announcements';
 import { Admission } from '@/components/admission/admission';
 import { ManagerAttendance } from '@/components/attendance/manager/manager';
+import { BILLING_SECTIONS, BillingSection } from '@/components/billing/billing';
 import { ApprovalQueue, Children } from '@/components/children/children';
 import { IncidentSection } from '@/components/incidents/incidents';
 import { MessageSection } from '@/components/messages/messages';
@@ -13,6 +14,9 @@ import { requirePage } from '@/lib/require-access';
 
 export default async function Page({ params }: { params: Promise<{ section?: string[] }> }) {
   const { section, record } = await requirePage('console', params);
+  if (BILLING_SECTIONS.includes(section)) {
+    return <BillingSection surface="console" section={section} record={record} />;
+  }
   if (section === 'admissions') return <Admission />;
   if (section === 'attendance') return <ManagerAttendance />;
   if (section === 'incidents') return <IncidentSection surface="console" record={record} />;

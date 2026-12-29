@@ -5,6 +5,7 @@ import { Button, StatusBadge } from '@kf/ui';
 import { QrCode } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { ChildFees } from '@/components/billing/child-fees';
 import { ChildIncidents } from '@/components/incidents/list';
 import { useViewer } from '@/components/roles';
 import { Tabs } from '@/components/tabs';
@@ -30,6 +31,7 @@ const TABS = [
   ['consents', 'consent:read'],
   ['incidents', 'incident:read'],
   ['documents', 'document:read'],
+  ['fees', 'fee-assignment:read'],
 ] as const;
 
 const hasLeft = ({ status }: Child) =>
@@ -38,9 +40,13 @@ const hasLeft = ({ status }: Child) =>
 /** One child, with the parts of the record that the person's role may read (Design §05). */
 export function ChildProfile({ id }: { id: string }) {
   const t = useTranslations('children');
+  const locale = useLocale();
   const { can, surface } = useViewer();
   const child = useChild(id);
-  const tabs = TABS.filter(([, code]) => can(code)).map(([tab]) => ({
+  const tabs = TABS.filter(
+    // A family has a page of its own for money.
+    ([tab, code]) => can(code) && !(surface === 'parent' && tab === 'fees'),
+  ).map(([tab]) => ({
     id: tab,
     // The API shows a parent only themself among the guardians.
     label: t(surface === 'parent' && tab === 'guardians' ? 'tabs.myDetails' : `tabs.${tab}`),
@@ -61,6 +67,7 @@ export function ChildProfile({ id }: { id: string }) {
                 consents: () => <Consents childId={id} />,
                 incidents: () => <ChildIncidents child={data} />,
                 documents: () => <Documents childId={id} />,
+                fees: () => <ChildFees childId={id} name={data.name[locale]} />,
               })[tab]()
             }
           </Tabs>

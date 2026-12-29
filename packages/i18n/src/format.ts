@@ -124,39 +124,13 @@ export function formatMoney({ amount_minor, currency }: Money, locale: Locale): 
   return signed(locale, amount_minor < 0, amount) + NO_BREAK_SPACE + label;
 }
 
-const ARABIC_DIGIT = /[\u0660-\u0669\u06F0-\u06F9]/g;
-
 /** What stands beside an amount: `ج.م`, or `EGP` in English. */
 export const currencyLabel = (currency: string, locale: Locale): string =>
   currencyInfo(currency, locale).label;
 
-/** How many digits follow the decimal point: 2 for EGP, 3 for KWD. */
-export const minorDigits = (currency: string): number => currencyInfo(currency, 'en').digits;
-
-/**
- * An amount as a person types it, in minor units: `1,250.5` is 125050 piastres.
- * Null for anything that has two readings, such as `12,5`, and for a fraction
- * smaller than the minor unit. The digits never pass through a float.
- */
-export function parseAmount(text: string, currency: string): number | null {
-  const plain = text
-    .replace(/[\s\u200E\u200F\u061C\u2066-\u2069]/g, '')
-    // Both blocks start at a multiple of 16, so the low bits are the digit.
-    .replace(ARABIC_DIGIT, (digit) => String(digit.charCodeAt(0) & 0xf))
-    .replaceAll('\u066C', ',')
-    .replaceAll('\u066B', '.');
-  const match = /^(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d+))?$/.exec(plain);
-  if (!match) return null;
-  const [, whole = '', fraction = ''] = match;
-  const digits = minorDigits(currency);
-  if (fraction.length > digits) return null;
-  const minor = Number(whole.replaceAll(',', '') + fraction.padEnd(digits, '0'));
-  return Number.isSafeInteger(minor) ? minor : null;
-}
-
 /** The value of an amount field: `125050` becomes `1250.50`, and whole amounts have no fraction. */
 export function amountText(amount_minor: number, currency: string): string {
-  const digits = minorDigits(currency);
+  const { digits } = currencyInfo(currency, 'en');
   const text = String(Math.abs(amount_minor)).padStart(digits + 1, '0');
   const whole = text.slice(0, text.length - digits);
   const fraction = text.slice(text.length - digits);
@@ -190,6 +164,16 @@ export const formatTime = (
     hourCycle: 'h23',
     timeZone,
   }).format(toDate(value));
+
+/** `January 2027`, from the `2027-01` of the API. */
+export const formatMonth = (month: string, locale: Locale): string =>
+  dateFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${month}-01T00:00:00Z`),
+  );
+
+/** `3 January 2027`, from a calendar day of the API. It is the same day in every time zone. */
+export const formatDay = (day: string, locale: Locale): string =>
+  formatDate(`${day}T00:00:00Z`, locale, { timeZone: 'UTC' });
 
 export const formatDateTime = (
   value: Date | string,

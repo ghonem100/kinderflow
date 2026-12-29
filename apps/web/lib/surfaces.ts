@@ -37,6 +37,9 @@ export type SectionId =
   | 'invoices'
   | 'payments'
   | 'fee-plans'
+  | 'cycle'
+  | 'record-payment'
+  | 'credit-notes'
   | 'aging'
   | 'exports'
   | 'analytics'
@@ -83,6 +86,8 @@ const RECORD_SECTIONS: readonly SectionId[] = [
   'incidents',
   'messages',
   'announcements',
+  'invoices',
+  'payments',
 ];
 const RECORD_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -93,7 +98,17 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       'console',
       ['dashboard', 'branches', 'children', 'staff', 'billing', 'analytics', 'messages'],
       ['incidents', 'announcements', 'settings', 'audit', 'subscription', 'exports'],
-      ['admissions', 'inbox', 'preferences'],
+      [
+        'admissions',
+        'inbox',
+        'preferences',
+        // The billing page leads to these.
+        'invoices',
+        'payments',
+        'fee-plans',
+        'aging',
+        'credit-notes',
+      ],
     ),
   ],
   BRANCH_MANAGER: [
@@ -102,7 +117,8 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       ['dashboard', 'classrooms', 'children', 'attendance', 'incidents', 'staff', 'messages'],
       // A manager approves a report when the teacher cannot (KF-S4-RPT-003).
       ['reports', 'approvals', 'announcements'],
-      ['admissions', 'inbox', 'preferences'],
+      // An invoice or a receipt opens from the fees in a child's record.
+      ['admissions', 'inbox', 'preferences', 'invoices', 'payments'],
     ),
   ],
   ACCOUNTANT: [
@@ -110,7 +126,7 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       'console',
       ['billing', 'invoices', 'payments', 'fee-plans', 'aging', 'exports'],
       [],
-      ['inbox', 'preferences'],
+      ['inbox', 'preferences', 'cycle', 'record-payment', 'credit-notes'],
     ),
   ],
   RECEPTIONIST: [
@@ -118,8 +134,9 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
     access(
       'console',
       ['children', 'admissions', 'messages'],
-      ['incidents', 'announcements'],
-      ['inbox', 'preferences'],
+      // Cash at the door (RBAC §3, Design §07).
+      ['incidents', 'announcements', 'payments'],
+      ['inbox', 'preferences', 'record-payment'],
     ),
   ],
   TEACHER: [
@@ -136,7 +153,7 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       'parent',
       ['feed', 'reports', 'messages', 'payments', 'more'],
       [],
-      ['children', 'inbox', 'preferences', 'incidents', 'announcements'],
+      ['children', 'inbox', 'preferences', 'incidents', 'announcements', 'invoices'],
     ),
   ],
   SUPER_ADMIN: [access('platform', ['tenants', 'health', 'flags', 'break-glass', 'exports'])],

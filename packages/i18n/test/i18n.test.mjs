@@ -9,11 +9,12 @@ import {
   directionOf,
   formatDate,
   formatDateTime,
+  formatDay,
   formatMoney,
+  formatMonth,
   formatNumber,
   formatPercent,
   formatTime,
-  parseAmount,
 } from '@kf/i18n';
 
 /** Shows invisible characters by name so an expectation can be read. */
@@ -94,33 +95,22 @@ test('both catalogs hold the same keys and no empty text', () => {
   for (const [key, value] of [...ar, ...en]) assert.ok(value.trim(), key);
 });
 
-test('an amount is read the way people type it, and never guessed', () => {
-  for (const [typed, minor] of [
-    ['1250', 125000],
-    ['1,250.5', 125050],
-    [' 1 250.05 ', 125005],
-    ['١٬٢٥٠٫٥٠', 125050],
-    ['۱۲۵۰', 125000],
-    ['0.29', 29],
-    ['0', 0],
-    // 12.5 or 125? Nobody knows.
-    ['12,5', null],
-    ['1,25,000', null],
-    ['1.005', null],
-    ['-5', null],
-    ['', null],
-    ['abc', null],
-    ['99999999999999999', null],
+test('the value of an amount field is plain digits that read back as the same amount', () => {
+  for (const [minor, text] of [
+    [0, '0'],
+    [1, '0.01'],
+    [29, '0.29'],
+    [125050, '1250.50'],
+    [125000, '1250'],
+    [-50, '-0.50'],
   ]) {
-    assert.equal(parseAmount(typed, 'EGP'), minor, typed);
+    assert.equal(amountText(minor, 'EGP'), text);
   }
-  assert.equal(parseAmount('1.005', 'KWD'), 1005);
+  assert.equal(amountText(1005, 'KWD'), '1.005');
 });
 
-test('an amount in a field reads back as the same amount', () => {
-  for (const minor of [0, 1, 29, 100, 125050, 125000]) {
-    assert.equal(parseAmount(amountText(minor, 'EGP'), 'EGP'), minor);
-  }
-  assert.equal(amountText(125000, 'EGP'), '1250');
-  assert.equal(amountText(-50, 'EGP'), '-0.50');
+test('months and calendar days do not move with the time zone', () => {
+  assert.equal(formatMonth('2027-01', 'en'), 'January 2027');
+  assert.equal(formatMonth('2027-01', 'ar'), 'يناير 2027');
+  assert.equal(formatDay('2027-01-01', 'en'), '1 January 2027');
 });

@@ -117,6 +117,16 @@ A draft says what wrote it (`content_source`), from which activities (`drafting.
 
 `components/settings/ai.tsx`: an owner switches AI drafts on and off, chooses the language and sees the usage. While the platform offers no AI (`is_available`), it cannot be switched on.
 
+## Billing
+
+`components/billing`. Every query sits under one key (`useBillingKey`), so a write refreshes invoices, balances and ages together, and nothing about money is kept on the device. An amount is an integer of minor units: calculate with `Money` of `@kf/shared`, show it with `Money` of `components/money`, and read it with `AmountInput`, which accepts Arabic digits and never guesses (`1.500` is refused). ESLint refuses arithmetic on a name that ends in `_minor`.
+
+- **A month** (`cycle.tsx`): the preview, the run with its progress, the drafts, and issuing. What stands out comes first. A draft with an unusual or zero total has to be ticked by hand, and one with a manual discount cannot be ticked before the owner approves. Issuing sends the versions on the screen, 200 at a time, and a retry repeats the same keys.
+- **An invoice** (`invoice.tsx`): only a draft changes. After that a credit note takes something off, once the owner approves it.
+- **Who sees what**: the accountant has the navigation, the owner comes by the billing page, and reception and managers see the fees tab of a child. An accountant sees names of children and nothing else about them.
+
+`e2e/billing-api.ts` is the stand-in. It keeps the rules: versions, idempotency keys, oldest invoice first, credit.
+
 ## Medicines
 
 `components/children/medications.tsx` holds a guardian's signed permissions: a tab in the child's record, and the manager's approval queue. The teacher's list of the day is `components/teacher/care.tsx`. Neither is kept on the device, and a dose is recorded online only, because the server checks the permission at that moment (BR-06).
