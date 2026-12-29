@@ -341,6 +341,18 @@ export const en: Messages = {
     draftWritten: "Draft, written automatically from the day's activities",
     draftEdited: 'Draft, edited',
     draftHint: 'The family does not see it before it is approved.',
+    draftAi:
+      '{count, plural, =0 {AI draft} one {AI draft from one logged activity} other {AI draft from # logged activities}}',
+    draftAiHint:
+      'Check the text against the activities. The family sees nothing before you approve.',
+    madeFrom: 'Activities that the draft was made from',
+    drafting: 'Drafting from the logged activities. This can take half a minute.',
+    fallback: 'AI is unavailable now, so the standard template was used',
+    fallbackHint: 'You can edit and approve the text as usual.',
+    quotaUsed: 'The drafts for today are used up.',
+    quotaEdit: 'You can still edit the text yourself.',
+    quotaLeft:
+      '{count, plural, =0 {No drafts left today} one {One draft left today} other {# drafts left today}}',
     redraft: 'Write the draft again',
     redraftTitle: 'Write the draft again?',
     redraftBody: 'It will be written anew from the activities as they are now.',

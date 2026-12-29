@@ -104,6 +104,10 @@ export interface FakeReports {
   /** What the draft writer makes of the entries of a day. */
   write: (entries: readonly ActivityEntry[]) => ReportContent;
   published: () => PublishedReport[];
+  /** A new draft is ready once this resolves. */
+  writing: Promise<void>;
+  /** Then the template writes the draft. */
+  aiIsDown: boolean;
 }
 
 const PIXEL = Buffer.from(
@@ -120,6 +124,8 @@ export async function fakeReports(
     calls: [],
     media: [],
     write: () => TEXT,
+    writing: Promise.resolve(),
+    aiIsDown: false,
     published: () =>
       api.rows
         .filter(({ status }) => status === 'PUBLISHED')
@@ -128,7 +134,7 @@ export async function fakeReports(
   };
   const now = () => new Date().toISOString();
 
-  await context.route(/\/api\/v1\/daily-reports(\?|\/|$)/, (route: Route) => {
+  await context.route(/\/api\/v1\/daily-reports(\?|\/|$)/, async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
     const [, id, step] = url.pathname.replace('/api/v1/', '').split('/');
@@ -176,9 +182,20 @@ export async function fakeReports(
       });
     }
     if (step === 'request-draft') {
+      const { drafting } = row;
+      if (!drafting.can_redraft) return route.fulfill(problem(422, 'AI_QUOTA_EXCEEDED'));
+      await api.writing;
+      const left = drafting.redrafts_left === null ? null : drafting.redrafts_left - 1;
       return answer({
         content: api.write(row.activities),
-        content_source: 'TEMPLATE',
+        content_source: drafting.uses_ai && !api.aiIsDown ? 'AI' : 'TEMPLATE',
+        drafting: {
+          ...drafting,
+          redrafts_left: left,
+          can_redraft: left !== 0,
+          is_fallback: drafting.uses_ai && api.aiIsDown,
+          activity_ids: row.activities.map(({ id: used }) => used),
+        },
         status: 'PENDING_REVIEW',
         is_stale: false,
         opened_at: null,

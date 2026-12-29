@@ -1,7 +1,7 @@
 'use client';
 
 import type { RequestBodyOf } from '@kf/contracts';
-import { formatDate, formatDateTime } from '@kf/i18n';
+import { formatDate, formatDateTime, formatTime } from '@kf/i18n';
 import { Button, StatusBadge, Textarea, toast } from '@kf/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, FileText, RefreshCw, TriangleAlert, Undo2 } from 'lucide-react';
@@ -9,7 +9,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Timeline } from '@/components/activity/timeline';
+import { useDescribe } from '@/components/activity/describe';
+import { Timeline, showActivity } from '@/components/activity/timeline';
 import { useBranchZone } from '@/components/attendance/manager/data';
 import { RosterReady } from '@/components/attendance/parts';
 import { usePlaces, versionTag } from '@/components/children/data';
@@ -129,7 +130,7 @@ function Report(props: ReportProps) {
             // Before the text on a phone would hide it; the sources come after what they explain.
             <section className="rounded-lg border border-default bg-surface p-4 shadow-1">
               <h2 className="mb-4 text-h3 font-semibold">{t('sources')}</h2>
-              <Timeline activities={activities} timeZone={timeZone} />
+              <Timeline activities={activities} timeZone={timeZone} anchored />
             </section>
           ) : null}
         </div>
@@ -191,6 +192,60 @@ function Notice({
   );
 }
 
+/** Which entries the draft was made from. Each leads to the entry itself (Design §12). */
+function Provenance({ report, timeZone }: Pick<ReportProps, 'report' | 'timeZone'>) {
+  const t = useTranslations('reports');
+  const locale = useLocale();
+  const clock = (moment: string) => formatTime(moment, locale, { timeZone });
+  const describe = useDescribe(clock);
+  // An entry that was deleted since is no longer there to be shown. The draft is stale then.
+  const used = report.drafting.activity_ids.flatMap(
+    (id) => report.activities.find((activity) => activity.id === id) ?? [],
+  );
+  if (used.length === 0) return null;
+  return (
+    <ul aria-label={t('madeFrom')} className="mt-3 flex flex-wrap gap-2">
+      {used.map(({ id, type, payload, occurred_at }) => (
+        <li key={id}>
+          <button
+            type="button"
+            onClick={() => showActivity(id)}
+            className="focus-ring inline-flex min-h-touch items-center gap-2 rounded-full border border-ai-600 bg-surface px-4 text-body-sm font-medium"
+          >
+            {describe(type, payload).title}
+            <span className="text-secondary">{clock(occurred_at)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Design §12: the counter stays away until the quota is nearly used up. */
+const NEAR_LIMIT = 5;
+
+function Quota({ report }: Pick<ReportProps, 'report'>) {
+  const t = useTranslations('reports');
+  const { can_redraft, redrafts_left: left } = report.drafting;
+  if (!can_redraft) {
+    return <p className="mt-1">{[t('quotaUsed'), report.content && t('quotaEdit')].join(' ')}</p>;
+  }
+  return left !== null && left <= NEAR_LIMIT ? (
+    <p className="mt-1 text-body-sm">{t('quotaLeft', { count: left })}</p>
+  ) : null;
+}
+
+/** A model takes up to half a minute. The template answers at once and needs no words. */
+const Drafting = () => {
+  const t = useTranslations('reports');
+  return (
+    <div role="status" className="flex flex-col gap-2 rounded-lg bg-ai-100 p-4">
+      <p className="font-medium">{t('drafting')}</p>
+      <div aria-hidden className="h-2 w-full animate-skeleton rounded-full bg-ai-600" />
+    </div>
+  );
+};
+
 function useDraftRequest({ report, put, reload }: ReportProps) {
   const api = useApi();
   return useMutation({
@@ -208,15 +263,24 @@ function NoDraft(props: ReportProps) {
   const t = useTranslations('reports');
   const { can } = useViewer();
   const draft = useDraftRequest(props);
-  const possible = can('report:update') && props.report.activities.length > 0;
+  const { activities, drafting } = props.report;
+  const possible = can('report:update') && activities.length > 0;
   return (
     <>
       <p className="text-secondary">{t(possible ? 'noDraft' : 'empty')}</p>
       <Failure error={draft.error} />
+      {draft.isPending && drafting.uses_ai ? <Drafting /> : null}
       {possible ? (
-        <Button className="self-start" loading={draft.isPending} onClick={() => draft.mutate()}>
-          {t('draftNow')}
-        </Button>
+        <div>
+          <Button
+            disabled={!drafting.can_redraft}
+            loading={draft.isPending}
+            onClick={() => draft.mutate()}
+          >
+            {t('draftNow')}
+          </Button>
+          <Quota report={props.report} />
+        </div>
       ) : null}
     </>
   );
@@ -268,6 +332,7 @@ function Draft(props: ReportProps) {
   // Someone else changed the text under what was typed here.
   const overtaken = typed !== null && changedIn(typed.read, server).length > 0;
   const mayEdit = can('report:update');
+  const { drafting } = report;
 
   const opened = report.opened_at !== null;
   const open = useMutation({
@@ -316,25 +381,42 @@ function Draft(props: ReportProps) {
       <Notice
         tone="ai"
         icon={FileText}
-        title={t(report.content_source === 'EDITED' ? 'draftEdited' : 'draftWritten')}
+        title={
+          report.content_source === 'AI'
+            ? t('draftAi', { count: drafting.activity_ids.length })
+            : t(report.content_source === 'EDITED' ? 'draftEdited' : 'draftWritten')
+        }
       >
-        <p className="mt-1">{t('draftHint')}</p>
+        <p className="mt-1">{t(report.content_source === 'AI' ? 'draftAiHint' : 'draftHint')}</p>
+        <Provenance report={report} timeZone={props.timeZone} />
         {mayEdit && !report.is_stale ? (
           <Button
             variant="ghost"
             icon={<RefreshCw />}
             className="mt-1 -ms-3 px-3"
+            disabled={!drafting.can_redraft}
             onClick={() => setStep('redraft')}
           >
             {t('redraft')}
           </Button>
         ) : null}
+        {mayEdit ? <Quota report={report} /> : null}
       </Notice>
+      {drafting.is_fallback ? (
+        <Notice tone="warning" icon={TriangleAlert} title={t('fallback')}>
+          <p className="mt-1">{t('fallbackHint')}</p>
+        </Notice>
+      ) : null}
       {report.is_stale ? (
         <Notice tone="warning" icon={TriangleAlert} title={t('stale')}>
           <p className="mt-1">{t(mayEdit ? 'staleHint' : 'staleManager')}</p>
           {mayEdit ? (
-            <Button variant="secondary" className="mt-3" onClick={() => setStep('redraft')}>
+            <Button
+              variant="secondary"
+              className="mt-3"
+              disabled={!drafting.can_redraft}
+              onClick={() => setStep('redraft')}
+            >
               {t('redraft')}
             </Button>
           ) : null}
@@ -574,7 +656,12 @@ function Redraft({
       action={t('redraft')}
       destructive={loses}
       pending={draft.isPending}
-      failure={<Failure error={draft.error} />}
+      failure={
+        <>
+          {draft.isPending && props.report.drafting.uses_ai ? <Drafting /> : null}
+          <Failure error={draft.error} />
+        </>
+      }
       onConfirm={() => draft.mutate(undefined, { onSuccess: onDone })}
       onClose={onClose}
     />

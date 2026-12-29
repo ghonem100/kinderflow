@@ -82,6 +82,8 @@ The teacher's quick log is `components/teacher/log`. Entries travel through the 
 - `components/notifications` is the bell and the inbox of every nursery surface. Opening the inbox marks everything as read except `SAFETY` alerts, which stay on top until the person confirms them (KF-S5-NOTIF-003). It makes the text of a notification from its event name. A new event needs an entry in `KNOWN` and in the messages, else the general text shows.
 - `e2e/daily-loop.spec.ts` runs a day from the classroom to the family on two devices.
 
+A draft says what wrote it (`content_source`), from which activities (`drafting.activity_ids`), and what is left of the day's quota once that is nearly used up (Design §12). Nothing on the screen names a model, a prompt or a cost: the API gives a nursery none of it (FL-10).
+
 ## Incidents
 
 `components/incidents` serves every nursery surface: the form, the manager's review, and what the family reads and confirms (BR-14).
