@@ -323,6 +323,61 @@ paths:
   /platform/tenants/{id}:
     $ref: './paths/platform.yaml#/tenant'
 
+  /fee-plans:
+    $ref: './paths/billing.yaml#/feePlans'
+  /fee-plans/{id}:
+    $ref: './paths/billing.yaml#/feePlan'
+  /fee-plans/{id}/archive:
+    $ref: './paths/billing.yaml#/feePlanArchive'
+  /discount-rules:
+    $ref: './paths/billing.yaml#/discountRules'
+  /discount-rules/{id}:
+    $ref: './paths/billing.yaml#/discountRule'
+  /discount-rules/{id}/archive:
+    $ref: './paths/billing.yaml#/discountRuleArchive'
+  /children/{id}/fee-assignments:
+    $ref: './paths/billing.yaml#/childFeeAssignments'
+  /children/{id}/fee-assignment:
+    $ref: './paths/billing.yaml#/childFeeAssignment'
+  /invoice-cycles/{cycle}:
+    $ref: './paths/billing.yaml#/invoiceCycle'
+  /invoice-runs/{id}:
+    $ref: './paths/billing.yaml#/invoiceRun'
+  /invoice-aging:
+    $ref: './paths/billing.yaml#/invoiceAging'
+  /invoices:
+    $ref: './paths/billing.yaml#/invoices'
+  /invoices/generate-cycle:
+    $ref: './paths/billing.yaml#/invoiceGenerateCycle'
+  /invoices/issue-batch:
+    $ref: './paths/billing.yaml#/invoiceIssueBatch'
+  /invoices/{id}:
+    $ref: './paths/billing.yaml#/invoice'
+  /invoices/{id}/discard:
+    $ref: './paths/billing.yaml#/invoiceDiscard'
+  /invoices/{id}/approve-discount:
+    $ref: './paths/billing.yaml#/invoiceDiscountApprove'
+  /invoices/{id}/issue:
+    $ref: './paths/billing.yaml#/invoiceIssue'
+  /payments:
+    $ref: './paths/billing.yaml#/payments'
+  /payments/{id}:
+    $ref: './paths/billing.yaml#/payment'
+  /payments/{id}/reverse:
+    $ref: './paths/billing.yaml#/paymentReverse'
+  /guardians/{id}/balance:
+    $ref: './paths/billing.yaml#/guardianBalance'
+  /guardians/{id}/apply-credit:
+    $ref: './paths/billing.yaml#/guardianCredit'
+  /me/balance:
+    $ref: './paths/billing.yaml#/myBalance'
+  /credit-notes:
+    $ref: './paths/billing.yaml#/creditNotes'
+  /credit-notes/{id}/approve:
+    $ref: './paths/billing.yaml#/creditNoteApprove'
+  /credit-notes/{id}/reject:
+    $ref: './paths/billing.yaml#/creditNoteReject'
+
 components:
   securitySchemes:
     bearerJwt:
@@ -763,3 +818,127 @@ components:
       $ref: './components/schemas/communication.yaml#/NotificationListMeta'
     NotificationMarkReadRequest:
       $ref: './components/schemas/communication.yaml#/NotificationMarkReadRequest'
+    Currency:
+      $ref: './components/schemas/billing.yaml#/Currency'
+    AmountInput:
+      $ref: './components/schemas/billing.yaml#/AmountInput'
+    BasisPoints:
+      $ref: './components/schemas/billing.yaml#/BasisPoints'
+    CycleMonth:
+      $ref: './components/schemas/billing.yaml#/CycleMonth'
+    FeeComponentType:
+      $ref: './components/schemas/billing.yaml#/FeeComponentType'
+    FeePeriod:
+      $ref: './components/schemas/billing.yaml#/FeePeriod'
+    FeeComponent:
+      $ref: './components/schemas/billing.yaml#/FeeComponent'
+    FeeComponentInput:
+      $ref: './components/schemas/billing.yaml#/FeeComponentInput'
+    FeePlan:
+      $ref: './components/schemas/billing.yaml#/FeePlan'
+    FeePlanCreateRequest:
+      $ref: './components/schemas/billing.yaml#/FeePlanCreateRequest'
+    FeePlanUpdateRequest:
+      $ref: './components/schemas/billing.yaml#/FeePlanUpdateRequest'
+    DiscountRuleType:
+      $ref: './components/schemas/billing.yaml#/DiscountRuleType'
+    SiblingTier:
+      $ref: './components/schemas/billing.yaml#/SiblingTier'
+    DiscountRule:
+      $ref: './components/schemas/billing.yaml#/DiscountRule'
+    DiscountRuleCreateRequest:
+      $ref: './components/schemas/billing.yaml#/DiscountRuleCreateRequest'
+    DiscountRuleUpdateRequest:
+      $ref: './components/schemas/billing.yaml#/DiscountRuleUpdateRequest'
+    FeeAssignment:
+      $ref: './components/schemas/billing.yaml#/FeeAssignment'
+    FeeAssignmentCreateRequest:
+      $ref: './components/schemas/billing.yaml#/FeeAssignmentCreateRequest'
+    FeeAssignmentUpdateRequest:
+      $ref: './components/schemas/billing.yaml#/FeeAssignmentUpdateRequest'
+    InvoiceStatus:
+      $ref: './components/schemas/billing.yaml#/InvoiceStatus'
+    InvoiceKind:
+      $ref: './components/schemas/billing.yaml#/InvoiceKind'
+    InvoiceFlag:
+      $ref: './components/schemas/billing.yaml#/InvoiceFlag'
+    InvoiceLineType:
+      $ref: './components/schemas/billing.yaml#/InvoiceLineType'
+    InvoiceLineSnapshot:
+      $ref: './components/schemas/billing.yaml#/InvoiceLineSnapshot'
+    InvoiceLine:
+      $ref: './components/schemas/billing.yaml#/InvoiceLine'
+    InvoiceStatusView:
+      $ref: './components/schemas/billing.yaml#/InvoiceStatusView'
+    InvoiceSummary:
+      $ref: './components/schemas/billing.yaml#/InvoiceSummary'
+    InvoiceListItem:
+      $ref: './components/schemas/billing.yaml#/InvoiceListItem'
+    InvoiceDetail:
+      $ref: './components/schemas/billing.yaml#/InvoiceDetail'
+    Invoice:
+      $ref: './components/schemas/billing.yaml#/Invoice'
+    DayRange:
+      $ref: './components/schemas/billing.yaml#/DayRange'
+    InvoicePayment:
+      $ref: './components/schemas/billing.yaml#/InvoicePayment'
+    InvoiceAdjustmentInput:
+      $ref: './components/schemas/billing.yaml#/InvoiceAdjustmentInput'
+    InvoiceUpdateRequest:
+      $ref: './components/schemas/billing.yaml#/InvoiceUpdateRequest'
+    InvoiceIssueBatchRequest:
+      $ref: './components/schemas/billing.yaml#/InvoiceIssueBatchRequest'
+    InvoiceIssueResult:
+      $ref: './components/schemas/billing.yaml#/InvoiceIssueResult'
+    InvoiceGenerateRequest:
+      $ref: './components/schemas/billing.yaml#/InvoiceGenerateRequest'
+    InvoiceRunStatus:
+      $ref: './components/schemas/billing.yaml#/InvoiceRunStatus'
+    InvoiceRun:
+      $ref: './components/schemas/billing.yaml#/InvoiceRun'
+    InvoiceCycle:
+      $ref: './components/schemas/billing.yaml#/InvoiceCycle'
+    InvoiceCount:
+      $ref: './components/schemas/billing.yaml#/InvoiceCount'
+    OverdueBucket:
+      $ref: './components/schemas/billing.yaml#/OverdueBucket'
+    InvoiceAging:
+      $ref: './components/schemas/billing.yaml#/InvoiceAging'
+    PaymentMethod:
+      $ref: './components/schemas/billing.yaml#/PaymentMethod'
+    GuardianReference:
+      $ref: './components/schemas/billing.yaml#/GuardianReference'
+    PaymentAllocation:
+      $ref: './components/schemas/billing.yaml#/PaymentAllocation'
+    Payment:
+      $ref: './components/schemas/billing.yaml#/Payment'
+    PaymentReference:
+      $ref: './components/schemas/billing.yaml#/PaymentReference'
+    AllocationInput:
+      $ref: './components/schemas/billing.yaml#/AllocationInput'
+    PaymentCreateRequest:
+      $ref: './components/schemas/billing.yaml#/PaymentCreateRequest'
+    PaymentReverseRequest:
+      $ref: './components/schemas/billing.yaml#/PaymentReverseRequest'
+    CreditApplyRequest:
+      $ref: './components/schemas/billing.yaml#/CreditApplyRequest'
+    GuardianBalance:
+      $ref: './components/schemas/billing.yaml#/GuardianBalance'
+    OpenInvoice:
+      $ref: './components/schemas/billing.yaml#/OpenInvoice'
+    CreditNoteStatus:
+      $ref: './components/schemas/billing.yaml#/CreditNoteStatus'
+    CreditNote:
+      $ref: './components/schemas/billing.yaml#/CreditNote'
+    CreditNoteCreateRequest:
+      $ref: './components/schemas/billing.yaml#/CreditNoteCreateRequest'
+    CreditNoteRejectRequest:
+      $ref: './components/schemas/billing.yaml#/CreditNoteRejectRequest'
+    LateFeeType:
+      $ref: './components/schemas/billing.yaml#/LateFeeType'
+    LateFee:
+      $ref: './components/schemas/billing.yaml#/LateFee'
+    BillingSettings:
+      $ref: './components/schemas/billing.yaml#/BillingSettings'
+    BillingSettingsInput:
+      $ref: './components/schemas/billing.yaml#/BillingSettingsInput'

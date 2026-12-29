@@ -1,0 +1,1522 @@
+# API Contract §2.11 (BR-06 to BR-10). What it leaves open is DISC-048.
+
+feePlans:
+  get:
+    tags: [billing]
+    operationId: feePlanList
+    summary: Fee plans
+    description: >-
+      Oldest first. A receptionist sees their names.
+    x-permission-code: fee-plan:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[archived]
+        in: query
+        required: false
+        description: >-
+          Archived plans instead of the current ones.
+        schema:
+          type: boolean
+    responses:
+      '200':
+        description: A page of plans.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/billing.yaml#/FeePlan'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [billing]
+    operationId: feePlanCreate
+    summary: Create a fee plan
+    x-permission-code: fee-plan:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [FEE-PLAN-CREATED]
+    x-idempotency: optional
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/FeePlanCreateRequest'
+    responses:
+      '201':
+        description: Created.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/FeePlan'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+feePlan:
+  get:
+    tags: [billing]
+    operationId: feePlanGet
+    summary: One fee plan
+    x-permission-code: fee-plan:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The plan.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/FeePlan'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [billing]
+    operationId: feePlanUpdate
+    summary: Change a fee plan
+    description: >-
+      Issued invoices stay as they are, and drafts too until a run recalculates them.
+    x-permission-code: fee-plan:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [FEE-PLAN-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/FeePlanUpdateRequest'
+    responses:
+      '200':
+        description: Changed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/FeePlan'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+feePlanArchive:
+  post:
+    tags: [billing]
+    operationId: feePlanArchive
+    summary: Archive a fee plan
+    description: >-
+      Refused with VALIDATION_FAILED and the code `active_assignments` while a child has it, today
+      or later.
+    x-permission-code: fee-plan:archive
+    x-rate-limit-tier: RL-B
+    x-audit-events: [FEE-PLAN-ARCHIVED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '200':
+        description: Archived. Nobody can be given it any more.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/FeePlan'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+discountRules:
+  get:
+    tags: [billing]
+    operationId: discountRuleList
+    summary: Discount rules
+    description: >-
+      In the order in which they apply. For the owner, the accountant and branch managers.
+    x-permission-code: fee-plan:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: The rules that count.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/billing.yaml#/DiscountRule'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [billing]
+    operationId: discountRuleCreate
+    summary: Create a discount rule
+    description: >-
+      It applies by itself to every invoice that is made afterwards (BR-07). At most 50.
+    x-permission-code: fee-plan:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [DISCOUNT-RULE-CREATED]
+    x-idempotency: optional
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/DiscountRuleCreateRequest'
+    responses:
+      '201':
+        description: Created.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/DiscountRule'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+discountRule:
+  patch:
+    tags: [billing]
+    operationId: discountRuleUpdate
+    summary: Change a discount rule
+    x-permission-code: fee-plan:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [DISCOUNT-RULE-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/DiscountRuleUpdateRequest'
+    responses:
+      '200':
+        description: Changed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/DiscountRule'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+discountRuleArchive:
+  post:
+    tags: [billing]
+    operationId: discountRuleArchive
+    summary: Archive a discount rule
+    x-permission-code: fee-plan:archive
+    x-rate-limit-tier: RL-B
+    x-audit-events: [DISCOUNT-RULE-ARCHIVED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '200':
+        description: Archived. It counts for no new invoice.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/DiscountRule'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childFeeAssignments:
+  get:
+    tags: [billing]
+    operationId: childFeeAssignmentList
+    summary: The fee plans of a child
+    description: >-
+      Newest first, with those that ended.
+    x-permission-code: fee-assignment:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The assignments.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/billing.yaml#/FeeAssignment'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childFeeAssignment:
+  post:
+    tags: [billing]
+    operationId: childFeeAssignmentCreate
+    summary: Give a child a fee plan
+    description: >-
+      For a change of plan, first set the last day of the current one. DUPLICATE_RESOURCE when the
+      days overlap another assignment.
+    x-permission-code: fee-assignment:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [FEE-ASSIGNMENT-CREATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/FeeAssignmentCreateRequest'
+    responses:
+      '201':
+        description: Assigned.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/FeeAssignment'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [billing]
+    operationId: childFeeAssignmentUpdate
+    summary: Change the days of the latest fee plan of a child
+    x-permission-code: fee-assignment:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [FEE-ASSIGNMENT-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/FeeAssignmentUpdateRequest'
+    responses:
+      '200':
+        description: Changed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/FeeAssignment'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+invoiceGenerateCycle:
+  post:
+    tags: [billing]
+    operationId: invoiceGenerateCycle
+    summary: Make the drafts of a billing cycle
+    description: >-
+      One draft for each child with a fee plan in the cycle. A child who has one already keeps it,
+      so a second run makes nothing twice. The cycle may start at most three months from now.
+    x-permission-code: invoice:create
+    x-rate-limit-tier: RL-C
+    x-audit-events: [SEC-FIN-001]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/InvoiceGenerateRequest'
+    responses:
+      '202':
+        description: Queued. Poll the run.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/InvoiceRun'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+invoiceRun:
+  get:
+    tags: [billing]
+    operationId: invoiceRunGet
+    summary: The progress of a run
+    x-permission-code: invoice:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The run.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/InvoiceRun'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+invoiceCycle:
+  get:
+    tags: [billing]
+    operationId: invoiceCycleGet
+    summary: Where a billing cycle stands
+    description: >-
+      The preview before a run, and the summary after it.
+    x-permission-code: invoice:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - name: cycle
+        in: path
+        required: true
+        schema:
+          $ref: '../components/schemas/billing.yaml#/CycleMonth'
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: >-
+          Only this branch.
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: The cycle.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/InvoiceCycle'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+invoices:
+  get:
+    tags: [billing]
+    operationId: invoiceList
+    summary: Invoices
+    description: >-
+      Newest first. Staff see those of their branches, a receptionist without drafts and in the
+      short form (FL-03). A parent sees the issued ones of their children, also of a child who left.
+    x-permission-code: invoice:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[status]
+        in: query
+        required: false
+        description: >-
+          Only in one of these states, separated by commas.
+        schema:
+          type: string
+      - name: filter[open]
+        in: query
+        required: false
+        description: >-
+          Only issued ones with a balance.
+        schema:
+          type: boolean
+      - name: filter[cycle]
+        in: query
+        required: false
+        description: >-
+          Only this cycle.
+        schema:
+          $ref: '../components/schemas/billing.yaml#/CycleMonth'
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: >-
+          Only this branch.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[child_id]
+        in: query
+        required: false
+        description: >-
+          Only this child.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[guardian_id]
+        in: query
+        required: false
+        description: >-
+          Only the children of this guardian.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[overdue_bucket]
+        in: query
+        required: false
+        description: >-
+          Only open ones of this age.
+        schema:
+          $ref: '../components/schemas/billing.yaml#/OverdueBucket'
+      - name: filter[flag]
+        in: query
+        required: false
+        description: >-
+          Only drafts with this flag.
+        schema:
+          $ref: '../components/schemas/billing.yaml#/InvoiceFlag'
+      - name: filter[needs_discount_approval]
+        in: query
+        required: false
+        description: >-
+          Only drafts that wait for the owner.
+        schema:
+          type: boolean
+      - name: q
+        in: query
+        required: false
+        description: >-
+          Part of the number, or of the child’s name in either language. For staff other than a
+          receptionist.
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+    responses:
+      '200':
+        description: A page of invoices.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/billing.yaml#/InvoiceListItem'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+invoice:
+  get:
+    tags: [billing]
+    operationId: invoiceGet
+    summary: One invoice
+    x-permission-code: invoice:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The invoice.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/Invoice'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [billing]
+    operationId: invoiceUpdate
+    summary: Adjust a draft
+    description: >-
+      INVOICE_IMMUTABLE once it is issued (BR-08). The fees and discounts come from the plan and the
+      rules, and only adjustments are written by hand (BR-06).
+    x-permission-code: invoice:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [INVOICE-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/InvoiceUpdateRequest'
+    responses:
+      '200':
+        description: Adjusted, and calculated again.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/Invoice'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+invoiceDiscard:
+  post:
+    tags: [billing]
+    operationId: invoiceDiscard
+    summary: Discard a draft
+    description: >-
+      For a child who should not be billed. The next run of the cycle makes it again, unless the
+      child has no fee plan by then. INVOICE_IMMUTABLE once it is issued.
+    x-permission-code: invoice:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [INVOICE-DISCARDED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '204':
+        description: It is gone.
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+invoiceDiscountApprove:
+  post:
+    tags: [billing]
+    operationId: invoiceDiscountApprove
+    summary: Approve the manual discounts of a draft
+    description: >-
+      Owner only (BR-07). A later change of the adjustments needs a new approval.
+    x-permission-code: fee-plan:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-FIN-001]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '200':
+        description: Approved.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/Invoice'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+invoiceIssue:
+  post:
+    tags: [billing]
+    operationId: invoiceIssue
+    summary: Issue an invoice
+    description: >-
+      It gets its number and its due date, and never changes again. The family is told.
+      VALIDATION_FAILED with the code `discount_not_approved` while a manual discount waits for the
+      owner. Again for an issued one, it answers with the invoice.
+    x-permission-code: invoice:issue
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-FIN-001]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '200':
+        description: Issued.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/Invoice'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+invoiceIssueBatch:
+  post:
+    tags: [billing]
+    operationId: invoiceIssueBatch
+    summary: Issue several invoices
+    description: >-
+      Those that can be issued get consecutive numbers. The others stay as they were, with a reason
+      each.
+    x-permission-code: invoice:issue
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-FIN-001]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/InvoiceIssueBatchRequest'
+    responses:
+      '200':
+        description: A result for each, in the order of the request.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/billing.yaml#/InvoiceIssueResult'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+invoiceAging:
+  get:
+    tags: [billing]
+    operationId: invoiceAgingGet
+    summary: Open balances by age
+    description: >-
+      For the owner, the accountant and branch managers.
+    x-permission-code: analytics:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: >-
+          Only this branch. A branch manager has to name one.
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: The balances.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/InvoiceAging'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+payments:
+  get:
+    tags: [billing]
+    operationId: paymentList
+    summary: Payments
+    description: >-
+      Newest first, with reversals. A parent sees their own.
+    x-permission-code: payment:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[guardian_id]
+        in: query
+        required: false
+        description: >-
+          Only of this guardian.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[method]
+        in: query
+        required: false
+        description: >-
+          Only by this method.
+        schema:
+          $ref: '../components/schemas/billing.yaml#/PaymentMethod'
+      - name: filter[from]
+        in: query
+        required: false
+        description: >-
+          Received on this day or later, in the nursery’s time zone.
+        schema:
+          type: string
+          format: date
+      - name: filter[to]
+        in: query
+        required: false
+        description: >-
+          Received on this day or before.
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: A page of payments.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/billing.yaml#/Payment'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [billing]
+    operationId: paymentCreate
+    summary: Record a payment
+    description: >-
+      For good. A receptionist records CASH only (RBAC §3). VALIDATION_FAILED with the code
+      `no_open_invoice` when the guardian owes nothing (BR-09), and ALLOCATION_EXCEEDS_BALANCE when
+      an allocation is more than what is open.
+    x-permission-code: payment:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-FIN-002]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/PaymentCreateRequest'
+    responses:
+      '201':
+        description: Recorded. This is the receipt.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/Payment'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+payment:
+  get:
+    tags: [billing]
+    operationId: paymentGet
+    summary: One payment, as a receipt
+    x-permission-code: payment:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The payment.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/Payment'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+paymentReverse:
+  post:
+    tags: [billing]
+    operationId: paymentReverse
+    summary: Reverse a payment recorded by mistake
+    description: >-
+      Records a counter-entry. The payment stays, and every invoice it covered is open again.
+      Accountant only.
+    x-permission-code: payment:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-FIN-002]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/PaymentReverseRequest'
+    responses:
+      '201':
+        description: The counter-entry.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/Payment'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+guardianBalance:
+  get:
+    tags: [billing]
+    operationId: guardianBalanceGet
+    summary: What a guardian owes
+    description: >-
+      A guardian who is out of reach is a 404. Open to reception.
+    x-permission-code: invoice:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Never cached.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/GuardianBalance'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+myBalance:
+  get:
+    tags: [billing]
+    operationId: myBalanceGet
+    summary: What I owe
+    description: >-
+      For a parent. 404 for an account that is no guardian.
+    x-permission-code: invoice:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: Never cached.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/GuardianBalance'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+guardianCredit:
+  post:
+    tags: [billing]
+    operationId: guardianCreditApply
+    summary: Use the credit of a guardian for open invoices
+    description: >-
+      The oldest payments are used first. VALIDATION_FAILED with the code `not_enough_credit` or
+      `no_open_invoice`.
+    x-permission-code: payment:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-FIN-002]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/CreditApplyRequest'
+    responses:
+      '200':
+        description: The balance afterwards.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/GuardianBalance'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+creditNotes:
+  get:
+    tags: [billing]
+    operationId: creditNoteList
+    summary: Credit notes
+    description: >-
+      Newest first. For the owner and the accountant.
+    x-permission-code: invoice:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[status]
+        in: query
+        required: false
+        description: >-
+          Only in this state.
+        schema:
+          $ref: '../components/schemas/billing.yaml#/CreditNoteStatus'
+      - name: filter[invoice_id]
+        in: query
+        required: false
+        description: >-
+          Only of this invoice.
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: A page of credit notes.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/billing.yaml#/CreditNote'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [billing]
+    operationId: creditNoteCreate
+    summary: Ask for a credit note
+    description: >-
+      It counts once an owner approves it. The invoice itself never changes (BR-08).
+    x-permission-code: credit-note:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-FIN-002]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/CreditNoteCreateRequest'
+    responses:
+      '201':
+        description: It waits for the owner.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/CreditNote'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+creditNoteApprove:
+  post:
+    tags: [billing]
+    operationId: creditNoteApprove
+    summary: Approve a credit note
+    description: >-
+      Owner only. It lowers the balance of the invoice. What was paid already becomes credit of the
+      guardian who paid. The family is told.
+    x-permission-code: fee-plan:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-FIN-002]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Approved.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/CreditNote'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+creditNoteReject:
+  post:
+    tags: [billing]
+    operationId: creditNoteReject
+    summary: Reject a credit note
+    description: >-
+      Owner only.
+    x-permission-code: fee-plan:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-FIN-002]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/billing.yaml#/CreditNoteRejectRequest'
+    responses:
+      '200':
+        description: Rejected.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/billing.yaml#/CreditNote'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
