@@ -35,6 +35,7 @@ export const tenantSettingsUpdateRequestSchema = z.object({
   timezone: timezone.optional(),
   quiet_hours: z.object({ start: timeOfDay, end: timeOfDay }).optional(),
   billing_cycle_day: z.int().min(1).max(28).optional(),
+  require_report_open: z.boolean().optional(),
 });
 export type TenantSettingsUpdateRequestInput = z.infer<typeof tenantSettingsUpdateRequestSchema>;
 

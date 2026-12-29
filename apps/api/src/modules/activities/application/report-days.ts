@@ -3,16 +3,13 @@ import { Injectable } from '@nestjs/common';
 
 import type { DailyReport } from '../../../generated/prisma/client.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
-import { AppError } from '../../../shared-kernel/errors/app-error.ts';
+import { requireNotApproved } from '../domain/report-state.ts';
 
 interface Seated {
   readonly id: string;
   readonly tenantId: string;
   readonly branchId: string;
 }
-
-export const isApproved = ({ status }: Pick<DailyReport, 'status'>): boolean =>
-  status === 'APPROVED' || status === 'PUBLISHED';
 
 @Injectable()
 export class ReportDays {
@@ -37,7 +34,7 @@ export class ReportDays {
       where: { childId, date },
       select: { status: true },
     });
-    if (report && isApproved(report)) throw new AppError('REPORT_ALREADY_APPROVED');
+    if (report) requireNotApproved(report.status);
   }
 
   /** Whether the report of this child and day is approved. */
