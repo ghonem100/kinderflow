@@ -2,6 +2,7 @@
 import type { components } from '@kf/contracts';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { LOCALE_COOKIE } from '../lib/locale-cookie';
+import { analyticsAnswer } from './analytics-api';
 import { BRANCH, LAYLA, ROOM, defaults, fakeChildren, pickup } from './children-api';
 import { incident, minutesAgo } from './incidents-api';
 import { expectAccessible, problem, signIn } from './support';
@@ -130,7 +131,7 @@ async function fakeManager(context: BrowserContext, first: NonNullable<Answer> =
   data.pickups = [pickup('سارة سالم', 'pending_approval', { updated_at: minutesAgo(2 * DAY) })];
   const api = await fakeChildren(context, data, (call) => {
     const { method, path } = call;
-    const taken = first(call);
+    const taken = first(call) ?? analyticsAnswer(call, { money: false, alerts: [] });
     if (taken) return taken;
     if (method === 'GET' && lists[path]) {
       return { json: { data: lists[path], meta: { limit: 25, next_cursor: null } } };

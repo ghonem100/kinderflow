@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { ViewerProvider } from '@/components/roles';
 import { sessionFrom } from '@/lib/session';
 import { AiSettings } from './ai';
+import { AnalyticsSettings } from './analytics';
 import { BillingSettings } from './billing';
 
 /** The nursery's own settings. Each part is a card, so that others can join. */
@@ -14,6 +15,7 @@ export async function Settings() {
       <h1 className="mb-6 text-h1 font-semibold">{t('settings')}</h1>
       <div className="flex flex-col gap-6">
         <BillingSettings />
+        <AnalyticsSettings />
         <AiSettings />
       </div>
     </ViewerProvider>

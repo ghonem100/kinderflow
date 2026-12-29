@@ -10,7 +10,9 @@ import {
   formatDate,
   formatDateTime,
   formatDay,
+  formatDayShort,
   formatMoney,
+  formatMoneyShort,
   formatMonth,
   formatNumber,
   formatPercent,
@@ -113,4 +115,13 @@ test('months and calendar days do not move with the time zone', () => {
   assert.equal(formatMonth('2027-01', 'en'), 'January 2027');
   assert.equal(formatMonth('2027-01', 'ar'), 'يناير 2027');
   assert.equal(formatDay('2027-01-01', 'en'), '1 January 2027');
+});
+
+test('the axis of a chart gets short names', () => {
+  const amount = { amount_minor: 12_000_000, currency: 'EGP' };
+  // The Arabic word is outside the isolate, so it follows the digits.
+  assert.match(visible(formatMoneyShort(amount, 'ar')), /^<120>.ألف_ج\.م$/);
+  assert.match(visible(formatMoneyShort(amount, 'en')), /^120k_EGP$/i);
+  assert.equal(visible(formatMoneyShort({ amount_minor: -50, currency: 'EGP' }, 'en')), '−0.5_EGP');
+  assert.equal(formatDayShort('2027-01-03', 'en'), '3 Jan');
 });

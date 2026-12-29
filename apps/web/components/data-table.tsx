@@ -1,4 +1,5 @@
 import { cn } from '@kf/ui';
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export interface Column<T> {
@@ -9,6 +10,11 @@ export interface Column<T> {
   readonly numeric?: boolean;
   /** Its own text says what it is, so a phone needs no label beside it. */
   readonly plain?: boolean;
+  /** Set on a column that can order the table: how it does now, and what a click does. */
+  readonly sort?: {
+    readonly now: 'ascending' | 'descending' | 'none';
+    readonly onClick: () => void;
+  };
 }
 
 interface DataTableProps<T> {
@@ -33,14 +39,36 @@ export function DataTable<T>({ caption, columns, rows, rowKey, rowClassName }: D
       <caption className="sr-only">{caption}</caption>
       <thead role="rowgroup" className="sr-only md:not-sr-only md:table-header-group">
         <tr role="row" className="border-b border-default text-body-sm text-secondary">
-          {columns.map(({ id, label, numeric }) => (
+          {columns.map(({ id, label, numeric, sort }) => (
             <th
               key={id}
               role="columnheader"
               scope="col"
+              {...(sort ? { 'aria-sort': sort.now } : {})}
               className={cn('px-4 py-3 font-medium', numeric ? 'text-end' : 'text-start')}
             >
-              {label}
+              {sort ? (
+                <>
+                  {/* A phone shows no header, so the page orders the cards another way there. */}
+                  <span className="md:hidden">{label}</span>
+                  <button
+                    type="button"
+                    onClick={sort.onClick}
+                    className="focus-ring hidden min-h-touch items-center gap-1 rounded-sm md:inline-flex"
+                  >
+                    {label}
+                    {sort.now === 'none' ? (
+                      <ChevronsUpDown aria-hidden className="size-4" />
+                    ) : sort.now === 'ascending' ? (
+                      <ArrowUp aria-hidden className="size-4" />
+                    ) : (
+                      <ArrowDown aria-hidden className="size-4" />
+                    )}
+                  </button>
+                </>
+              ) : (
+                label
+              )}
             </th>
           ))}
         </tr>

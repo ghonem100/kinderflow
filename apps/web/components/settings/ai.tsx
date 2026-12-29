@@ -16,6 +16,16 @@ import { useForm } from '@/lib/use-form';
 type Settings = components['schemas']['AiSettings'];
 type Usage = components['schemas']['AiUsage'];
 
+export function useAiUsage() {
+  const api = useApi();
+  const { surface } = useViewer();
+  return useQuery({
+    queryKey: queryKey(surface, 'ai', { usage: true }),
+    queryFn: ({ signal }) => api.request('get', '/ai/usage', { signal }),
+    select: ({ data }) => data,
+  });
+}
+
 /** What an owner decides about AI (RBAC §5). Models and prompts are the platform's, and not here. */
 export function AiSettings() {
   const t = useTranslations('ai');
@@ -26,11 +36,7 @@ export function AiSettings() {
     queryFn: ({ signal }) => api.request('get', '/ai/settings', { signal }),
     select: ({ data }) => data,
   });
-  const usage = useQuery({
-    queryKey: queryKey(surface, 'ai', { usage: true }),
-    queryFn: ({ signal }) => api.request('get', '/ai/usage', { signal }),
-    select: ({ data }) => data,
-  });
+  const usage = useAiUsage();
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
       <section className="flex flex-col gap-4 rounded-lg border border-default bg-surface p-4 shadow-1">
@@ -111,10 +117,49 @@ function Form({ settings, reload }: { settings: Settings; reload: () => void }) 
 
 const MICROS = 1_000_000;
 
+/** How much of today's allowance is gone. */
+export function AiQuota({ usage }: { usage: Usage }) {
+  const t = useTranslations('ai');
+  const locale = useLocale();
+  const { tokens_daily_limit: limit, tokens_used_today: used, resets_at } = usage;
+  const count = (value: number) => formatNumber(value, locale);
+  return (
+    <div>
+      <p id="ai-quota" className="font-medium">
+        {limit === null
+          ? t('usedNoLimit', { used: count(used) })
+          : t('usedOf', { used: count(used), limit: count(limit) })}
+      </p>
+      {limit === null ? null : (
+        <>
+          <div
+            role="meter"
+            aria-labelledby="ai-quota"
+            aria-valuemin={0}
+            aria-valuemax={limit}
+            aria-valuenow={Math.min(used, limit)}
+            className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100"
+          >
+            <div
+              className="h-full rounded-full bg-ai-600"
+              style={{
+                inlineSize: `${limit === 0 ? 100 : Math.min(100, (used / limit) * 100)}%`,
+              }}
+            />
+          </div>
+          <p className="mt-2 text-body-sm text-secondary">
+            {t('resets', { time: formatDateTime(resets_at, locale) })}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function UsageCard({ usage }: { usage: Usage }) {
   const t = useTranslations('ai');
   const locale = useLocale();
-  const { tokens_daily_limit: limit, tokens_used_today: used, resets_at, days } = usage;
+  const { days } = usage;
   const dollars = (micros: number) =>
     formatNumber(micros / MICROS, locale, {
       style: 'currency',
@@ -126,35 +171,7 @@ function UsageCard({ usage }: { usage: Usage }) {
   const count = (value: number) => formatNumber(value, locale);
   return (
     <>
-      <div>
-        <p id="ai-quota" className="font-medium">
-          {limit === null
-            ? t('usedNoLimit', { used: count(used) })
-            : t('usedOf', { used: count(used), limit: count(limit) })}
-        </p>
-        {limit === null ? null : (
-          <>
-            <div
-              role="meter"
-              aria-labelledby="ai-quota"
-              aria-valuemin={0}
-              aria-valuemax={limit}
-              aria-valuenow={Math.min(used, limit)}
-              className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100"
-            >
-              <div
-                className="h-full rounded-full bg-ai-600"
-                style={{
-                  inlineSize: `${limit === 0 ? 100 : Math.min(100, (used / limit) * 100)}%`,
-                }}
-              />
-            </div>
-            <p className="mt-2 text-body-sm text-secondary">
-              {t('resets', { time: formatDateTime(resets_at, locale) })}
-            </p>
-          </>
-        )}
-      </div>
+      <AiQuota usage={usage} />
       {days.length === 0 ? (
         <p className="text-secondary">{t('noUsage')}</p>
       ) : (
