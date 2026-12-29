@@ -8,6 +8,8 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  announcementCreateRequestSchema,
+  announcementUpdateRequestSchema,
   branchCreateRequestSchema,
   branchUpdateRequestSchema,
   childCreateRequestSchema,
@@ -69,6 +71,10 @@ import {
   ActivitySyncDto,
 } from '../dist/modules/activities/presentation/activities.dto.js';
 import { ExportRequestDto } from '../dist/modules/activities/presentation/exports.controller.js';
+import {
+  AnnouncementCreateDto,
+  AnnouncementUpdateDto,
+} from '../dist/modules/communication/presentation/announcements.dto.js';
 import {
   ConversationCreateDto,
   ConversationEscalateDto,
@@ -911,6 +917,59 @@ CASES.push(
     schema: conversationEscalateRequestSchema,
     body: { incident_id: BRANCH_ID, reason: 'x' },
     fields: { incident_id: ID, reason: readable(500) },
+    optional: [],
+  },
+);
+const TITLED = { title: 'x', body: 'x' };
+const EVERYONE = { branch_id: null, classroom_id: null };
+const ANNOUNCEMENT = {
+  content: {
+    valid: [
+      { ar: TITLED, en: TITLED },
+      { ar: null, en: TITLED },
+      { ar: { title: 'x'.repeat(200), body: 'x'.repeat(4000) }, en: null },
+    ],
+    invalid: [
+      { ar: null, en: null },
+      { ar: TITLED },
+      { en: TITLED },
+      { ar: { title: 'x' }, en: null },
+      { ar: { title: ' ', body: 'x' }, en: null },
+      { ar: null, en: { title: 'x', body: 'x'.repeat(4001) } },
+      { ar: 'x', en: null },
+      {},
+      'x',
+      null,
+    ],
+  },
+  audience: {
+    valid: [
+      { branch_id: BRANCH_ID, classroom_id: null },
+      { branch_id: BRANCH_ID, classroom_id: BRANCH_ID },
+    ],
+    invalid: [
+      { branch_id: null, classroom_id: BRANCH_ID },
+      { branch_id: BRANCH_ID },
+      { classroom_id: null },
+      { branch_id: 'x', classroom_id: null },
+      {},
+      null,
+    ],
+  },
+};
+CASES.push(
+  {
+    dto: AnnouncementCreateDto,
+    schema: announcementCreateRequestSchema,
+    body: { content: { ar: TITLED, en: null }, audience: EVERYONE },
+    fields: { ...ANNOUNCEMENT, follows_id: ID_OR_NULL },
+    optional: [],
+  },
+  {
+    dto: AnnouncementUpdateDto,
+    schema: announcementUpdateRequestSchema,
+    body: {},
+    fields: ANNOUNCEMENT,
     optional: [],
   },
 );
