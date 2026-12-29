@@ -32,7 +32,7 @@ import {
   type ChainVerification,
   type VerifyOptions,
 } from './audit-chain.ts';
-import { getAuditContext, type AuditContext } from './audit-context.ts';
+import { getAuditContext } from './audit-context.ts';
 import { buildAuditDiff, type AuditDiff } from './audit-diff.ts';
 import {
   AuditContextMissingError,
@@ -73,6 +73,7 @@ interface StoredRow {
   occurred_at: Date;
   prev_hash: string;
   row_hash: string;
+  break_glass_id: string | null;
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -142,6 +143,7 @@ export class PrismaAuditWriter extends AuditWriter {
       diff: buildAuditDiff({ ...entry, entityType }),
       traceId: context.traceId,
       ip: context.ip,
+      breakGlassId: optionalUuid('breakGlassId', context.breakGlassId),
     };
 
     const previous = this.queues.get(store.tx) ?? Promise.resolve();
@@ -162,7 +164,7 @@ export class PrismaAuditWriter extends AuditWriter {
 
   private async append(
     tx: RawClient,
-    body: Omit<AuditRowContent, 'id' | 'chainSeq' | 'occurredAt'> & AuditContext,
+    body: Omit<AuditRowContent, 'id' | 'chainSeq' | 'occurredAt'>,
   ): Promise<void> {
     await tx.$executeRaw`
       SELECT pg_advisory_xact_lock(hashtextextended('kf:audit-chain:' || ${body.tenantId ?? 'platform'}::text, 0))`;
@@ -188,7 +190,8 @@ export class PrismaAuditWriter extends AuditWriter {
         ${row.entityType}::text, ${row.entityId}::uuid,
         ${JSON.stringify(row.diff)}::jsonb, ${row.traceId}::text, ${row.ip}::text,
         ${row.occurredAt.toISOString()}::timestamptz,
-        ${prevHash}::text, ${computeRowHash(prevHash, row)}::text)`;
+        ${prevHash}::text, ${computeRowHash(prevHash, row)}::text,
+        ${row.breakGlassId}::uuid)`;
   }
 
   private async *readChain(store: TenantStore, after: number): AsyncGenerator<AuditRow> {
@@ -200,7 +203,7 @@ export class PrismaAuditWriter extends AuditWriter {
           ? await tx.$queryRaw`
               SELECT id::text, tenant_id::text, chain_seq, branch_id::text, actor_id::text,
                      action, entity_type, entity_id::text, diff, trace_id, ip, occurred_at,
-                     prev_hash, row_hash
+                     prev_hash, row_hash, break_glass_id::text
                 FROM audit_log
                WHERE tenant_id IS NULL AND chain_seq > ${cursor}::bigint
                ORDER BY chain_seq
@@ -208,7 +211,7 @@ export class PrismaAuditWriter extends AuditWriter {
           : await tx.$queryRaw`
               SELECT id::text, tenant_id::text, chain_seq, branch_id::text, actor_id::text,
                      action, entity_type, entity_id::text, diff, trace_id, ip, occurred_at,
-                     prev_hash, row_hash
+                     prev_hash, row_hash, break_glass_id::text
                 FROM audit_log
                WHERE tenant_id = ${store.tenantId}::uuid AND chain_seq > ${cursor}::bigint
                ORDER BY chain_seq
@@ -230,6 +233,7 @@ export class PrismaAuditWriter extends AuditWriter {
           occurredAt: r.occurred_at,
           prevHash: r.prev_hash,
           rowHash: r.row_hash,
+          breakGlassId: r.break_glass_id,
         };
       }
       if (rows.length < VERIFY_BATCH) return;

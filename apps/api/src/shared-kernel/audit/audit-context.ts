@@ -21,6 +21,11 @@ export interface AuditContext {
   readonly traceId: string;
   /** Client address, or null where there is none (workers). */
   readonly ip: string | null;
+  /**
+   * The grant under which platform staff read this nursery. It goes into every entry, and
+   * `PrismaService.unitOfWork` checks that it is still open.
+   */
+  readonly breakGlassId?: string;
 }
 
 const storage = new AsyncLocalStorage<AuditContext>();

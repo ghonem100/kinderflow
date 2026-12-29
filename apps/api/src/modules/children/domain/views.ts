@@ -9,7 +9,10 @@ const anyOf =
   (roles: Roles): boolean =>
     codes.some((code) => roles.has(code));
 
-const office = anyOf('OWNER', 'BRANCH_MANAGER', 'RECEPTIONIST');
+/** Platform staff get here only under a break-glass grant (KF-S7-PLAT-002). */
+const PLATFORM = 'SUPER_ADMIN';
+
+const office = anyOf('OWNER', 'BRANCH_MANAGER', 'RECEPTIONIST', PLATFORM);
 const manager = anyOf('OWNER', 'BRANCH_MANAGER');
 
 export type ChildView = 'full' | 'family' | 'classroom' | 'billing';
@@ -27,7 +30,7 @@ export const guardianViewFor = (roles: Roles, self: boolean): 'full' | 'contact'
 
 /** FL-05: the notes are for the owner, the branch manager and the family. */
 export const medicalViewFor = (roles: Roles, own: boolean): 'full' | 'alert' =>
-  own || manager(roles) ? 'full' : 'alert';
+  own || manager(roles) || roles.has(PLATFORM) ? 'full' : 'alert';
 
 /** FL-06: who may read a national id in full, to check a person's papers. */
 export const mayReadNationalId = manager;

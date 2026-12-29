@@ -32,6 +32,7 @@ import { RATE_LIMIT_TIERS, RateLimiter } from '../http/rate-limiter.ts';
 import { TenantTraffic } from '../http/tenant-traffic.ts';
 import { API_CONTRACT_METADATA, type ApiContractSpec } from './api-contract.decorator.ts';
 import { Access, type RouteScope } from './access.ts';
+import { BreakGlass } from './break-glass.ts';
 import { kfContext, PrincipalResolver, ScopeResolver } from './principal.ts';
 
 function contractOf(reflector: Reflector, ctx: ExecutionContext): ApiContractSpec | undefined {
@@ -41,8 +42,10 @@ function contractOf(reflector: Reflector, ctx: ExecutionContext): ApiContractSpe
 const isPlatformPermission = (permission: string | undefined): boolean =>
   permission !== undefined && /^(platform|breakglass):/.test(permission);
 
+const isRead = ({ method }: Request): boolean => method === 'GET' || method === 'HEAD';
+
 const canRead = (req: Request, spec: ApiContractSpec | undefined): boolean =>
-  req.method === 'GET' || req.method === 'HEAD' || spec?.operationId === 'authLogout';
+  isRead(req) || spec?.operationId === 'authLogout';
 
 const isPublic = (spec: ApiContractSpec | undefined): boolean => spec?.permission === 'public';
 
@@ -101,40 +104,6 @@ export class RateLimitGuard implements CanActivate {
   }
 }
 
-/**
- * 2 — which tenant? From the principal's `tid` claim ONLY — never from a
- * header, path or body (ADR-010: context is derived from server-side session
- * data). Binds `tenant_id` onto the request logger.
- */
-@Injectable()
-export class TenantContextGuard implements CanActivate {
-  constructor(
-    private readonly reflector: Reflector,
-    private readonly traffic: TenantTraffic,
-    private readonly logger: PinoLogger,
-  ) {}
-
-  canActivate(ctx: ExecutionContext): boolean {
-    const spec = contractOf(this.reflector, ctx);
-    if (isPublic(spec)) return true;
-    const req = ctx.switchToHttp().getRequest<Request>();
-    const context = kfContext(req);
-    const tenantId = context.principal?.tenantId;
-    if (!tenantId) {
-      // Platform staff. They may use the platform plane, and the routes that act on
-      // the caller alone. Reaching a tenant's data takes break-glass (Sprint 7).
-      if (spec?.permission === 'authenticated' || isPlatformPermission(spec?.permission))
-        return true;
-      throw new AppError('AUTH_TOKEN_INVALID');
-    }
-    if (context.principal?.readOnly && !canRead(req, spec)) throw new AppError('TENANT_SUSPENDED');
-    context.tenantId = tenantId;
-    this.traffic.watch(tenantId, ctx.switchToHttp().getResponse<Response>());
-    this.logger.assign({ tenant_id: tenantId });
-    return true;
-  }
-}
-
 /** Records a refusal (RBAC §7 SEC-PERM-002). The guards run before the interceptor that opens the audit context. */
 @Injectable()
 export class DenialRecorder {
@@ -162,6 +131,51 @@ export class DenialRecorder {
       this.logger.error({ err, code }, 'could not record a refusal'),
     );
     return new AppError(code);
+  }
+}
+
+/**
+ * 2 — which tenant? From the principal's `tid` claim ONLY — never from a
+ * header, path or body (ADR-010: context is derived from server-side session
+ * data). Binds `tenant_id` onto the request logger.
+ *
+ * Platform staff have no tenant. They reach one with an open grant of their own, whose row
+ * names the tenant; the header only says which grant. Without one the answer is that of a
+ * record that does not exist (KF-S7-PLAT-002 AC1).
+ */
+@Injectable()
+export class TenantContextGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly traffic: TenantTraffic,
+    private readonly breakGlass: BreakGlass,
+    private readonly denials: DenialRecorder,
+    private readonly logger: PinoLogger,
+  ) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const spec = contractOf(this.reflector, ctx);
+    if (isPublic(spec)) return true;
+    const req = ctx.switchToHttp().getRequest<Request>();
+    const context = kfContext(req);
+    if (!context.principal) throw new AppError('AUTH_REQUIRED');
+    let { tenantId } = context.principal;
+    if (!tenantId) {
+      // They may use the platform plane, and the routes that act on the caller alone.
+      if (spec?.permission === 'authenticated' || isPlatformPermission(spec?.permission))
+        return true;
+      const reader = await this.breakGlass.open(req, context.principal);
+      if (!reader) throw new AppError('RESOURCE_NOT_FOUND');
+      context.principal = reader;
+      context.tenantId = tenantId = reader.tenantId;
+      if (!isRead(req)) throw await this.denials.denied(req, spec, 'PERMISSION_DENIED');
+      this.logger.assign({ break_glass_id: reader.breakGlassId });
+    }
+    if (context.principal.readOnly && !canRead(req, spec)) throw new AppError('TENANT_SUSPENDED');
+    context.tenantId = tenantId;
+    this.traffic.watch(tenantId, ctx.switchToHttp().getResponse<Response>());
+    this.logger.assign({ tenant_id: tenantId });
+    return true;
   }
 }
 

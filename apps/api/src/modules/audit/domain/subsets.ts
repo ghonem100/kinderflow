@@ -24,7 +24,8 @@ export interface AuditSubset {
 
 /** Someone with two roles sees what either shows. A role that is not named sees nothing. */
 export const subsetOf = (roles: readonly string[], branchIds: readonly string[]): AuditSubset => ({
-  all: roles.includes('OWNER'),
+  // Platform staff get here only under a grant, which gives them the trail of the nursery.
+  all: roles.includes('OWNER') || roles.includes('SUPER_ADMIN'),
   financial: roles.includes('ACCOUNTANT'),
   branchIds: roles.includes('BRANCH_MANAGER') ? branchIds : [],
 });

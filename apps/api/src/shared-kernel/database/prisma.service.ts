@@ -21,7 +21,10 @@ import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import { PrismaClient } from '../../generated/prisma/client.ts';
+import { getAuditContext } from '../audit/audit-context.ts';
 import { APP_CONFIG, type AppConfig } from '../config/config.schema.ts';
+import { AppError } from '../errors/app-error.ts';
+import { BreakGlassEndedError } from '../tenancy/tenancy-errors.ts';
 import { withPlatform, withTenancy, withTenant } from '../tenancy/prisma-tenancy.ts';
 
 @Injectable()
@@ -47,14 +50,22 @@ export class PrismaService implements OnModuleDestroy {
    * Opens a unit of work for the tenant a VERIFIED token names, or the platform
    * plane for platform staff (`tid` null). Never call it with an id that came from
    * the request.
+   *
+   * In a request of platform staff under a grant it opens only while the grant does.
    */
   unitOfWork<T>(tenantId: string | null, fn: () => Promise<T>): Promise<T> {
     const options = { origin: 'http' } as const;
     // The kernel's tenancy layer is typed without the generated client.
     const base = this.base as unknown as Parameters<typeof withPlatform>[0];
-    return tenantId === null
-      ? withPlatform(base, fn, options)
-      : withTenant(base, tenantId, fn, options);
+    if (tenantId === null) return withPlatform(base, fn, options);
+    const context = getAuditContext();
+    const grant = context?.breakGlassId &&
+      context.actorId && { id: context.breakGlassId, userId: context.actorId };
+    if (!grant) return withTenant(base, tenantId, fn, options);
+    return withTenant(base, tenantId, fn, { ...options, grant }).catch((error: unknown) => {
+      if (error instanceof BreakGlassEndedError) throw new AppError('RESOURCE_NOT_FOUND');
+      throw error;
+    });
   }
 
   /** Readiness: one round trip as `kf_api`. */

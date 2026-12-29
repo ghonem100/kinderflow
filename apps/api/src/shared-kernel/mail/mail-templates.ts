@@ -66,11 +66,21 @@ export interface MailParams {
     /** An ISO time. */
     readonly purgeAfter: string;
   };
-  /** Anything but SAFETY, whose emails say more. It names no child. */
+  /** To the owners, at once (BR-17). */
+  readonly 'nursery-opened-to-staff': {
+    readonly name: string;
+    readonly nursery: Bilingual;
+    /** In the words of the platform's staff. */
+    readonly reason: string;
+    /** When it ends: an ISO time, shown on the clock of the nursery. */
+    readonly at: string;
+    readonly timezone: string;
+  };
+  /** Anything but SAFETY and SECURITY, whose emails say more. It names no child. */
   readonly notification: {
     readonly name: string;
     readonly nursery: Bilingual;
-    readonly about: Exclude<NotificationCategory, 'SAFETY'>;
+    readonly about: Exclude<NotificationCategory, 'SAFETY' | 'SECURITY'>;
     readonly link: string;
   };
 }
@@ -320,6 +330,28 @@ const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
         `We recorded a request to delete the KinderFlow account of ${nursery.en}, and closed the account. Nothing was deleted.`,
         `Reason: ${reason}`,
         `The request can be taken back until ${dateOf('en-GB', purgeAfter, timezone)}. If you did not ask for this, contact the KinderFlow team right away.`,
+      ],
+    }),
+  },
+  'nursery-opened-to-staff': {
+    ar: ({ name, nursery, reason, ...when }) => ({
+      subject: `فريق KinderFlow فتح بيانات ${nursery.ar} للقراءة`,
+      paragraphs: [
+        `مرحبًا ${name}،`,
+        `فتح أحد أفراد فريق الدعم في KinderFlow بيانات ${nursery.ar} للقراءة فقط، حتى ${timeOf('ar-EG-u-nu-latn', when)} بحد أقصى.`,
+        `السبب: ${reason}`,
+        'كل ما يطّلع عليه يُسجَّل في سجل التدقيق الخاص بالحضانة، ولا يمكنه تغيير أي شيء.',
+        'إذا لم تكن على علم بهذا فتواصل مع فريق KinderFlow.',
+      ],
+    }),
+    en: ({ name, nursery, reason, ...when }) => ({
+      subject: `KinderFlow staff opened the data of ${nursery.en} to read it`,
+      paragraphs: [
+        `Hello ${name},`,
+        `A member of the KinderFlow support team opened the data of ${nursery.en}, to read only, until ${timeOf('en-GB', when)} at the latest.`,
+        `Reason: ${reason}`,
+        'Everything they look at is recorded in the audit log of the nursery, and they cannot change anything.',
+        'If you did not know about this, contact the KinderFlow team.',
       ],
     }),
   },

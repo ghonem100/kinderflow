@@ -27,7 +27,7 @@ const entryView = (row: AuditRow): Schemas['AuditEntry'] => ({
   changes: row.diff as Schemas['AuditEntry']['changes'],
   ip: row.ip,
   trace_id: row.traceId,
-  break_glass_id: null,
+  break_glass_id: row.breakGlassId,
 });
 
 /** The pattern lets through dates that do not exist, and a range can be backwards. */
@@ -60,6 +60,7 @@ export class AuditLogController {
     const filter = {
       entityType: query['filter[entity_type]'],
       actorId: query['filter[actor_id]'],
+      action: query['filter[action]'],
       range: rangeOf(query['filter[range]']),
     };
     return this.paginator.page(

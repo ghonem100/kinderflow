@@ -75,6 +75,7 @@ const LIMITED = {
   analyticsEngagementGet: ['ACCOUNTANT'],
   analyticsRevenueTrendsGet: ['BRANCH_MANAGER'],
   analyticsAgingGet: ['BRANCH_MANAGER'],
+  breakGlassGrantList: ['BRANCH_MANAGER', 'ACCOUNTANT'],
 };
 
 for (const role of ROLES)
@@ -89,7 +90,7 @@ for (const role of ROLES)
       const limited = allowed && LIMITED[op.operationId]?.includes(role);
       // Platform staff are outside every nursery, whatever the matrix gives them there.
       const right = outside
-        ? status === 401
+        ? status === 404 && code === 'RESOURCE_NOT_FOUND'
         : limited
           ? status === 403 && code === 'SCOPE_DENIED'
           : allowed

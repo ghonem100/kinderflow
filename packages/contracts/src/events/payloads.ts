@@ -39,6 +39,8 @@ export interface DomainEventPayloads {
   /** ISO times. */
   readonly TenantSuspended: { readonly parents_read_until: string | null };
   readonly TenantDeletionRequested: { readonly purge_after: string };
+  /** Platform staff may read the nursery until then (BR-17). Why is in the grant. */
+  readonly BreakGlassAccessed: { readonly grant_id: string; readonly expires_at: string };
   readonly ChildEnrolled: {
     readonly child_id: string;
     readonly branch_id: string;
