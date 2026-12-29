@@ -38,7 +38,7 @@ pnpm --filter @kf/api start:worker &   # sends the email
 node apps/api/dist/invite-platform-admin.js you@example.test "Your Name"
 ```
 
-The invitation arrives in Mailpit. A SUPER_ADMIN then creates nurseries in the platform console, and each owner gets an invitation of their own. In a deployment, run the same command in the API container.
+The invitation arrives in Mailpit. A SUPER_ADMIN then creates nurseries in the platform console, and each owner gets an invitation of their own. In a deployment, run the same command in the API container. `node apps/api/dist/invite-owner.js <nursery code> <email> <name>` sends the first owner of a nursery another invitation, until one has signed in.
 
 A SUPER_ADMIN needs an authenticator app on a phone, also in development: the first sign-in shows the QR code to scan. Without the phone and the recovery codes, `node apps/api/dist/reset-second-factor.js you@example.test` takes the app off the account, and the next sign-in sets up a new one. In a deployment, make sure first that it is they who ask.
 

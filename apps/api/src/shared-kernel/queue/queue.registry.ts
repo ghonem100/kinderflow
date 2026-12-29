@@ -140,9 +140,12 @@ export class QueueRegistry implements OnModuleDestroy {
 
     worker.on('failed', (job, err) => {
       // No payload in the log: job data may carry PII. The DLQ holds it.
-      this.logger.warn(
+      // With `finishedOn` it was the last attempt, and the job waits in the dead letters.
+      const dead = job?.finishedOn !== undefined;
+      this.logger[dead ? 'error' : 'warn'](
         {
           queue: name,
+          dead,
           jobId: job?.id,
           jobName: job?.name,
           attemptsMade: job?.attemptsMade,

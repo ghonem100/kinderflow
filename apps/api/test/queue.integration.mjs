@@ -24,13 +24,14 @@
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { URL, fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
@@ -220,6 +221,14 @@ test('AC1 — a failing job is retried per policy, then lands in the DLQ with it
   assert.equal(d.sourceJobId, job.id);
   assert.equal(d.jobName, 'deliberate-failure');
   assert.deepEqual(d.data, { note: 'api-002 proof' }, 'payload preserved for replay');
+  // The line that on-call is alerted from (docs/09_Deployment/Alerts.md).
+  await waitFor(
+    () =>
+      workers.some(({ lines }) =>
+        lines.some((l) => l.includes('"dead":true') && l.includes(`"jobId":"${job.id}"`)),
+      ),
+    { what: 'the log to say that the job is dead' },
+  );
   assert.equal(d.reason, 'attempts-exhausted');
   assert.equal(d.attemptsMade, DEFAULT_ATTEMPTS);
   assert.equal(d.maxAttempts, DEFAULT_ATTEMPTS);
@@ -255,6 +264,50 @@ test('a non-retryable failure (tenant job without tenantId) is dead-lettered on 
   assert.equal(entry.data.nonRetryable, true);
   assert.equal(entry.data.error.name, 'MissingJobTenantError');
   assert.equal(entry.data.error.code, 'JOB_TENANT_MISSING');
+});
+
+test('KF-S8-OPS-004 — dead letters are listed without their payload, sent back and dropped', async () => {
+  const run = async (...args) => {
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      ['dist/dead-letters.js', ...args],
+      {
+        cwd: apiRoot,
+        env: WORKER_ENV,
+      },
+    );
+    return stdout;
+  };
+  const job = await queue.add('deliberate-failure', { note: 'a name' }, { attempts: 1 });
+  const id = deadLetterJobId(SYSTEM_HEARTBEAT_QUEUE, job.id);
+  await waitFor(() => dlqEntry(job.id), { what: 'the job to reach the DLQ' });
+
+  assert.match(await run(), new RegExp(`${SYSTEM_HEARTBEAT_QUEUE}\\t\\d`));
+  const shown = await run('show', SYSTEM_HEARTBEAT_QUEUE);
+  assert.ok(shown.includes(id) && shown.includes('DELIBERATE_FAILURE'));
+  assert.ok(!shown.includes('a name'));
+  await assert.rejects(run('retry', SYSTEM_HEARTBEAT_QUEUE, 'x'), /Nothing was changed/);
+
+  assert.match(await run('retry', SYSTEM_HEARTBEAT_QUEUE, id), /sent back/);
+  assert.equal(await dlqEntry(job.id), undefined);
+  // It fails again, and comes back under the id of its second life.
+  const second = deadLetterJobId(SYSTEM_HEARTBEAT_QUEUE, `retry_${id}`);
+  await waitFor(() => dlq.getJob(second), { what: 'the job to come back' });
+  assert.equal((await queue.getJob(`retry_${id}`)).data.note, 'a name');
+  assert.match(await run('drop', SYSTEM_HEARTBEAT_QUEUE, second), /dropped/);
+  assert.equal(await dlq.getJob(second), undefined);
+
+  // A link to a password is not kept, so an email with one cannot be sent again.
+  const mails = new Queue('mail-dlq', { connection: redis, prefix: PREFIX });
+  await mails.add(
+    'x',
+    { jobName: 'x', maxAttempts: 1, data: { url: '[removed]' } },
+    { jobId: 'm1' },
+  );
+  assert.match(await run('retry', 'mail', 'all'), /skipped/);
+  assert.ok(await mails.getJob('m1'));
+  await mails.obliterate({ force: true });
+  await mails.close();
 });
 
 test('the worker establishes tenant context like HTTP (stub tenant, ADR-010)', async () => {

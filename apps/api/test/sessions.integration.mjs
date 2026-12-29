@@ -64,6 +64,7 @@ test('AUTH-005 AC1 — reusing a rotated token ends the session everywhere and i
   assert.equal((await me(current.body.data.access_token)).body.code, 'AUTH_SESSION_REVOKED');
   assert.equal((await refresh(current.jar)).body.code, 'AUTH_SESSION_REVOKED');
   assert.equal((await kf.auditRows(user.tenantId, 'SEC-TOKEN-002')).length, 1);
+  assert.ok(kf.logs.lines.some((l) => l.security_event === 'SEC-TOKEN-002'));
   // Another device is another family.
   assert.equal((await refresh(other)).status, 200);
 });
