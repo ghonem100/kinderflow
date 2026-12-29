@@ -91,7 +91,7 @@ function browser() {
 }
 const subscribe = (person, { body }) => person.post('/push-subscriptions', body);
 const choose = (person, ...preferences) => person.put('/notification-preferences', { preferences });
-const CATEGORIES = ['ATTENDANCE', 'REPORTS', 'INCIDENTS', 'MESSAGES', 'ANNOUNCEMENTS'];
+const CATEGORIES = ['ATTENDANCE', 'REPORTS', 'INCIDENTS', 'MESSAGES', 'ANNOUNCEMENTS', 'BILLING'];
 const CHANNELS = ['IN_APP', 'PUSH', 'EMAIL', 'SMS'];
 const all = (enabled) =>
   CATEGORIES.flatMap((category) => CHANNELS.map((channel) => ({ category, channel, enabled })));
@@ -138,12 +138,12 @@ test('NOTIF-002 — each person has their own choices, and SAFETY is not one of 
   } = ok(await parent.get('/notification-preferences'));
   assert.deepEqual(channels, ['IN_APP', 'PUSH', 'EMAIL'], 'no provider for SMS');
   assert.equal(key, vapid.publicKey);
-  assert.equal(preferences.length, 24);
+  assert.equal(preferences.length, 28);
   const on = (channel) =>
     preferences.filter((it) => it.channel === channel && it.enabled).map((it) => it.category);
   assert.deepEqual(on('IN_APP').sort(), [...CATEGORIES, 'SAFETY'].sort());
   assert.deepEqual(on('PUSH').sort(), [...CATEGORIES, 'SAFETY'].sort());
-  assert.deepEqual(on('EMAIL').sort(), ['ANNOUNCEMENTS', 'INCIDENTS', 'SAFETY']);
+  assert.deepEqual(on('EMAIL').sort(), ['ANNOUNCEMENTS', 'BILLING', 'INCIDENTS', 'SAFETY']);
   assert.deepEqual(on('SMS'), ['SAFETY']);
 
   const email = { category: 'REPORTS', channel: 'EMAIL', enabled: true };
