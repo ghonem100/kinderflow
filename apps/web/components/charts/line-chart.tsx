@@ -32,6 +32,9 @@ const LOOKS = [
 ] as const;
 const lookOf = (index: number) => LOOKS[index] ?? LOOKS[0];
 
+const alone = (values: Series['values'], at: number) =>
+  (values[at - 1] ?? null) === null && (values[at + 1] ?? null) === null;
+
 /**
  * Lines over time. Plain SVG that stretches with its box, so nothing has to be
  * measured before the first paint; every text is HTML and keeps its size.
@@ -141,10 +144,11 @@ export function LineChart({
                 />
               )}
             </svg>
-            {/* Few entries show their own marks; many would be a string of beads. */}
+            {/* Few entries show their own marks; many would be a string of beads. One without a
+                neighbour has no line to be seen by, such as the first day of a nursery. */}
             {series.flatMap(({ name, values }, position) =>
               values.map((value, entry) =>
-                value !== null && (count <= 12 || entry === index) ? (
+                value !== null && (count <= 12 || entry === index || alone(values, entry)) ? (
                   <span
                     key={`${name}-${entry}`}
                     aria-hidden

@@ -1720,7 +1720,7 @@ export const en: Messages = {
     asChart: 'Show as chart',
     under: 'Under {share}%',
     from: '{share}% and up',
-    closed: 'Closed',
+    closed: 'Closed, or no figures',
   },
   analytics: {
     figures: 'Key figures',
@@ -1794,7 +1794,7 @@ export const en: Messages = {
     attendance: {
       title: 'Attendance day by day',
       note: 'The number in each cell is the share present. One column for each week.',
-      closed: 'Closed',
+      closed: 'Closed, or no figures',
       detail: '{share}: {present} of {expected} present',
       present: 'Present',
       expected: 'Enrolled',

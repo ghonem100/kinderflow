@@ -985,7 +985,7 @@ export const ar = {
     toConfirm: 'بانتظار تأكيدك',
     readAndConfirm: 'قراءة التفاصيل وتأكيد الاطلاع',
     ageMinutes:
-      '{count, plural, =0 {وصل الآن} one {منذ دقيقة} two {منذ دقيقتين} few {منذ # دقائق} many {منذ # دقيقة} other {منذ # دقيقة}}',
+      '{count, plural, =0 {الآن} one {منذ دقيقة} two {منذ دقيقتين} few {منذ # دقائق} many {منذ # دقيقة} other {منذ # دقيقة}}',
     ageHours:
       '{count, plural, one {منذ ساعة} two {منذ ساعتين} few {منذ # ساعات} many {منذ # ساعة} other {منذ # ساعة}}',
     ageDays:
@@ -1696,7 +1696,7 @@ export const ar = {
     asChart: 'عرض كرسم',
     under: 'أقل من {share}%',
     from: 'من {share}%',
-    closed: 'مغلق',
+    closed: 'مغلق أو بلا أرقام',
   },
   analytics: {
     figures: 'المؤشرات',
@@ -1769,7 +1769,7 @@ export const ar = {
     attendance: {
       title: 'الحضور يومًا بيوم',
       note: 'الرقم في كل خانة هو نسبة الحاضرين. عمود لكل أسبوع.',
-      closed: 'مغلق',
+      closed: 'مغلق أو بلا أرقام',
       detail: '{share}: حضر {present} من {expected}',
       present: 'حضروا',
       expected: 'المقيّدون',
