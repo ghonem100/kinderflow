@@ -441,7 +441,7 @@ export const en: Messages = {
       CreditIssued: 'Something was taken off an invoice: {name}',
       BreakGlassAccessed:
         'KinderFlow staff opened the data of the nursery, to read only. The audit log says why and until when.',
-      ReportsExported: 'Daily reports were exported to a file.',
+      DataExported: 'Data of the nursery was exported to a file. The exports page says what.',
       MessageSent: 'A new message about {name}',
       IncidentFiled: 'Incident waiting for review: {name}',
       IncidentApproved: 'Details of an incident at the nursery: {name}',
@@ -887,7 +887,7 @@ export const en: Messages = {
       MESSAGES: 'Messages between families and the nursery.',
       ANNOUNCEMENTS: 'What the nursery publishes to all families.',
       BILLING: 'New and overdue invoices, and payments received.',
-      SECURITY: 'When KinderFlow staff open the data of the nursery.',
+      SECURITY: 'When KinderFlow staff open the data of the nursery, and every export of it.',
     },
     channel: {
       IN_APP: 'In the app',

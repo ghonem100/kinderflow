@@ -4,6 +4,7 @@
  * context, and personal data does not spread into queues and logs.
  */
 import type { ActivityType, ConsentType, IncidentSeverity, PlanCode } from '../enums.js';
+import type { ExportKind } from '../schemas/analytics.js';
 
 type AttendanceRecorded = {
   readonly child_id: string;
@@ -118,15 +119,11 @@ export interface DomainEventPayloads {
   };
   readonly ReportApproved: AboutReport;
   readonly ReportPublished: AboutReport;
-  /** `KF-S4-RPT-005`. The file is there. */
-  readonly ReportsExported: {
-    readonly media_id: string;
+  /** `KF-S7-ANLY-005`. The file is there. */
+  readonly DataExported: {
+    readonly export_id: string;
+    readonly kind: ExportKind | 'audit_log';
     readonly requested_by: string;
-    /** ISO dates, both included. */
-    readonly from: string;
-    readonly to: string;
-    readonly branch_id: string | null;
-    readonly report_count: number;
   };
   readonly IncidentFiled: AboutIncident;
   /** The family is told of it. */

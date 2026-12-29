@@ -153,10 +153,10 @@ test('the time range includes its start and not its end', async () => {
   }
 });
 
-test('AC2 — the log has one route, and it is a GET', async () => {
+test('AC2 — the log can be read and taken along, and nothing else', async () => {
   const layers = kf.app.getHttpAdapter().getInstance().router.stack;
   const routes = layers.flatMap(({ route }) =>
     route?.path.includes('audit') ? [`${Object.keys(route.methods)} ${route.path}`] : [],
   );
-  assert.deepEqual(routes, ['get /api/v1/audit-log']);
+  assert.deepEqual(routes.sort(), ['get /api/v1/audit-log', 'post /api/v1/audit-log/exports']);
 });

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const MODULES = join(import.meta.dirname, '../src/modules');
 /** What Analytics owns. */
-const OWN = ['kpiDailySnapshot'];
+const OWN = ['dataExport', 'kpiDailySnapshot'];
 const filesOf = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((it) => it.isFile() && it.name.endsWith('.ts'))

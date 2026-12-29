@@ -51,7 +51,7 @@ const ABOUT_CHILD = {
   CreditIssued: ReceiptText,
 } as const satisfies Record<string, LucideIcon>;
 const ABOUT_WORK = {
-  ReportsExported: Download,
+  DataExported: Download,
   BreakGlassAccessed: ShieldAlert,
   AnnouncementPublished: Megaphone,
   PaymentRecorded: Banknote,
