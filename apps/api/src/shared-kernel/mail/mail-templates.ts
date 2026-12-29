@@ -2,6 +2,8 @@
  * The transactional emails, in Arabic and English. Plain sentences and one button:
  * the design system's templates arrive with the notification work in Sprint 5.
  */
+import type { NotificationCategory } from '@kf/contracts';
+
 export type MailLocale = 'ar' | 'en';
 
 export interface MailParams {
@@ -53,6 +55,13 @@ export interface MailParams {
     readonly timezone: string;
     /** For the manager, who has to approve it, and not for a guardian. */
     readonly isStaff: boolean;
+  };
+  /** Anything but SAFETY, whose emails say more. It names no child. */
+  readonly notification: {
+    readonly name: string;
+    readonly nursery: Bilingual;
+    readonly about: Exclude<NotificationCategory, 'SAFETY'>;
+    readonly link: string;
   };
 }
 export type MailTemplate = keyof MailParams;
@@ -236,6 +245,38 @@ const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
       ],
     }),
   },
+  notification: {
+    ar: ({ name, nursery, about, link }) => ({
+      subject: {
+        ATTENDANCE: 'إشعار عن الحضور والانصراف',
+        REPORTS: 'إشعار عن التقارير اليومية',
+        INCIDENTS: 'إشعار عن بلاغ حادث',
+        MESSAGES: 'رسالة جديدة',
+        ANNOUNCEMENTS: 'إعلان جديد من الحضانة',
+      }[about],
+      paragraphs: [
+        `مرحبًا ${name}،`,
+        `لديك إشعار جديد من ${nursery.ar}. افتح KinderFlow لقراءته.`,
+        'يمكنك اختيار الإشعارات التي تصلك بالبريد من إعدادات الإشعارات في التطبيق.',
+      ],
+      button: { label: 'فتح الإشعارات', link },
+    }),
+    en: ({ name, nursery, about, link }) => ({
+      subject: {
+        ATTENDANCE: 'A notification about attendance',
+        REPORTS: 'A notification about daily reports',
+        INCIDENTS: 'A notification about an incident',
+        MESSAGES: 'A new message',
+        ANNOUNCEMENTS: 'A new announcement from the nursery',
+      }[about],
+      paragraphs: [
+        `Hello ${name},`,
+        `You have a new notification from ${nursery.en}. Open KinderFlow to read it.`,
+        'You can choose which notifications reach you by email in the notification settings of the app.',
+      ],
+      button: { label: 'Open notifications', link },
+    }),
+  },
 };
 
 function timeOf(locale: string, { at, timezone }: { at: string; timezone: string }): string {
@@ -252,11 +293,17 @@ const escape = (text: string): string =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
 
+export interface RenderedMail {
+  readonly subject: string;
+  readonly text: string;
+  readonly html: string;
+}
+
 export function renderMail<T extends MailTemplate>(
   template: T,
   locale: MailLocale,
   params: MailParams[T],
-): { subject: string; text: string; html: string } {
+): RenderedMail {
   const { subject, paragraphs, button } = TEMPLATES[template][locale](params);
   const text = [...paragraphs, ...(button ? [`${button.label}: ${button.link}`] : [])].join('\n\n');
   const body = [

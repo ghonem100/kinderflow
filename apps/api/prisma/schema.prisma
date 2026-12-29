@@ -731,6 +731,7 @@ model User {
   givenDoses           MedicationAdministration[]
   notifications        Notification[]
   notificationChoices  NotificationPreference[]
+  pushSubscriptions    PushSubscription[]
   filedIncidents       Incident[]                 @relation("IncidentAuthor")
   approvedIncidents    Incident[]                 @relation("IncidentApprover")
   incidentCalls        IncidentContact[]
@@ -1391,30 +1392,55 @@ model MediaAssetChild {
 /// Rows are meant to be deleted after a while; nothing else refers to them.
 /// @kf-tenancy tenant-scoped
 model Notification {
-  id        String               @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
-  tenantId  String               @map("tenant_id") @db.Uuid
-  userId    String               @map("user_id") @db.Uuid
+  id             String               @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String               @map("tenant_id") @db.Uuid
+  userId         String               @map("user_id") @db.Uuid
   /// The domain event it tells of. An event that is handled twice notifies once.
-  eventId   String               @map("event_id") @db.Uuid
+  eventId        String               @map("event_id") @db.Uuid
   /// The name of that event. The reader's language makes the text of it.
-  type      String               @db.VarChar(64)
-  category  NotificationCategory
-  channel   NotificationChannel
-  status    NotificationStatus   @default(PENDING)
+  type           String               @db.VarChar(64)
+  category       NotificationCategory
+  channel        NotificationChannel
+  status         NotificationStatus   @default(PENDING)
   /// The event's data: ids and states, no names.
-  data      Json                 @db.JsonB
-  readAt    DateTime?            @map("read_at") @db.Timestamptz(6)
-  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  data           Json                 @db.JsonB
+  /// Not before then, because of quiet hours. NULL is at once, which SAFETY always is.
+  sendAt         DateTime?            @map("send_at") @db.Timestamptz(6)
+  readAt         DateTime?            @map("read_at") @db.Timestamptz(6)
+  /// Of SAFETY in the app.
+  acknowledgedAt DateTime?            @map("acknowledged_at") @db.Timestamptz(6)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user User @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([tenantId, eventId, userId, channel])
   @@index([tenantId, userId, createdAt])
+  @@index([createdAt])
   @@map("notifications")
 }
 
-/// Domain Part 3 row 48. Without a row, the answer is yes.
+/// A browser that takes push notifications, for whoever signed in to it last.
+/// @kf-tenancy tenant-scoped
+model PushSubscription {
+  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// Whoever knows it can reach the browser, so it stays out of logs.
+  endpoint  String   @db.VarChar(1000)
+  p256dh    String   @db.VarChar(87)
+  auth      String   @db.VarChar(22)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, endpoint])
+  @@index([tenantId, userId])
+  @@map("push_subscriptions")
+}
+
+/// Domain Part 3 row 48. Without a row, the default of the channel counts.
 /// @kf-tenancy tenant-scoped
 model NotificationPreference {
   id        String               @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid

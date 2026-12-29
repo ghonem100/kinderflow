@@ -33,7 +33,8 @@ const idsFor = async (person, query = '') =>
   ok(await person.get(`/announcements${query}`)).map(({ id }) => id);
 const told = (user) =>
   kf.sql(
-    `SELECT * FROM notifications WHERE user_id = $1 AND type = 'AnnouncementPublished' ORDER BY id`,
+    `SELECT * FROM notifications WHERE user_id = $1 AND channel = 'IN_APP'
+        AND type = 'AnnouncementPublished' ORDER BY id`,
     [user.id],
   );
 async function notices(user, count) {

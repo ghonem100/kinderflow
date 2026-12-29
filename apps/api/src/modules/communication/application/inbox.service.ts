@@ -3,7 +3,9 @@ import { Injectable } from '@nestjs/common';
 
 import type { Notification, Prisma } from '../../../generated/prisma/client.ts';
 import type { Access } from '../../../shared-kernel/auth/access.ts';
+import { CrossTenantTripwire } from '../../../shared-kernel/auth/tripwire.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { requireValid } from '../../../shared-kernel/database/versioned.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
 import { ChildAccess } from '../../children/index.ts';
 
@@ -24,6 +26,7 @@ export class InboxService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly children: ChildAccess,
+    private readonly tripwire: CrossTenantTripwire,
   ) {}
 
   /** Newest first. */
@@ -38,24 +41,28 @@ export class InboxService {
         where: {
           ...inboxOf(access.userId),
           ...(unread && { readAt: null }),
-          ...(unacknowledged && { category: 'SAFETY' as const }),
+          ...(unacknowledged && UNACKNOWLEDGED),
           ...(after === null ? {} : { id: { lt: after } }),
         },
         orderBy: { id: 'desc' },
         take,
       });
-      const ids = rows.map(childIn).filter((id) => id !== null);
-      const children = await this.prisma.client.child.findMany({
-        where: { AND: [this.children.scope(access), { id: { in: ids } }] },
-        select: { id: true, nameAr: true, nameEn: true },
-      });
-      const byId = new Map(children.map((child) => [child.id, child]));
-      return rows.map((notification) => ({
-        id: notification.id,
-        notification,
-        child: byId.get(childIn(notification) ?? '') ?? null,
-      }));
+      return this.withChildren(access, rows);
     });
+  }
+
+  private async withChildren(access: Access, rows: readonly Notification[]): Promise<Notice[]> {
+    const ids = rows.map(childIn).filter((id) => id !== null);
+    const children = await this.prisma.client.child.findMany({
+      where: { AND: [this.children.scope(access), { id: { in: ids } }] },
+      select: { id: true, nameAr: true, nameEn: true },
+    });
+    const byId = new Map(children.map((child) => [child.id, child]));
+    return rows.map((notification) => ({
+      id: notification.id,
+      notification,
+      child: byId.get(childIn(notification) ?? '') ?? null,
+    }));
   }
 
   counts(
@@ -67,8 +74,32 @@ export class InboxService {
         this.prisma.client.notification.count({ where: { ...inboxOf(userId), ...where } });
       return {
         unread_count: await count({ readAt: null }),
-        unacknowledged_count: await count({ category: 'SAFETY' }),
+        unacknowledged_count: await count(UNACKNOWLEDGED),
       };
+    });
+  }
+
+  /** A safety alert stays on top until then (KF-S5-NOTIF-004). The first time counts. */
+  acknowledge(tenantId: string, access: Access, id: string): Promise<Notice> {
+    return this.prisma.unitOfWork(tenantId, async () => {
+      const db = this.prisma.client;
+      const mine = { ...inboxOf(access.userId), id };
+      const row = await db.notification.findFirst({ where: mine });
+      if (!row) throw await this.tripwire.notFound('notifications', id);
+      if (row.category !== 'SAFETY')
+        requireValid({
+          pointer: '/id',
+          code: 'category',
+          message: 'only a safety alert is acknowledged',
+        });
+      const now = new Date();
+      await db.notification.updateMany({
+        where: { ...mine, acknowledgedAt: null },
+        data: { acknowledgedAt: now },
+      });
+      await db.notification.updateMany({ where: { ...mine, readAt: null }, data: { readAt: now } });
+      const rows = await db.notification.findMany({ where: mine });
+      return (await this.withChildren(access, rows))[0]!;
     });
   }
 
@@ -84,3 +115,4 @@ export class InboxService {
 }
 
 const inboxOf = (userId: string) => ({ userId, channel: 'IN_APP' as const });
+const UNACKNOWLEDGED = { category: 'SAFETY' as const, acknowledgedAt: null };

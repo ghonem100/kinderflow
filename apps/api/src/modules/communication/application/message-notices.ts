@@ -28,7 +28,7 @@ export class MessageNotices {
       let to: readonly string[] = [parentUserId];
       if (message.fromParent)
         to = teacherUserId === null ? await leads.desk(branchId) : [teacherUserId];
-      await notifier.tell(
+      return notifier.tell(
         'MESSAGES',
         event,
         to.filter((userId) => userId !== message.senderId),

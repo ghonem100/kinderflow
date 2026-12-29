@@ -25,7 +25,7 @@ export class AnnouncementNotices {
         },
         select: { userId: true },
       });
-      await notifier.tell(
+      return notifier.tell(
         'ANNOUNCEMENTS',
         event,
         guardians.map(({ userId }) => userId),

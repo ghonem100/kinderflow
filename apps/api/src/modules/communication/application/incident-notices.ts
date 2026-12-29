@@ -47,7 +47,7 @@ export class IncidentNotices {
     });
     events.on('IncidentAcknowledged', async (event) => {
       const leads = await this.leads.of(event.data.branch_id);
-      await this.notifier.tell(
+      return this.notifier.tell(
         'INCIDENTS',
         event,
         leads.map(({ userId }) => userId),
@@ -61,12 +61,12 @@ export class IncidentNotices {
     isStaff: boolean,
   ) {
     const { data, tenantId } = event;
-    await this.notifier.tell(
+    const notify = await this.notifier.tell(
       categoryOf(data.severity),
       event,
       readers.map(({ userId }) => userId),
     );
-    if (data.severity !== 'SERIOUS') return;
+    if (data.severity !== 'SERIOUS') return notify;
     const { child, nursery, locale } = await this.contacts.of(tenantId, data.child_id);
     const { occurredAt, branch } = await this.prisma.client.incident.findFirstOrThrow({
       where: { id: data.incident_id },
@@ -92,6 +92,7 @@ export class IncidentNotices {
           ],
     );
     return async () => {
+      await notify();
       const queued = await Promise.all(mails.map((mail) => this.mailer.send(mail)));
       // The event comes again. Better the same alarm twice than none.
       if (queued.includes(false)) throw new Error('a safety alert could not be queued');
