@@ -5,6 +5,7 @@ import {
   CALENDAR,
   DEFAULT_LOCALE,
   MESSAGES,
+  amountText,
   directionOf,
   formatDate,
   formatDateTime,
@@ -12,6 +13,7 @@ import {
   formatNumber,
   formatPercent,
   formatTime,
+  parseAmount,
 } from '@kf/i18n';
 
 /** Shows invisible characters by name so an expectation can be read. */
@@ -90,4 +92,35 @@ test('both catalogs hold the same keys and no empty text', () => {
     en.map(([key]) => key),
   );
   for (const [key, value] of [...ar, ...en]) assert.ok(value.trim(), key);
+});
+
+test('an amount is read the way people type it, and never guessed', () => {
+  for (const [typed, minor] of [
+    ['1250', 125000],
+    ['1,250.5', 125050],
+    [' 1 250.05 ', 125005],
+    ['١٬٢٥٠٫٥٠', 125050],
+    ['۱۲۵۰', 125000],
+    ['0.29', 29],
+    ['0', 0],
+    // 12.5 or 125? Nobody knows.
+    ['12,5', null],
+    ['1,25,000', null],
+    ['1.005', null],
+    ['-5', null],
+    ['', null],
+    ['abc', null],
+    ['99999999999999999', null],
+  ]) {
+    assert.equal(parseAmount(typed, 'EGP'), minor, typed);
+  }
+  assert.equal(parseAmount('1.005', 'KWD'), 1005);
+});
+
+test('an amount in a field reads back as the same amount', () => {
+  for (const minor of [0, 1, 29, 100, 125050, 125000]) {
+    assert.equal(parseAmount(amountText(minor, 'EGP'), 'EGP'), minor);
+  }
+  assert.equal(amountText(125000, 'EGP'), '1250');
+  assert.equal(amountText(-50, 'EGP'), '-0.50');
 });

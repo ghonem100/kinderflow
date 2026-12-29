@@ -83,3 +83,13 @@ test('an edit sends only what changed', () => {
     name: { ar: 'أ', en: 'B' },
   });
 });
+
+test('an amount becomes minor units, and one with two readings stays a mistake', () => {
+  const body = bodyOf(
+    formOf(`
+      <input name="/amount_minor" data-currency="EGP" value="١٬٢٥٠٫٥" />
+      <input name="/allocations/0/amount_minor" data-currency="EGP" value="12,5" />
+    `),
+  );
+  expect(body).toEqual({ amount_minor: 125050, allocations: [{ amount_minor: '12,5' }] });
+});

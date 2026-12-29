@@ -5,10 +5,10 @@
  * the schema's issues and the API's `errors[]` then all speak of the same
  * names, and nothing has to translate between them.
  */
-import type { Messages } from '@kf/i18n';
+import { parseAmount, type Messages } from '@kf/i18n';
 import { ApiError, type ErrorMessageKey } from './api/error';
 
-type Json = string | boolean | null | Json[] | { [key: string]: Json };
+type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 type Container = { [key: string]: Json };
 
 export type ProblemKey = `fields.invalid.${keyof Messages['fields']['invalid']}` | ErrorMessageKey;
@@ -104,6 +104,8 @@ function valueOf(control: Control): Json | undefined {
   const text = control.value.trim();
   if (text === '') return 'nullable' in control.dataset ? null : undefined;
   if (control.type === 'tel') return normalizePhone(text);
+  // What cannot be read as an amount goes on as text, and the schema refuses it.
+  if (control.dataset.currency) return parseAmount(text, control.dataset.currency) ?? text;
   return control.name.endsWith('/national_id') ? normalizeId(text) : text;
 }
 
