@@ -1,9 +1,13 @@
 import { Module } from '@nestjs/common';
 
+import { AttendanceModule } from '../attendance/index.ts';
 import { ChildrenModule } from '../children/index.ts';
 import { IamModule } from '../iam/index.ts';
 import { ActivitiesService } from './application/activities.service.ts';
+import { AuthorizationsService } from './application/authorizations.service.ts';
+import { CareDueService } from './application/care-due.service.ts';
 import { DayReader } from './application/day-reader.ts';
+import { DosesService } from './application/doses.service.ts';
 import { ReportDrafter } from './application/drafter.ts';
 import { EntryReader } from './application/entries.ts';
 import { FamilyReports } from './application/family-reports.ts';
@@ -14,15 +18,24 @@ import { ReportReader } from './application/report-reader.ts';
 import { ReportStore } from './application/report-store.ts';
 import { ReportsService } from './application/reports.service.ts';
 import { ActivitiesController } from './presentation/activities.controller.ts';
+import { MedicationController } from './presentation/medication.controller.ts';
 import { FamilyReportsController, ReportsController } from './presentation/reports.controller.ts';
 
 @Module({
-  imports: [ChildrenModule, IamModule],
-  controllers: [ActivitiesController, ReportsController, FamilyReportsController],
+  imports: [AttendanceModule, ChildrenModule, IamModule],
+  controllers: [
+    ActivitiesController,
+    MedicationController,
+    ReportsController,
+    FamilyReportsController,
+  ],
   providers: [
     ActivitiesService,
     ActivityRecorder,
+    AuthorizationsService,
+    CareDueService,
     DayReader,
+    DosesService,
     EntryReader,
     FamilyReports,
     ReportDays,

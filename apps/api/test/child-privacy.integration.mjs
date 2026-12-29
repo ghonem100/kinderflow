@@ -37,6 +37,7 @@ const SECRET = {
   draftText: 'TEXT-NOBODY-APPROVED',
   unpublishedNote: 'NOTE-OF-AN-OPEN-DAY',
   reviewNote: 'NOTE-OF-THE-REVIEWER',
+  medication: 'NAME-OF-THE-MEDICATION',
 };
 const MANAGERS = ['OWNER', 'BRANCH_MANAGER'];
 const FAMILY = ['PARENT'];
@@ -64,6 +65,11 @@ const ALLOWED = {
   draftText: { dailyReportGet: REPORT_STAFF },
   unpublishedNote: { dailyReportGet: REPORT_STAFF, classroomActivityList: REPORT_STAFF },
   reviewNote: { dailyReportGet: REPORT_STAFF, dailyReportList: REPORT_STAFF },
+  medication: {
+    medicationAuthorizationList: [...REPORT_STAFF, ...FAMILY],
+    childMedicationAuthorizationList: [...REPORT_STAFF, ...FAMILY],
+    childMedicationAdministrationList: [...MANAGERS, 'TEACHER', ...FAMILY],
+  },
 };
 
 /** The reads about a child, with everything asked for that can be asked for. */
@@ -85,6 +91,10 @@ const READS = {
   dailyReportGet: ({ report }) => `/daily-reports/${report}`,
   classroomActivityList: ({ room }) =>
     `/classrooms/${room}/activity-entries?filter[date]=2026-09-02`,
+  medicationAuthorizationList: () => '/medication-authorizations',
+  childMedicationAuthorizationList: ({ child }) => `/children/${child}/medication-authorizations`,
+  childMedicationAdministrationList: ({ child }) => `/children/${child}/medication-administrations`,
+  classroomCareDueGet: ({ room }) => `/classrooms/${room}/care-due`,
   mediaGet: ({ document }) => `/media/${document}`,
   classroomRosterGet: ({ room }) => `/classrooms/${room}/roster`,
 };
@@ -179,12 +189,30 @@ before(async () => {
     [id, child.id, branch, room, { text: SECRET.unpublishedNote }, randomUUID(), author.id],
   );
   const [{ guardian }] = await guardiansOf(child.id);
-  records = { child: child.id, guardian: guardian.id, document, room, report };
+  const [{ id: medication }] = await kf.sql(
+    `INSERT INTO medication_authorizations (tenant_id, child_id, medication_name, dosage, route, status,
+                                            approved_at, starts_at, ends_at, window_start, window_end,
+                                            signed_by, signature_ref, signed_name)
+     VALUES ($1, $2, $3, '5 ml', 'oral', 'APPROVED', now(), now() - interval '2 days',
+             now() + interval '2 days', '00:00', '23:59', $4, 'paper:x', 'Huda') RETURNING id`,
+    [id, child.id, SECRET.medication, guardian.id],
+  );
+  const teacher = await as('TEACHER', { classroomId: room });
+  ok(
+    await teacher.post(
+      '/medication-administrations',
+      { client_event_id: randomUUID(), authorization_id: medication },
+      undefined,
+      { 'idempotency-key': randomUUID() },
+    ),
+    201,
+  );
+  records = { child: child.id, guardian: guardian.id, document, room, report, medication };
   people = {
     OWNER: owner,
     BRANCH_MANAGER: manager,
     RECEPTIONIST: await as('RECEPTIONIST', { branchId: branch }),
-    TEACHER: await as('TEACHER', { classroomId: room }),
+    TEACHER: teacher,
     ACCOUNTANT: await as('ACCOUNTANT'),
     PARENT: await parentOf(child.id),
   };
@@ -195,7 +223,9 @@ test('the list of reads is complete', () => {
   const missing = OPERATIONS.filter(
     ({ operationId, method }) =>
       method.toUpperCase() === 'GET' &&
-      /^(child|guardian|pickup|media|dailyReport|classroomActivity)/.test(operationId) &&
+      /^(child|guardian|pickup|media|dailyReport|classroomActivity|classroomCare|medication)/.test(
+        operationId,
+      ) &&
       !NOT_SERVED.includes(operationId) &&
       !(operationId in READS),
   ).map(({ operationId }) => operationId);
@@ -255,6 +285,7 @@ test('another family, another classroom and another branch get nothing, and it i
     guardians: records.guardian,
     media_assets: records.document,
     daily_reports: records.report,
+    medication_authorizations: records.medication,
   };
   const probes = Object.entries(ENDPOINT_PROBES).filter(([, { table }]) => table in ids);
   assert.ok(probes.length >= 25, 'the probes of Sprint 2');

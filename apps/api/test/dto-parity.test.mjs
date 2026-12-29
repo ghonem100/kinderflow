@@ -21,6 +21,9 @@ import {
   guardianUpdateRequestSchema,
   invitationAcceptRequestSchema,
   loginRequestSchema,
+  medicationAdministrationCreateRequestSchema,
+  medicationAuthorizationCreateRequestSchema,
+  medicationAuthorizationRevokeRequestSchema,
   medicalRecordCreateRequestSchema,
   medicalRecordUpdateRequestSchema,
   childDocumentCreateRequestSchema,
@@ -54,6 +57,11 @@ import {
   ActivityEntryUpdateDto,
   ActivitySyncDto,
 } from '../dist/modules/activities/presentation/activities.dto.js';
+import {
+  AuthorizationCreateDto,
+  AuthorizationRevokeDto,
+  DoseCreateDto,
+} from '../dist/modules/activities/presentation/medication.dto.js';
 import {
   ReportRejectDto,
   ReportUpdateDto,
@@ -685,6 +693,60 @@ CASES.push(
     body: { note: 'x' },
     fields: { note: text(1, 500) },
     optional: [],
+  },
+);
+CASES.push(
+  {
+    dto: AuthorizationCreateDto,
+    schema: medicationAuthorizationCreateRequestSchema,
+    body: {
+      medication_name: 'x',
+      dose: 'x',
+      route: 'x',
+      window_start: '12:00',
+      window_end: '14:00',
+      valid_from: '2026-09-01',
+      valid_until: '2026-09-02',
+      signature: { signed_name: 'x' },
+    },
+    fields: {
+      medication_name: text(1, 200),
+      dose: text(1, 200),
+      route: text(1, 100),
+      window_start: TIME,
+      window_end: TIME,
+      valid_from: DAY,
+      valid_until: DAY,
+      instructions: nullable(text(0, 500)),
+      signature: {
+        valid: [{ signed_name: 'x'.repeat(200) }, { signed_name: 'x', guardian_id: BRANCH_ID }],
+        invalid: [
+          { signed_name: '' },
+          { signed_name: 'x'.repeat(201) },
+          { signed_name: 'x', guardian_id: 'x' },
+          { signed_name: 'x', guardian_id: null },
+          {},
+          [],
+          'x',
+          null,
+        ],
+      },
+    },
+    optional: ['instructions'],
+  },
+  {
+    dto: AuthorizationRevokeDto,
+    schema: medicationAuthorizationRevokeRequestSchema,
+    body: { reason: 'x' },
+    fields: { reason: text(1, 500) },
+    optional: [],
+  },
+  {
+    dto: DoseCreateDto,
+    schema: medicationAdministrationCreateRequestSchema,
+    body: { client_event_id: BRANCH_ID, authorization_id: BRANCH_ID },
+    fields: { client_event_id: ID, authorization_id: ID, note: nullable(text(0, 500)) },
+    optional: ['note'],
   },
 );
 

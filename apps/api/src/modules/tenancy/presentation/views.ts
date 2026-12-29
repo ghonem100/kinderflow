@@ -8,7 +8,7 @@ import type {
   TenantSettings,
 } from '../../../generated/prisma/client.ts';
 import type { ActivePlan } from '../application/plan.service.ts';
-import { fromTimeColumn } from '../infrastructure/time-of-day.ts';
+import { fromTimeColumn } from '../../../shared-kernel/time/calendar.ts';
 
 type Schemas = components['schemas'];
 

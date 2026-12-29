@@ -15,7 +15,7 @@ import {
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
 import { lockBranch } from '../infrastructure/row-lock.ts';
-import { toTimeColumn } from '../infrastructure/time-of-day.ts';
+import { toTimeColumn } from '../../../shared-kernel/time/calendar.ts';
 
 export interface BranchFields {
   readonly name: { readonly ar: string; readonly en: string };
