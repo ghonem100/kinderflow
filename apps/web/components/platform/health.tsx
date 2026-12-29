@@ -101,6 +101,13 @@ export function Health() {
                   ),
                 },
                 {
+                  id: 'setup',
+                  label: t('setup'),
+                  numeric: true,
+                  cell: ({ setup: { done, steps } }) =>
+                    t('setupOf', { done: number(done), steps: number(steps) }),
+                },
+                {
                   id: 'users',
                   label: t('users'),
                   numeric: true,

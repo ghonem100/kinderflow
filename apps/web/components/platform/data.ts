@@ -34,6 +34,16 @@ export function useTenant(id: string) {
   });
 }
 
+export function useSetup(id: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: key('tenants', { id, setup: true }),
+    queryFn: ({ signal }) =>
+      api.request('get', '/platform/tenants/{id}/setup', { params: { id }, signal }),
+    select: ({ data }) => data,
+  });
+}
+
 /** Every nursery, for a field that chooses one. */
 export function useTenantNames() {
   const api = useApi();
