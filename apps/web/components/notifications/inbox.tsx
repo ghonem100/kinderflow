@@ -1,7 +1,7 @@
 'use client';
 
 import { DEFAULT_TIME_ZONE, formatDateTime, formatTime } from '@kf/i18n';
-import { Button, Skeleton, cn } from '@kf/ui';
+import { Button, Skeleton, buttonVariants, cn } from '@kf/ui';
 import { useMutation } from '@tanstack/react-query';
 import {
   Bell,
@@ -11,6 +11,7 @@ import {
   FileText,
   LogIn,
   LogOut,
+  MessageCircle,
   Pill,
   ShieldAlert,
   TriangleAlert,
@@ -35,6 +36,7 @@ const ABOUT_CHILD = {
   LatePickupFlagged: Clock,
   MedicationAdministered: Pill,
   UnauthorizedPickupAttempted: ShieldAlert,
+  MessageSent: MessageCircle,
   IncidentFiled: TriangleAlert,
   IncidentApproved: TriangleAlert,
   IncidentAcknowledged: CheckCheck,
@@ -96,6 +98,16 @@ export function Inbox({ surface }: { surface: Surface }) {
       <h1 ref={title} tabIndex={-1} className="mb-4 text-h1 font-semibold outline-none">
         {t('shell.notifications')}
       </h1>
+      {/* A teacher has no tab for the messages (Design §06), so the way to them is here. */}
+      {surface === 'teacher' ? (
+        <Link
+          href="/teacher/messages"
+          className={cn(buttonVariants({ variant: 'secondary' }), 'mb-6 min-h-touch-lg w-full')}
+        >
+          <MessageCircle aria-hidden className="size-5" />
+          {t('notifications.toMessages')}
+        </Link>
+      ) : null}
       {pinned.length > 0 ? (
         <section aria-labelledby="safety-alerts" className="mb-6">
           <h2 id="safety-alerts" className="mb-3 text-h3 font-semibold text-danger-600">
@@ -159,6 +171,8 @@ export function Inbox({ surface }: { surface: Surface }) {
 function hrefOf({ type, child, data }: Notification, surface: Surface): string | null {
   if (typeof data.incident_id === 'string')
     return recordHref(surface, 'incidents', data.incident_id);
+  if (typeof data.conversation_id === 'string')
+    return recordHref(surface, 'messages', data.conversation_id);
   if (!child) return null;
   // Staff find the pickup list and the phone numbers in the child's record.
   if (surface !== 'parent') return recordHref(surface, 'children', child.id);

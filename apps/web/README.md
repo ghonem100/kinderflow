@@ -91,6 +91,16 @@ The teacher's quick log is `components/teacher/log`. Entries travel through the 
 - `review` is null for a family, and everything that the nursery keeps for itself is in it. Never show a family anything from another source.
 - Incidents are health data and are never kept on the device.
 
+## Messages
+
+`components/messages` is one set of screens for the family, the staff and the managers (BR-18, FL-09).
+
+- The API decides who may write to whom, when a message arrives and who reads it: `can_send`, `delivers_at` and `content_access` of a conversation. The page repeats none of these rules.
+- `delivers_at` shows above the field before anything is sent. The conversation is asked for every minute, because the quiet hours begin by themselves.
+- The same text keeps its `client_message_id` until it is sent, so a second press after a lost answer sends nothing twice.
+- Owners and branch managers see who writes to whom. Each request for the messages of an escalated conversation is written to the audit log, so that page asks once and does not refresh.
+- A teacher has no Messages tab (Design §06). The way to them is on top of the inbox.
+
 ## Medicines
 
 `components/children/medications.tsx` holds a guardian's signed permissions: a tab in the child's record, and the manager's approval queue. The teacher's list of the day is `components/teacher/care.tsx`. Neither is kept on the device, and a dose is recorded online only, because the server checks the permission at that moment (BR-06).
