@@ -13,7 +13,7 @@ import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { Mailer, mailLocale } from '../../../shared-kernel/mail/mailer.ts';
-import { tenantIsOpen } from '../domain/session-policy.ts';
+import { entryOf } from '../domain/session-policy.ts';
 import { AccountRepository, type SignInTarget } from '../infrastructure/account.repository.ts';
 import { LoginAttempts } from '../infrastructure/login-attempts.ts';
 import { asActor } from './as-actor.ts';
@@ -81,6 +81,7 @@ export class LoginService {
     hash: { readonly checked: string; readonly next: string },
     device: Device,
   ): Promise<SessionTokens | AppError> {
+    await this.accounts.enterTenant();
     const signedIn = await this.accounts.recordSignIn(userId, hash.checked, hash.next);
     const account = await this.accounts.find(userId);
     if (!signedIn || !account) {
@@ -89,7 +90,7 @@ export class LoginService {
         account?.status === 'LOCKED' ? 'AUTH_ACCOUNT_LOCKED' : 'AUTH_INVALID_CREDENTIALS',
       );
     }
-    if (account.tenant && !tenantIsOpen(account.tenant.status)) {
+    if (entryOf(account, new Date()) === 'closed') {
       await this.writeEvent('SEC-AUTH-002', userId);
       return new AppError('TENANT_SUSPENDED');
     }

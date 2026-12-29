@@ -11390,7 +11390,7 @@ export interface operations {
                 };
             };
             429: components["responses"]["TooManyRequests"];
-            /** @description STORAGE_UNAVAILABLE. */
+            /** @description STORAGE_UNAVAILABLE, or SERVICE_UNAVAILABLE while uploading is switched off. */
             503: {
                 headers: {
                     [name: string]: unknown;

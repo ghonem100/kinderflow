@@ -22,10 +22,10 @@ import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
 import {
   ACCESS_TOKEN_SECONDS,
+  entryOf,
   ROTATION_GRACE_MS,
   scopesOf,
   sessionWindow,
-  tenantIsOpen,
 } from '../domain/session-policy.ts';
 import type { RefreshClaims } from '../domain/token-claims.ts';
 import { AccountRepository, type Account } from '../infrastructure/account.repository.ts';
@@ -113,17 +113,23 @@ export class SessionService {
   }
 
   private async tryRotate(token: string, claims: RefreshClaims): Promise<SessionTokens | AppError> {
+    await this.accounts.enterTenant();
     const now = new Date();
     const families = this.prisma.client.refreshTokenFamily;
     const family = await families.findUnique({ where: { id: claims.jti } });
     if (!family || family.userId !== claims.sub) return new AppError('AUTH_TOKEN_INVALID');
-    if (family.revokedAt) return new AppError('AUTH_SESSION_REVOKED');
-    if (family.expiresAt <= now) return new AppError('AUTH_TOKEN_EXPIRED');
-
     const account = await this.accounts.find(claims.sub);
+    const isClosed = account !== null && entryOf(account, now) === 'closed';
+    // Ended by the suspension: say so, as long as it lasts.
+    if (family.revokedAt)
+      return new AppError(
+        isClosed && family.revokedReason === 'TENANT_SUSPENDED'
+          ? 'TENANT_SUSPENDED'
+          : 'AUTH_SESSION_REVOKED',
+      );
+    if (family.expiresAt <= now) return new AppError('AUTH_TOKEN_EXPIRED');
     if (account?.status !== 'ACTIVE') return new AppError('AUTH_SESSION_REVOKED');
-    if (account.tenant && !tenantIsOpen(account.tenant.status))
-      return new AppError('TENANT_SUSPENDED');
+    if (isClosed) return new AppError('TENANT_SUSPENDED');
 
     const window = sessionWindow({
       roles: account.grants.map(({ role }) => role),
@@ -208,8 +214,12 @@ export class SessionService {
     return this.revokeWhere({ userId }, reason);
   }
 
-  /** Every session of the tenant whose unit of work is open. */
-  revokeTenant(reason: RevocationReason): Promise<number> {
+  /**
+   * Every session of the tenant whose unit of work is open. Call it before the tenant is
+   * closed in the same unit of work, or after: none is opened until that is over.
+   */
+  async revokeTenant(reason: RevocationReason): Promise<number> {
+    await this.accounts.closeTenant();
     return this.revokeWhere({}, reason);
   }
 
@@ -260,6 +270,7 @@ export class SessionService {
           scp: scopesOf(account.grants),
           jti: refresh.jti,
           ver: account.permissionsVersion,
+          ...(entryOf(account, now) === 'read_only' && { rdo: true as const }),
         },
         expiresIn,
       ),

@@ -2,6 +2,7 @@
 export { TenancyModule } from './tenancy.module.ts';
 export { ClassroomService } from './application/classroom.service.ts';
 export { FeatureFlags } from './application/feature-flags.service.ts';
+export { FLAGS, flagOf, type FlagDefinition } from './domain/flags.ts';
 export { Places, type Place } from './application/places.ts';
 export { PlanService, type ActivePlan } from './application/plan.service.ts';
 export { StorageQuota } from './application/storage-quota.ts';

@@ -2,8 +2,9 @@
 import { Injectable } from '@nestjs/common';
 import type { LifecycleStatus, PlanCode } from '@kf/contracts';
 
-import type { Organization } from '../../../generated/prisma/client.ts';
+import type { Organization, Prisma } from '../../../generated/prisma/client.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { requireWritten } from '../../../shared-kernel/database/versioned.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
 import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
@@ -64,6 +65,28 @@ export class TenantRegistry {
   /** Inside a unit of work of that tenant, or of the platform. */
   find(id: string): Promise<Tenant | null> {
     return this.prisma.client.organization.findFirst({ where: { id, deletedAt: null } });
+  }
+
+  /** Inside a unit of work of that tenant. */
+  async change(
+    id: string,
+    version: number,
+    data: Prisma.OrganizationUpdateManyMutationInput,
+  ): Promise<Tenant> {
+    const { count } = await this.prisma.client.organization.updateMany({
+      where: { id, version, deletedAt: null },
+      data: { ...data, version: { increment: 1 } },
+    });
+    requireWritten(count);
+    return this.prisma.client.organization.findUniqueOrThrow({ where: { id } });
+  }
+
+  /** Inside a unit of work of the platform. */
+  async named(ids: readonly string[]): Promise<ReadonlyMap<string, Tenant>> {
+    const rows = await this.prisma.client.organization.findMany({
+      where: { id: { in: [...ids] } },
+    });
+    return new Map(rows.map((row) => [row.id, row]));
   }
 
   list(status: LifecycleStatus | undefined, { after, take }: Keyset): Promise<Tenant[]> {

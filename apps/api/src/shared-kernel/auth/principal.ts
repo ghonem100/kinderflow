@@ -23,6 +23,8 @@ export interface Principal {
   readonly scopes: readonly ScopeBinding[];
   /** Effective permission codes for this session. Typed against the contract map. */
   readonly permissions: ReadonlySet<PermissionCode>;
+  /** The nursery is suspended and lets its guardians read for a while. */
+  readonly readOnly?: boolean;
 }
 
 /**

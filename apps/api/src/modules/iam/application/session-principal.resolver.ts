@@ -51,6 +51,7 @@ export class SessionPrincipalResolver extends PrincipalResolver {
       roles: claims.rls,
       scopes: claims.scp,
       permissions: await this.permissions.of(claims.rls),
+      ...(claims.rdo && { readOnly: true }),
     };
   }
 

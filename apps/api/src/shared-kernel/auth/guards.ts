@@ -29,6 +29,7 @@ import { AuditWriter } from '../audit/audit-writer.ts';
 import { PrismaService } from '../database/prisma.service.ts';
 import { AppError } from '../errors/app-error.ts';
 import { RATE_LIMIT_TIERS, RateLimiter } from '../http/rate-limiter.ts';
+import { TenantTraffic } from '../http/tenant-traffic.ts';
 import { API_CONTRACT_METADATA, type ApiContractSpec } from './api-contract.decorator.ts';
 import { Access, type RouteScope } from './access.ts';
 import { kfContext, PrincipalResolver, ScopeResolver } from './principal.ts';
@@ -39,6 +40,9 @@ function contractOf(reflector: Reflector, ctx: ExecutionContext): ApiContractSpe
 
 const isPlatformPermission = (permission: string | undefined): boolean =>
   permission !== undefined && /^(platform|breakglass):/.test(permission);
+
+const canRead = (req: Request, spec: ApiContractSpec | undefined): boolean =>
+  req.method === 'GET' || req.method === 'HEAD' || spec?.operationId === 'authLogout';
 
 const isPublic = (spec: ApiContractSpec | undefined): boolean => spec?.permission === 'public';
 
@@ -106,6 +110,7 @@ export class RateLimitGuard implements CanActivate {
 export class TenantContextGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
+    private readonly traffic: TenantTraffic,
     private readonly logger: PinoLogger,
   ) {}
 
@@ -122,7 +127,9 @@ export class TenantContextGuard implements CanActivate {
         return true;
       throw new AppError('AUTH_TOKEN_INVALID');
     }
+    if (context.principal?.readOnly && !canRead(req, spec)) throw new AppError('TENANT_SUSPENDED');
     context.tenantId = tenantId;
+    this.traffic.watch(tenantId, ctx.switchToHttp().getResponse<Response>());
     this.logger.assign({ tenant_id: tenantId });
     return true;
   }

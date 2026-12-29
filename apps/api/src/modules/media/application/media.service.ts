@@ -15,7 +15,7 @@ import { requireValid } from '../../../shared-kernel/database/versioned.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
 import { ObjectStore, type UploadLink } from '../../../shared-kernel/storage/object-store.ts';
-import { StorageQuota } from '../../tenancy/index.ts';
+import { FeatureFlags, StorageQuota } from '../../tenancy/index.ts';
 import { cleanName, isImage, sizeLimit, storageKey } from '../domain/files.ts';
 import { MediaFiles, type FileLinks } from './media-files.ts';
 import { newMediaId } from './new-media-id.ts';
@@ -61,6 +61,7 @@ export class MediaService {
     private readonly files: MediaFiles,
     private readonly store: ObjectStore,
     private readonly quota: StorageQuota,
+    private readonly flags: FeatureFlags,
     private readonly outbox: Outbox,
     private readonly tripwire: CrossTenantTripwire,
     private readonly audit: AuditWriter,
@@ -79,6 +80,11 @@ export class MediaService {
     return this.prisma.unitOfWork(tenantId, async () => {
       const known = await this.prisma.client.mediaAsset.findFirst({ where: { requestKey } });
       if (known) return this.target(known);
+      if (!(await this.flags.isOn('media_upload')))
+        throw new AppError('SERVICE_UNAVAILABLE', {
+          status: 503,
+          detail: 'Uploading is switched off for the moment.',
+        });
       const { branchId } = await policy.mayAdd(access, request.owner_id, childIds);
       await this.quota.requireRoom(request.size);
       const id = await newMediaId();

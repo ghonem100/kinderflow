@@ -10,6 +10,7 @@ import {
   requireVersion,
   requireWritten,
 } from '../../../shared-kernel/database/versioned.ts';
+import { FeatureFlags } from '../../tenancy/index.ts';
 import type { OutputLanguage } from '../domain/day.ts';
 
 export interface AiSettings {
@@ -30,6 +31,7 @@ export class AiSettingsService {
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly prisma: PrismaService,
+    private readonly flags: FeatureFlags,
     private readonly audit: AuditWriter,
   ) {}
 
@@ -78,9 +80,9 @@ export class AiSettingsService {
     return this.prisma.client.tenantSettings.findFirstOrThrow();
   }
 
-  private of(row: TenantSettings): AiSettings {
+  private async of(row: TenantSettings): Promise<AiSettings> {
     return {
-      isAvailable: this.config.ai.provider !== 'none',
+      isAvailable: this.config.ai.provider !== 'none' && (await this.flags.isOn('ai_drafting')),
       draftingEnabled: row.aiDraftingEnabled,
       outputLanguage: row.aiOutputLanguage as OutputLanguage,
       version: row.version,

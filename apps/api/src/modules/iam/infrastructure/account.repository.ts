@@ -1,7 +1,11 @@
 /** What a session needs to know about its user. Runs inside a unit of work. */
+import { createHash } from 'node:crypto';
+
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { rawSql } from '../../../shared-kernel/database/raw.ts';
+import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
 import type { RoleGrant } from '../domain/session-policy.ts';
 
 export interface Account {
@@ -20,6 +24,7 @@ export interface Account {
     readonly nameAr: string;
     readonly nameEn: string;
     readonly status: string;
+    readonly parentsReadUntil: Date | null;
   } | null;
   readonly grants: readonly RoleGrant[];
 }
@@ -32,6 +37,21 @@ export interface SignInTarget {
 @Injectable()
 export class AccountRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Sessions are made side by side; the closing of a nursery waits for those under way, and
+   * those that come later see it. Taken before the account is read, until the transaction ends.
+   */
+  async enterTenant(): Promise<void> {
+    await rawSql().$queryRaw`SELECT pg_advisory_xact_lock_shared(${this.door()}::bigint)::text`;
+  }
+  async closeTenant(): Promise<void> {
+    await rawSql().$queryRaw`SELECT pg_advisory_xact_lock(${this.door()}::bigint)::text`;
+  }
+  private door(): bigint {
+    const name = `sessions|${getTenantStore()!.tenantId ?? 'platform'}`;
+    return createHash('sha256').update(name).digest().readBigInt64BE();
+  }
 
   async find(userId: string): Promise<Account | null> {
     const user = await this.prisma.client.user.findFirst({

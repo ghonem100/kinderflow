@@ -1,7 +1,7 @@
 import { Module, type Provider } from '@nestjs/common';
 
 import { APP_CONFIG, type AppConfig } from '../../shared-kernel/config/config.schema.ts';
-import { PlanService } from '../tenancy/index.ts';
+import { FeatureFlags, PlanService, TenancyModule } from '../tenancy/index.ts';
 import { AiQuota } from './application/ai-quota.ts';
 import { AiSettingsService } from './application/ai-settings.ts';
 import { AiCostReport } from './application/cost-report.ts';
@@ -21,18 +21,16 @@ const provider: Provider = {
       ? new AnthropicProvider({ model: ai.model, apiKey: ai.apiKey! })
       : new FakeProvider(),
 };
-const writing: Provider[] = [
-  provider,
-  AiQuota,
-  AiSettingsService,
-  DayWriter,
-  PlanService,
-  PromptRegistry,
-];
+const writing: Provider[] = [provider, AiQuota, AiSettingsService, DayWriter, PromptRegistry];
 
-@Module({ controllers: [AiController], providers: writing, exports: [DayWriter] })
+@Module({
+  imports: [TenancyModule],
+  controllers: [AiController],
+  providers: writing,
+  exports: [DayWriter],
+})
 export class AiModule {}
 
 /** Worker process. */
-@Module({ providers: [...writing, AiCostReport], exports: [DayWriter] })
+@Module({ providers: [...writing, AiCostReport, FeatureFlags, PlanService], exports: [DayWriter] })
 export class AiWorkerModule {}

@@ -8,7 +8,7 @@
  */
 import type { ScopeBinding } from '../../../shared-kernel/auth/scope.ts';
 
-/** The access token: exactly the claims of RBAC §1.2. Permissions are not in it. */
+/** The access token: the claims of RBAC §1.2 and `rdo`. Permissions are not in it. */
 export interface AccessClaims {
   readonly sub: string;
   readonly tid: string | null;
@@ -18,6 +18,8 @@ export interface AccessClaims {
   readonly jti: string;
   /** Permissions version. Stale as soon as the user's roles change. */
   readonly ver: number;
+  /** Read only: a guardian of a suspended nursery (KF-S7-PLAT-001). */
+  readonly rdo?: true | undefined;
 }
 
 /** One use only: the family stores the hash of the token that is current. */

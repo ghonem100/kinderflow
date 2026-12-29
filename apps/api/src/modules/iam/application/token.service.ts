@@ -44,6 +44,7 @@ const SCHEMAS = {
     ),
     jti: z.uuid(),
     ver: z.number().int().positive(),
+    rdo: z.literal(true).optional(),
   }),
   refresh: base.extend({ jti: z.uuid(), gen: z.number().int().positive() }),
   invite: link,

@@ -36,6 +36,9 @@ type AboutInvoice = {
 
 export interface DomainEventPayloads {
   readonly TenantProvisioned: { readonly plan: PlanCode };
+  /** ISO times. */
+  readonly TenantSuspended: { readonly parents_read_until: string | null };
+  readonly TenantDeletionRequested: { readonly purge_after: string };
   readonly ChildEnrolled: {
     readonly child_id: string;
     readonly branch_id: string;
