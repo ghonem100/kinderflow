@@ -31,6 +31,9 @@ import {
   feeAssignmentCreateRequestSchema,
   feeAssignmentUpdateRequestSchema,
   feePlanCreateRequestSchema,
+  invoiceGenerateRequestSchema,
+  invoiceIssueBatchRequestSchema,
+  invoiceUpdateRequestSchema,
   feePlanUpdateRequestSchema,
   exportRequestSchema,
   loginRequestSchema,
@@ -139,6 +142,11 @@ import {
   FeePlanCreateDto,
   FeePlanUpdateDto,
 } from '../dist/modules/billing/presentation/plans.dto.js';
+import {
+  InvoiceGenerateDto,
+  InvoiceIssueBatchDto,
+  InvoiceUpdateDto,
+} from '../dist/modules/billing/presentation/invoices.dto.js';
 import { MediaUploadRequestDto } from '../dist/modules/media/presentation/media.dto.js';
 import {
   InvitationAcceptDto,
@@ -1169,6 +1177,69 @@ CASES.push(
     schema: feeAssignmentUpdateRequestSchema,
     body: {},
     fields: { starts_on: DAY, ends_on: nullable(DAY) },
+    optional: [],
+  },
+);
+
+const ADJUSTMENT = { description: NAME.valid[0], amount_minor: -100, reason: 'x' };
+const TO_ISSUE = { id: BRANCH_ID, version: 1 };
+CASES.push(
+  {
+    dto: InvoiceGenerateDto,
+    schema: invoiceGenerateRequestSchema,
+    body: { cycle_month: '2026-07' },
+    fields: {
+      cycle_month: {
+        valid: ['2026-01', '2099-12'],
+        invalid: ['2026-13', '2026-00', '2026-7', '1999-07', '2026-07-01', 202607, null],
+      },
+      branch_id: ID,
+      refresh_drafts: { valid: [true, false], invalid: ['true', 1, null] },
+    },
+    optional: [],
+  },
+  {
+    dto: InvoiceUpdateDto,
+    schema: invoiceUpdateRequestSchema,
+    body: { adjustments: [] },
+    fields: {
+      adjustments: {
+        valid: [[], [ADJUSTMENT], [{ ...ADJUSTMENT, amount_minor: 100_000_000 }]],
+        invalid: [
+          [{ ...ADJUSTMENT, amount_minor: 0 }],
+          [{ ...ADJUSTMENT, amount_minor: 1.5 }],
+          [{ ...ADJUSTMENT, amount_minor: 100_000_001 }],
+          [{ ...ADJUSTMENT, reason: ' ' }],
+          [{ description: ADJUSTMENT.description, amount_minor: 1 }],
+          [{ ...ADJUSTMENT, description: 'x' }],
+          Array.from({ length: 21 }, () => ADJUSTMENT),
+          [null],
+          'x',
+          null,
+        ],
+      },
+    },
+    optional: [],
+  },
+  {
+    dto: InvoiceIssueBatchDto,
+    schema: invoiceIssueBatchRequestSchema,
+    body: { invoices: [TO_ISSUE] },
+    fields: {
+      invoices: {
+        valid: [[TO_ISSUE]],
+        invalid: [
+          [],
+          [TO_ISSUE, TO_ISSUE],
+          [{ id: BRANCH_ID }],
+          [{ ...TO_ISSUE, version: 0 }],
+          [{ ...TO_ISSUE, id: 'x' }],
+          [null],
+          'x',
+          null,
+        ],
+      },
+    },
     optional: [],
   },
 );

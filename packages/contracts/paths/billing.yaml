@@ -499,7 +499,7 @@ invoiceGenerateCycle:
       so a second run makes nothing twice. The cycle may start at most three months from now.
     x-permission-code: invoice:create
     x-rate-limit-tier: RL-C
-    x-audit-events: [SEC-FIN-001]
+    x-audit-events: [INVOICE-RUN-REQUESTED]
     x-idempotency: required
     parameters:
       - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'

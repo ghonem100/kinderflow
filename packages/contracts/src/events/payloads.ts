@@ -28,6 +28,12 @@ type AboutIncident = {
   readonly severity: IncidentSeverity;
 };
 
+type AboutInvoice = {
+  readonly invoice_id: string;
+  readonly child_id: string;
+  readonly branch_id: string;
+};
+
 export interface DomainEventPayloads {
   readonly TenantProvisioned: { readonly plan: PlanCode };
   readonly ChildEnrolled: {
@@ -137,6 +143,11 @@ export interface DomainEventPayloads {
   readonly MediaUploaded: { readonly media_id: string };
   readonly MediaQuarantined: { readonly media_id: string };
   readonly StorageQuotaWarning: { readonly used_bytes: number; readonly limit_bytes: number };
+  readonly FeePlanChanged: {
+    readonly fee_plan_id: string;
+    readonly change: 'created' | 'changed' | 'archived';
+  };
+  readonly InvoiceIssued: AboutInvoice;
 }
 
 /** The events that are emitted today. */
