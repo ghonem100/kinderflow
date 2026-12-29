@@ -30,6 +30,14 @@ auditLog:
         schema:
           type: string
           format: uuid
+      - name: filter[action]
+        in: query
+        required: false
+        description: Only entries with this code, such as `BRANCH-CREATED`.
+        schema:
+          type: string
+          pattern: '^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$'
+          maxLength: 64
       - name: filter[range]
         in: query
         required: false
@@ -51,6 +59,91 @@ auditLog:
                   type: array
                   items:
                     $ref: '../components/schemas/audit.yaml#/AuditEntry'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+auditLogExports:
+  post:
+    tags: [audit]
+    operationId: auditLogExportCreate
+    summary: Export the audit log
+    description: >-
+      For the owner. Makes a file in the background, which `GET /analytics/exports` lists. The owners are told.
+    x-permission-code: audit:export
+    x-rate-limit-tier: RL-C
+    x-audit-events: [SEC-DATA-001]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/audit.yaml#/AuditExportRequest'
+    responses:
+      '202':
+        description: The file is being made.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/analytics.yaml#/DataExport'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+breakGlassGrants:
+  get:
+    tags: [audit]
+    operationId: breakGlassGrantList
+    summary: When platform staff had access to this nursery
+    description: >-
+      For the owner. Newest first, with the running one if there is any (BR-17).
+    x-permission-code: audit:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+    responses:
+      '200':
+        description: A page of grants.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/platform.yaml#/NurseryBreakGlassGrant'
                 meta:
                   $ref: '../components/schemas/common.yaml#/PaginatedMeta'
               additionalProperties: false

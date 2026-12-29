@@ -78,3 +78,457 @@ PlatformTenantProvisioned:
           format: date-time
       additionalProperties: false
   additionalProperties: false
+
+# Counts and limits, for platform staff. No names of people and no amounts.
+TenantUsage:
+  type: object
+  required: [branches, children, staff, storage_bytes, ai_tokens_today]
+  properties:
+    branches:
+      type: integer
+    children:
+      type: integer
+    staff:
+      type: integer
+      description: Active accounts that are not only a parent's.
+    storage_bytes:
+      type: integer
+    ai_tokens_today:
+      type: integer
+  additionalProperties: false
+
+TenantLimits:
+  type: object
+  description: Null means that no limit has been set for this plan yet (F1).
+  required: [max_children, storage_gb, ai_tokens_daily]
+  properties:
+    max_children:
+      type: [integer, 'null']
+    storage_gb:
+      type: [integer, 'null']
+    ai_tokens_daily:
+      type: [integer, 'null']
+  additionalProperties: false
+
+PlatformTenantDetail:
+  type: object
+  required:
+    - id
+    - slug
+    - name
+    - status
+    - contact_email
+    - contact_phone
+    - version
+    - created_at
+    - updated_at
+    - plan
+    - usage
+    - limits
+    - last_active_at
+    - suspension
+    - deletion
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    slug:
+      type: string
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    status:
+      $ref: './tenancy.yaml#/LifecycleStatus'
+    contact_email:
+      type: [string, 'null']
+    contact_phone:
+      type: [string, 'null']
+    version:
+      type: integer
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time
+    plan:
+      oneOf:
+        - $ref: './tenancy.yaml#/PlanCode'
+        - type: 'null'
+    usage:
+      $ref: '#/TenantUsage'
+    limits:
+      oneOf:
+        - $ref: '#/TenantLimits'
+        - type: 'null'
+    last_active_at:
+      type: [string, 'null']
+      format: date-time
+      description: When somebody last signed in or refreshed a session.
+    suspension:
+      description: Null unless it is suspended.
+      oneOf:
+        - type: object
+          required: [since, reason, parents_read_until]
+          properties:
+            since:
+              type: string
+              format: date-time
+            reason:
+              type: string
+            parents_read_until:
+              type: [string, 'null']
+              format: date-time
+          additionalProperties: false
+        - type: 'null'
+    deletion:
+      description: Null unless it was requested.
+      oneOf:
+        - type: object
+          required: [requested_at, reason, purge_after]
+          properties:
+            requested_at:
+              type: string
+              format: date-time
+            reason:
+              type: string
+            purge_after:
+              type: string
+              format: date-time
+              description: The end of the 30 days in which it can be taken back.
+          additionalProperties: false
+        - type: 'null'
+  additionalProperties: false
+
+TenantSuspendRequest:
+  type: object
+  required: [reason]
+  properties:
+    reason:
+      $ref: '#/PlatformReason'
+    parent_read_only_days:
+      type: integer
+      minimum: 0
+      maximum: 90
+      default: 0
+      description: For how long guardians may still sign in and read. Zero is not at all.
+  additionalProperties: false
+
+TenantReactivateRequest:
+  type: object
+  properties:
+    reason:
+      $ref: '#/PlatformReason'
+  additionalProperties: false
+
+TenantDeletionRequest:
+  type: object
+  required: [reason, confirm_slug]
+  properties:
+    reason:
+      $ref: '#/PlatformReason'
+    confirm_slug:
+      type: string
+      minLength: 1
+      maxLength: 63
+      description: The slug of the tenant, typed again.
+  additionalProperties: false
+
+PlatformReason:
+  type: string
+  minLength: 10
+  maxLength: 500
+  pattern: '\S'
+  description: The owners of the nursery can read it.
+
+BreakGlassStatus:
+  type: string
+  enum: [active, expired, closed]
+
+BreakGlassRequest:
+  type: object
+  required: [tenant_id, reason, duration_minutes]
+  properties:
+    tenant_id:
+      $ref: './common.yaml#/Uuid'
+    reason:
+      $ref: '#/PlatformReason'
+    duration_minutes:
+      type: integer
+      minimum: 15
+      maximum: 240
+  additionalProperties: false
+
+BreakGlassGrant:
+  type: object
+  required: [id, tenant, requested_by, reason, status, starts_at, expires_at, closed_at, is_mine]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    tenant:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          $ref: './common.yaml#/Uuid'
+        name:
+          $ref: './common.yaml#/LocalizedText'
+      additionalProperties: false
+    requested_by:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          $ref: './common.yaml#/Uuid'
+        name:
+          type: string
+      additionalProperties: false
+    reason:
+      type: string
+    status:
+      $ref: '#/BreakGlassStatus'
+    starts_at:
+      type: string
+      format: date-time
+    expires_at:
+      type: string
+      format: date-time
+    closed_at:
+      type: [string, 'null']
+      format: date-time
+    is_mine:
+      type: boolean
+      description: Only the person who asked can use or close it.
+  additionalProperties: false
+
+BreakGlassMeta:
+  type: object
+  required: [server_time]
+  properties:
+    server_time:
+      type: string
+      format: date-time
+      description: For a countdown that does not trust the clock of the device.
+  additionalProperties: false
+
+BreakGlassListMeta:
+  type: object
+  required: [limit, next_cursor, server_time]
+  properties:
+    limit:
+      type: integer
+    next_cursor:
+      type: [string, 'null']
+    server_time:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+NurseryBreakGlassGrant:
+  type: object
+  description: As the owner of the nursery sees it. The staff member is not named.
+  required: [id, reason, status, starts_at, expires_at, closed_at]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    reason:
+      type: string
+    status:
+      $ref: '#/BreakGlassStatus'
+    starts_at:
+      type: string
+      format: date-time
+    expires_at:
+      type: string
+      format: date-time
+    closed_at:
+      type: [string, 'null']
+      format: date-time
+  additionalProperties: false
+
+PlatformFlag:
+  type: object
+  required: [key, kind, description, enabled, updated_at, overrides]
+  properties:
+    key:
+      type: string
+    kind:
+      type: string
+      enum: [kill_switch, release]
+      description: >-
+        A `kill_switch` that is off globally is off for everybody, whatever the overrides say. For a `release`, the
+        override of a tenant wins.
+    description:
+      $ref: './common.yaml#/LocalizedText'
+    enabled:
+      type: boolean
+      description: Globally.
+    updated_at:
+      type: [string, 'null']
+      format: date-time
+      description: Null while nobody has changed it.
+    overrides:
+      type: array
+      items:
+        type: object
+        required: [tenant, enabled, updated_at]
+        properties:
+          tenant:
+            type: object
+            required: [id, name]
+            properties:
+              id:
+                $ref: './common.yaml#/Uuid'
+              name:
+                $ref: './common.yaml#/LocalizedText'
+            additionalProperties: false
+          enabled:
+            type: boolean
+          updated_at:
+            type: string
+            format: date-time
+        additionalProperties: false
+  additionalProperties: false
+
+PlatformFlagUpdateRequest:
+  type: object
+  required: [enabled, reason]
+  properties:
+    enabled:
+      type: boolean
+    reason:
+      $ref: '#/PlatformReason'
+  additionalProperties: false
+
+PlatformHealth:
+  type: object
+  required: [as_of, services, queues, tenants]
+  properties:
+    as_of:
+      type: string
+      format: date-time
+    services:
+      type: array
+      items:
+        type: object
+        required: [name, up]
+        properties:
+          name:
+            type: string
+            enum: [postgres, redis, storage, worker]
+          up:
+            type: boolean
+        additionalProperties: false
+    queues:
+      type: array
+      items:
+        type: object
+        required: [name, waiting, active, delayed, dead]
+        properties:
+          name:
+            type: string
+          waiting:
+            type: integer
+          active:
+            type: integer
+          delayed:
+            type: integer
+          dead:
+            type: integer
+            description: Jobs that failed for good and wait for a person.
+        additionalProperties: false
+    tenants:
+      type: array
+      items:
+        $ref: '#/TenantHealth'
+  additionalProperties: false
+
+TenantHealth:
+  type: object
+  required:
+    - tenant_id
+    - name
+    - status
+    - active_users_7d
+    - last_active_at
+    - waiting
+    - requests_24h
+    - errors_24h
+    - usage
+    - limits
+  properties:
+    tenant_id:
+      $ref: './common.yaml#/Uuid'
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    status:
+      $ref: './tenancy.yaml#/LifecycleStatus'
+    active_users_7d:
+      type: integer
+    last_active_at:
+      type: [string, 'null']
+      format: date-time
+    waiting:
+      type: integer
+      description: Events and notifications of this tenant that are still to be handled.
+    requests_24h:
+      type: integer
+    errors_24h:
+      type: integer
+      description: Requests that failed on the side of the server.
+    usage:
+      $ref: '#/TenantUsage'
+    limits:
+      oneOf:
+        - $ref: '#/TenantLimits'
+        - type: 'null'
+  additionalProperties: false
+
+TenantExportRequest:
+  type: object
+  required: [reason]
+  properties:
+    reason:
+      $ref: '#/PlatformReason'
+  additionalProperties: false
+
+TenantExport:
+  type: object
+  required:
+    [id, tenant_id, status, reason, requested_at, finished_at, expires_at, size_bytes, checksum]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    tenant_id:
+      $ref: './common.yaml#/Uuid'
+    status:
+      $ref: './analytics.yaml#/ExportStatus'
+    reason:
+      type: string
+    requested_at:
+      type: string
+      format: date-time
+    finished_at:
+      type: [string, 'null']
+      format: date-time
+    expires_at:
+      type: [string, 'null']
+      format: date-time
+    size_bytes:
+      type: [integer, 'null']
+    checksum:
+      type: [string, 'null']
+      description: SHA-256 of the archive as it is stored, in hexadecimal.
+  additionalProperties: false
+
+TenantExportDownload:
+  type: object
+  required: [url, expires_at, key]
+  properties:
+    url:
+      type: string
+    expires_at:
+      type: string
+      format: date-time
+    key:
+      type: string
+      description: What opens the archive. Send it to the nursery by another way than the file.
+  additionalProperties: false

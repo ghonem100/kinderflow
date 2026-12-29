@@ -27,6 +27,7 @@ const entryView = (row: AuditRow): Schemas['AuditEntry'] => ({
   changes: row.diff as Schemas['AuditEntry']['changes'],
   ip: row.ip,
   trace_id: row.traceId,
+  break_glass_id: null,
 });
 
 /** The pattern lets through dates that do not exist, and a range can be backwards. */

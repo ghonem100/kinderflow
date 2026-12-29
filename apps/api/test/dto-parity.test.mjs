@@ -881,11 +881,12 @@ CASES.push({
   body: { kind: 'daily_reports', from: '2026-09-01', to: '2026-09-30' },
   fields: {
     kind: { valid: ['daily_reports'], invalid: ['PAYMENTS', '', 1, null] },
+    format: { valid: ['csv'], invalid: ['CSV', 'pdf', '', null] },
     from: DAY,
     to: DAY,
     branch_id: ID,
   },
-  optional: ['branch_id'],
+  optional: ['format', 'branch_id'],
 });
 
 const readable = (max) => {
