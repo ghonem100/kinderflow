@@ -4,6 +4,7 @@ import { MEALS } from '@kf/contracts';
 import { STATUS } from '@kf/ui';
 import { useLocale, useTranslations } from 'next-intl';
 import { PRESETS, type Payload, type PresetType } from '@/lib/activity/entry';
+import { isolate } from '@/lib/isolate';
 
 /** The clock comes from the caller: a parent has no roster to read the time zone from. */
 type Clock = (moment: string) => string;
@@ -53,6 +54,13 @@ export function useDescribe(clock: Clock): (type: string, payload: Payload) => D
           return [plain, preset('MOOD', payload.mood) && t(`preset.${payload.mood as 'HAPPY'}`)];
         case 'LEARNING':
           return [plain, preset('LEARNING', payload.area) && t(`preset.${payload.area as 'ART'}`)];
+        case 'MEDICATION_ADMIN':
+          return [
+            plain,
+            ...[payload.medication_name, payload.dose]
+              .filter((value) => typeof value === 'string')
+              .map(isolate),
+          ];
         default:
           return [plain];
       }
