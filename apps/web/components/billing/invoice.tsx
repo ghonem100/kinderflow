@@ -6,9 +6,9 @@ import {
   type RequestBodyOf,
 } from '@kf/contracts';
 import { amountText, formatDate, formatDay, formatMonth } from '@kf/i18n';
-import { Badge, Button, Input, Select, Textarea, toast } from '@kf/ui';
+import { Button, Input, Select, StatusBadge, Textarea, toast } from '@kf/ui';
 import { useMutation } from '@tanstack/react-query';
-import { CircleCheck, CircleX, Clock, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -272,6 +272,7 @@ function Paid({ invoice: { payments, currency } }: { invoice: InvoiceDetail }) {
 
 function CreditNotes({ notes }: { notes: readonly CreditNote[] }) {
   const t = useTranslations('billing');
+  const locale = useLocale();
   if (notes.length === 0) return null;
   return (
     <Panel title={t('creditNotes')}>
@@ -280,7 +281,7 @@ function CreditNotes({ notes }: { notes: readonly CreditNote[] }) {
           <li key={note.id} className="flex items-start justify-between gap-4 py-3">
             <span className="flex flex-col items-start gap-1">
               {note.number ? <bdi className="font-medium">{note.number}</bdi> : null}
-              <CreditNoteBadge status={note.status} />
+              <StatusBadge of="CreditNoteStatus" value={note.status} locale={locale} />
               <span dir="auto">{note.reason}</span>
               {note.decision_note ? (
                 <span className="text-body-sm text-secondary">
@@ -294,17 +295,6 @@ function CreditNotes({ notes }: { notes: readonly CreditNote[] }) {
       </ul>
     </Panel>
   );
-}
-
-const CREDIT_STATUS = {
-  PENDING: { tone: 'warning', icon: Clock },
-  APPROVED: { tone: 'success', icon: CircleCheck },
-  REJECTED: { tone: 'danger', icon: CircleX },
-} as const;
-
-export function CreditNoteBadge({ status }: { status: CreditNote['status'] }) {
-  const t = useTranslations('billing.creditStatus');
-  return <Badge {...CREDIT_STATUS[status]}>{t(status)}</Badge>;
 }
 
 /** Issue, discard, or the owner's yes to a manual discount: each asks first. */
