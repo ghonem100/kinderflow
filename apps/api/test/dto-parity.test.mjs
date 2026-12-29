@@ -30,7 +30,12 @@ import {
   discountRuleUpdateRequestSchema,
   feeAssignmentCreateRequestSchema,
   feeAssignmentUpdateRequestSchema,
+  creditApplyRequestSchema,
+  creditNoteCreateRequestSchema,
+  creditNoteRejectRequestSchema,
   feePlanCreateRequestSchema,
+  paymentCreateRequestSchema,
+  paymentReverseRequestSchema,
   invoiceGenerateRequestSchema,
   invoiceIssueBatchRequestSchema,
   invoiceUpdateRequestSchema,
@@ -147,6 +152,13 @@ import {
   InvoiceIssueBatchDto,
   InvoiceUpdateDto,
 } from '../dist/modules/billing/presentation/invoices.dto.js';
+import {
+  CreditApplyDto,
+  CreditNoteCreateDto,
+  CreditNoteRejectDto,
+  PaymentCreateDto,
+  PaymentReverseDto,
+} from '../dist/modules/billing/presentation/payments.dto.js';
 import { MediaUploadRequestDto } from '../dist/modules/media/presentation/media.dto.js';
 import {
   InvitationAcceptDto,
@@ -1240,6 +1252,79 @@ CASES.push(
         ],
       },
     },
+    optional: [],
+  },
+);
+
+const PART = { invoice_id: BRANCH_ID, amount_minor: 1 };
+const PARTS = {
+  valid: [[PART]],
+  invalid: [
+    [],
+    [PART, PART],
+    [{ ...PART, amount_minor: 0 }],
+    [{ ...PART, amount_minor: 1.5 }],
+    [{ invoice_id: BRANCH_ID }],
+    [null],
+    'x',
+    null,
+  ],
+};
+const WHY = { valid: ['x', 'x'.repeat(500)], invalid: ['', ' ', 'x'.repeat(501), 1, null] };
+CASES.push(
+  {
+    dto: PaymentCreateDto,
+    schema: paymentCreateRequestSchema,
+    body: {
+      guardian_id: BRANCH_ID,
+      amount_minor: 1,
+      currency: 'EGP',
+      method: 'CASH',
+      received_at: '2026-06-01T10:00:00Z',
+    },
+    fields: {
+      guardian_id: ID,
+      amount_minor: AMOUNT,
+      currency: { valid: ['EGP'], invalid: ['', 'EG', 'EGPP', 1, null] },
+      method: {
+        valid: ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'OTHER'],
+        invalid: ['cash', 'CARD', '', null],
+      },
+      received_at: {
+        valid: ['2026-06-01T10:00:00Z', '2026-06-01T10:00:00.123+03:00'],
+        invalid: ['2026-06-01', '2026-06-01T10:00:00', '2026-13-01T10:00:00Z', '', 1, null],
+      },
+      reference: { valid: ['x'], invalid: ['', ' ', 'x'.repeat(101), 1, null] },
+      allocations: PARTS,
+    },
+    optional: [],
+  },
+  {
+    dto: CreditApplyDto,
+    schema: creditApplyRequestSchema,
+    body: {},
+    fields: { allocations: PARTS },
+    optional: [],
+  },
+  {
+    dto: CreditNoteCreateDto,
+    schema: creditNoteCreateRequestSchema,
+    body: { invoice_id: BRANCH_ID, amount_minor: 1, reason: 'x' },
+    fields: { invoice_id: ID, amount_minor: AMOUNT, reason: WHY },
+    optional: [],
+  },
+  {
+    dto: PaymentReverseDto,
+    schema: paymentReverseRequestSchema,
+    body: { reason: 'x' },
+    fields: { reason: WHY },
+    optional: [],
+  },
+  {
+    dto: CreditNoteRejectDto,
+    schema: creditNoteRejectRequestSchema,
+    body: { note: 'x' },
+    fields: { note: WHY },
     optional: [],
   },
 );

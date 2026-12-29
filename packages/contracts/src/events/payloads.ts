@@ -148,6 +148,10 @@ export interface DomainEventPayloads {
     readonly change: 'created' | 'changed' | 'archived';
   };
   readonly InvoiceIssued: AboutInvoice;
+  /** Not for a counter-entry: nobody is thanked for a payment that was taken back. */
+  readonly PaymentRecorded: { readonly payment_id: string; readonly guardian_id: string };
+  /** A credit note that an owner approved. */
+  readonly CreditIssued: AboutInvoice & { readonly credit_note_id: string };
 }
 
 /** The events that are emitted today. */
