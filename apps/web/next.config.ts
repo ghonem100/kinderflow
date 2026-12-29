@@ -12,6 +12,14 @@ const config: NextConfig = {
   // `.next/standalone` carries only the files the server needs.
   output: 'standalone',
   reactStrictMode: true,
+  // Pages get theirs from proxy.ts, which does not see the files of the build.
+  headers: () =>
+    Promise.resolve([
+      {
+        source: '/_next/:path*',
+        headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }],
+      },
+    ]),
   // The workspace root holds the lockfile and the packages this app imports.
   turbopack: { root: repoRoot },
   outputFileTracingRoot: repoRoot,

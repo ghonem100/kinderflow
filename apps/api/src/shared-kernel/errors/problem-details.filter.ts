@@ -9,6 +9,8 @@
  *                     messages are dropped: Nest's text can echo the request
  *                     path or body-parser internals, and §4's `detail` is meant
  *                     to be a localized, client-safe sentence.
+ *   no connection   → SERVICE_UNAVAILABLE, 503 with `Retry-After`: every connection to the
+ *                     database is in use, so nothing was done and it can be sent again.
  *   anything else   → INTERNAL_ERROR, 500. Logged with the full error and the
  *                     same trace_id so support can join the two; the response
  *                     carries no message, no stack, no class name.
@@ -56,8 +58,21 @@ interface Mapped {
   detail?: string | undefined;
   errors?: AppError['errors'];
   conflict?: AppError['conflict'];
+  retryAfter?: number;
   unexpected: boolean;
 }
+
+const RETRY_AFTER_SECONDS = 5;
+
+/** The words of the pool (pg) and of Prisma when no connection came free in time. */
+const NO_CONNECTION = [
+  'timeout exceeded when trying to connect',
+  'Unable to start a transaction in the given time',
+];
+const isOverload = (exception: unknown): boolean => {
+  const message = (exception as { message?: unknown } | null)?.message;
+  return typeof message === 'string' && NO_CONNECTION.some((words) => message.includes(words));
+};
 
 export function mapException(exception: unknown): Mapped {
   if (exception instanceof AppError) {
@@ -77,6 +92,13 @@ export function mapException(exception: unknown): Mapped {
     if (status < 500)
       return { code: 'REQUEST_MALFORMED', status: HttpStatus.BAD_REQUEST, unexpected: false };
   }
+  if (isOverload(exception))
+    return {
+      code: 'SERVICE_UNAVAILABLE',
+      status: HttpStatus.SERVICE_UNAVAILABLE,
+      retryAfter: RETRY_AFTER_SECONDS,
+      unexpected: false,
+    };
   return { code: 'INTERNAL_ERROR', status: HttpStatus.INTERNAL_SERVER_ERROR, unexpected: true };
 }
 
@@ -100,6 +122,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     }
 
     if (res.headersSent) return;
+    if (mapped.retryAfter) res.setHeader('Retry-After', mapped.retryAfter);
     res
       .status(mapped.status)
       .type(PROBLEM_CONTENT_TYPE)

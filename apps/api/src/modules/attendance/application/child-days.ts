@@ -23,12 +23,15 @@ export class ChildDays {
     { before, take }: { readonly before: Date | null; readonly take: number },
   ): Promise<ChildDay[]> {
     const tx = getTenantStore()!.tx as unknown as Pick<PrismaService['base'], '$queryRaw'>;
+    // Not EXISTS, for the reason given in AttendanceFacts.
     const days = await tx.$queryRaw<{ id: string; date: Date }[]>`
       SELECT d.id, d.date
         FROM attendance_days d
        WHERE d.child_id = ${childId}::uuid
          AND (${before}::date IS NULL OR d.date < ${before}::date)
-         AND EXISTS (SELECT 1 FROM attendance_entries e WHERE e.attendance_day_id = d.id)
+         AND (SELECT true FROM attendance_entries e
+               WHERE e.tenant_id = d.tenant_id AND e.attendance_day_id = d.id
+               LIMIT 1)
        ORDER BY d.date DESC
        LIMIT ${take}`;
     const entriesOf = await this.entries.of(days.map(({ id }) => id));

@@ -20,21 +20,22 @@ import { REDIS } from '../redis/redis.module.ts';
 export interface RateLimitTier {
   readonly limit: number;
   readonly windowSeconds: number;
-  readonly per: 'ip' | 'user';
+  readonly per: 'ip' | 'user' | 'tenant';
   /** What a Redis outage does: refuse, or let through uncounted. */
   readonly onOutage: 'refuse' | 'allow';
 }
 
 /**
- * RL-T, the tenant-wide total, arrives with the Sprint 7 rate-limiting work.
- *
  * RL-A refuses during an outage: it is what stands between a password list and
  * the sign-in endpoint. The others only smooth load.
+ *
+ * RL-T is on no endpoint: it counts whatever a nursery does together (`RateLimitGuard`).
  */
 export const RATE_LIMIT_TIERS: Readonly<Record<string, RateLimitTier>> = Object.freeze({
   'RL-A': { limit: 10, windowSeconds: 60, per: 'ip', onOutage: 'refuse' },
   'RL-B': { limit: 120, windowSeconds: 60, per: 'user', onOutage: 'allow' },
   'RL-C': { limit: 10, windowSeconds: 60, per: 'user', onOutage: 'allow' },
+  'RL-T': { limit: 3_000, windowSeconds: 60, per: 'tenant', onOutage: 'allow' },
 });
 
 const HIT = `

@@ -10,6 +10,8 @@
  * from it by `pnpm --filter @kf/contracts generate` and checked in CI. Never
  * edit the generated file — the spec is the source, the types are the output.
  */
+/** For a page whose content security policy refuses `eval`: `configureSchemas({ jitless: true })`. */
+export { config as configureSchemas } from 'zod';
 export * from './permissions.js';
 export * from './errors.js';
 export * from './enums.js';

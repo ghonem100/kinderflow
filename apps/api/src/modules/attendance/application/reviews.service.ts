@@ -9,6 +9,7 @@ import type { Prisma } from '../../../generated/prisma/client.ts';
 import type { Access } from '../../../shared-kernel/auth/access.ts';
 import { CrossTenantTripwire } from '../../../shared-kernel/auth/tripwire.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { rawSql } from '../../../shared-kernel/database/raw.ts';
 import { requireValid } from '../../../shared-kernel/database/versioned.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
@@ -53,10 +54,17 @@ export class ReviewsService {
     { after, take }: Keyset,
   ): Promise<WaitingEvent[]> {
     return this.prisma.unitOfWork(tenantId, async () => {
+      // In SQL so that the partial index `attendance_events_waiting` is used: Prisma sends the
+      // status as a value, which hides it.
+      const waiting = await rawSql().$queryRaw<{ id: string }[]>`
+        SELECT e.id FROM attendance_events e
+         WHERE e.sync_status = 'PENDING_REVIEW'
+           AND NOT EXISTS (SELECT 1 FROM attendance_amendments a
+                            WHERE a.tenant_id = e.tenant_id AND a.event_id = e.id
+                              AND a.kind = 'REVIEW')`;
       const rows = await this.prisma.client.attendanceEvent.findMany({
         where: {
-          syncStatus: 'PENDING_REVIEW',
-          amendments: { none: { kind: 'REVIEW' } },
+          AND: { id: { in: waiting.map(({ id }) => id) } },
           day: { child: this.children.staffScope(access) },
           ...(branchId && { branchId }),
           ...(after === null ? {} : { id: { gt: after } }),

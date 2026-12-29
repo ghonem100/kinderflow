@@ -954,7 +954,6 @@ model UserRole {
   @@index([tenantId, userId])
   @@index([tenantId, branchId])
   @@index([tenantId, classroomId])
-  @@index([userId])
   @@index([roleId])
   @@map("user_roles")
 }
@@ -1347,7 +1346,6 @@ model AttendanceEvent {
   @@unique([tenantId, clientEventId])
   /// The target of amendments: an event of the same day.
   @@unique([tenantId, attendanceDayId, id])
-  @@index([tenantId, branchId, occurredAt])
   @@map("attendance_events")
 }
 
@@ -1932,7 +1930,6 @@ model Conversation {
   escalations ConversationEscalation[]
 
   @@unique([tenantId, id])
-  @@index([tenantId, childId])
   @@index([tenantId, parentUserId])
   @@index([tenantId, teacherUserId])
   @@map("conversations")

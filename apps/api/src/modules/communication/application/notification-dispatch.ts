@@ -12,6 +12,7 @@ import type { Job } from 'bullmq';
 import { PinoLogger } from 'nestjs-pino';
 
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { rawSql } from '../../../shared-kernel/database/raw.ts';
 import { mailLocale } from '../../../shared-kernel/mail/mailer.ts';
 import { isFinalAttempt } from '../../../shared-kernel/queue/queue-policy.ts';
 import { QueueRegistry } from '../../../shared-kernel/queue/queue.registry.ts';
@@ -99,24 +100,17 @@ export class NotificationDispatch implements OnApplicationBootstrap {
     const tenants = await this.prisma.base.$queryRaw<{ id: string }[]>`
       SELECT due_notification_tenants() AS id`;
     for (const { id: tenantId } of tenants) {
-      let last: string | undefined;
-      for (;;) {
-        const due = await this.prisma.unitOfWork(tenantId, () =>
-          this.prisma.client.notification.findMany({
-            where: {
-              status: 'PENDING',
-              OR: [{ sendAt: null }, { sendAt: { lte: new Date() } }],
-              ...(last !== undefined && { id: { gt: last } }),
-            },
-            select: { id: true, channel: true },
-            orderBy: { id: 'asc' },
-            take: AT_ONCE,
-          }),
-        );
-        await this.enqueue(tenantId, due);
-        if (due.length < AT_ONCE) break;
-        last = due.at(-1)!.id;
-      }
+      // In SQL so that the partial index `notifications_waiting_idx` is used: Prisma sends the
+      // status as a value, which hides it. Not sorted or paged by id either, because then the
+      // primary key looks cheaper, and that reads all that was ever sent.
+      const due = await this.prisma.unitOfWork(
+        tenantId,
+        () => rawSql().$queryRaw<Waiting[]>`
+          SELECT id, channel::text AS channel FROM notifications
+           WHERE status = 'PENDING' AND (send_at IS NULL OR send_at <= now())`,
+      );
+      for (let i = 0; i < due.length; i += AT_ONCE)
+        await this.enqueue(tenantId, due.slice(i, i + AT_ONCE));
     }
   }
 

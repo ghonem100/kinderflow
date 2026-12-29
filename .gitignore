@@ -51,3 +51,4 @@ Desktop.ini
 
 # Local agent/tooling settings (per-developer, not part of the repository baseline)
 .claude/settings.local.json
+/tooling/load/report.json

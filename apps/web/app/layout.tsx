@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -21,16 +22,21 @@ export const viewport: Viewport = {
 
 /**
  * Sets the theme before first paint: the saved choice, else the system's
- * (Design §2.2). Runs inline because waiting for hydration flashes light.
+ * (Design §2.2). Runs inline because waiting for hydration flashes light; the nonce allows it.
  */
 const THEME_SCRIPT = `try{var t=localStorage.getItem('kf-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html lang={locale} dir={directionOf(locale)} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+        />
       </head>
       <body>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
