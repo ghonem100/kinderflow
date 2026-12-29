@@ -649,7 +649,7 @@ model Branch {
   updatedAt              DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt              DateTime?    @map("deleted_at") @db.Timestamptz(6)
 
-  organization    Organization    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  organization    Organization       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   classrooms      Classroom[]
   userRoles       UserRole[]
   children        Child[]
@@ -661,6 +661,9 @@ model Branch {
   announcements   Announcement[]
   invoiceRuns     InvoiceRun[]
   invoices        Invoice[]
+  kpiSnapshots    KpiDailySnapshot[]
+  childPlacements ChildPlacement[]
+  classroomPlaces ClassroomPlaces[]
 
   @@unique([tenantId, id])
   @@index([tenantId, status])
@@ -685,13 +688,14 @@ model Classroom {
   updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(6)
 
-  branch          Branch          @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch          Branch            @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   userRoles       UserRole[]
   children        Child[]
   activityEntries ActivityEntry[]
   dailyReports    DailyReport[]
   incidents       Incident[]
   announcements   Announcement[]
+  places          ClassroomPlaces[]
 
   @@unique([tenantId, id])
   /// The target of `children`: the classroom and its branch, together.
@@ -983,6 +987,7 @@ model Child {
   conversations            Conversation[]
   feeAssignments           FeeAssignment[]
   invoices                 Invoice[]
+  placements               ChildPlacement[]
 
   @@unique([tenantId, id])
   @@index([tenantId, branchId, status])
@@ -1637,6 +1642,7 @@ model DailyReport {
   branch    Branch        @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   classroom Classroom     @relation(fields: [tenantId, branchId, classroomId], references: [tenantId, branchId, id], onDelete: Restrict, onUpdate: Restrict)
   drafts    ReportDraft[]
+  firstOpen ReportOpen?
 
   @@unique([tenantId, childId, date])
   @@unique([tenantId, id])
@@ -2210,4 +2216,120 @@ model CreditNote {
   @@index([tenantId, invoiceId])
   @@index([tenantId, status])
   @@map("credit_notes")
+}
+
+// ---------------------------------------------------------------------------
+// M-007a: the daily figures of the dashboard, and the history they need.
+// ---------------------------------------------------------------------------
+
+/// Domain Part 3 row 51. One row for each branch and day, worked out from the domain tables
+/// and never read as their source (KF-S7-ANLY-002). What changes the meaning of a column
+/// changes `modules/analytics/application/figures.ts` with it.
+/// @kf-tenancy tenant-scoped
+model KpiDailySnapshot {
+  id                  String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId            String   @map("tenant_id") @db.Uuid
+  branchId            String   @map("branch_id") @db.Uuid
+  date                DateTime @db.Date
+  /// Children in care, and the places of the active classrooms, at the end of the day.
+  enrolled            Int
+  capacity            Int
+  /// Children who came.
+  present             Int
+  /// Reports about this day.
+  reportsPublished    Int      @map("reports_published")
+  /// Those that a guardian opened on the same day.
+  reportsOpened       Int      @map("reports_opened")
+  incidents           Int
+  /// Money, by the calendar of the nursery. These three moved on this day.
+  issuedMinor         BigInt   @map("issued_minor")
+  creditedMinor       BigInt   @map("credited_minor")
+  collectedMinor      BigInt   @map("collected_minor")
+  /// The invoices of the cycle that this day is in, less credit notes, as the day ended.
+  cycleBilledMinor    BigInt   @map("cycle_billed_minor")
+  cyclePaidMinor      BigInt   @map("cycle_paid_minor")
+  /// The same for the cycle before.
+  previousBilledMinor BigInt   @map("previous_billed_minor")
+  previousPaidMinor   BigInt   @map("previous_paid_minor")
+  /// Open balances by age as the day ended.
+  notDueMinor         BigInt   @map("not_due_minor")
+  days1To30Minor      BigInt   @map("days_1_30_minor")
+  days31To60Minor     BigInt   @map("days_31_60_minor")
+  days61To90Minor     BigInt   @map("days_61_90_minor")
+  daysOver90Minor     BigInt   @map("days_over_90_minor")
+  notDueCount         Int      @map("not_due_count")
+  days1To30Count      Int      @map("days_1_30_count")
+  days31To60Count     Int      @map("days_31_60_count")
+  days61To90Count     Int      @map("days_61_90_count")
+  daysOver90Count     Int      @map("days_over_90_count")
+  /// When these were last found to be right.
+  computedAt          DateTime @map("computed_at") @db.Timestamptz(6)
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, branchId, date])
+  @@index([tenantId, date])
+  @@map("kpi_daily_snapshots")
+}
+
+/// In which branch a child was, since when. Written by a trigger on `children`.
+/// @kf-tenancy tenant-scoped
+model ChildPlacement {
+  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  childId   String   @map("child_id") @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  since     DateTime @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child  Child  @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, childId, since])
+  @@map("child_placements")
+}
+
+/// How many places a classroom had, since when: none while it is not active. Written by a
+/// trigger on `classrooms`.
+/// @kf-tenancy tenant-scoped
+model ClassroomPlaces {
+  id          String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  classroomId String   @map("classroom_id") @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  places      Int
+  since       DateTime @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  classroom Classroom @relation(fields: [tenantId, classroomId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch    Branch    @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, classroomId, since])
+  @@map("classroom_places")
+}
+
+/// The first time a guardian opened a published report. Not who it was.
+/// @kf-tenancy tenant-scoped
+model ReportOpen {
+  id        String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  reportId  String   @map("report_id") @db.Uuid
+  /// Branch and day of the report.
+  branchId  String   @map("branch_id") @db.Uuid
+  date      DateTime @db.Date
+  /// Opened on that day, by the clock of the branch.
+  sameDay   Boolean  @map("same_day")
+  openedAt  DateTime @map("opened_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  report DailyReport @relation(fields: [tenantId, reportId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, reportId])
+  @@index([tenantId, branchId, date])
+  @@map("report_opens")
 }

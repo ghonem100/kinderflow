@@ -21,12 +21,13 @@ import { Logger } from 'nestjs-pino';
 
 import { ActivitiesWorkerModule } from './modules/activities/index.ts';
 import { AiWorkerModule } from './modules/ai/index.ts';
+import { AnalyticsWorkerModule } from './modules/analytics/index.ts';
 import { AttendanceWorkerModule } from './modules/attendance/index.ts';
 import { BillingWorkerModule } from './modules/billing/index.ts';
 import { ChildrenWorkerModule } from './modules/children/index.ts';
 import { CommunicationWorkerModule } from './modules/communication/index.ts';
 import { MediaWorkerModule } from './modules/media/index.ts';
-import { AuditModule } from './shared-kernel/audit/audit.module.ts';
+import { AuditModule, AuditWorkerModule } from './shared-kernel/audit/audit.module.ts';
 import { ConfigModule } from './shared-kernel/config/config.module.ts';
 import { ConfigError, loadConfig, type AppConfig } from './shared-kernel/config/config.schema.ts';
 import { DatabaseModule } from './shared-kernel/database/database.module.ts';
@@ -58,6 +59,7 @@ try {
     RedisModule,
     StorageModule,
     AuditModule,
+    AuditWorkerModule,
     QueueModule,
     SystemHeartbeatModule,
     MailWorkerModule,
@@ -65,6 +67,7 @@ try {
     MailModule,
     ActivitiesWorkerModule,
     AiWorkerModule,
+    AnalyticsWorkerModule,
     AttendanceWorkerModule,
     BillingWorkerModule,
     ChildrenWorkerModule,

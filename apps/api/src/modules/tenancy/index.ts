@@ -11,3 +11,4 @@ export {
   type Tenant,
 } from './application/tenant-registry.service.ts';
 export type { LimitKey, PlanLimits } from './domain/plan-limits.ts';
+export { PlaceFacts } from './application/place-facts.ts';

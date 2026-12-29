@@ -18,13 +18,13 @@ export function billingKit(kf) {
     const [{ guardian }] = await kit.guardiansOf(child.id);
     let made = 0;
     /** `due` days from now. Straight into the tables: how it is made is tested elsewhere. */
-    const invoice = async (minor, { due = 7, of = child } = {}) => {
+    const invoice = async (minor, { due = 7, of = child, cycle } = {}) => {
       made += 1;
       const [row] = await kf.sql(
         `INSERT INTO invoices (tenant_id, child_id, branch_id, cycle, period_from, period_to,
                              currency, subtotal_minor, total_minor, updated_at)
        VALUES ($1, $2, $3, $4, '2026-06-01', '2026-06-30', 'EGP', $5, $5, now()) RETURNING id`,
-        [kit.id, of.id, kit.branch, `20${10 + made}-06`, minor],
+        [kit.id, of.id, kit.branch, cycle ?? `20${10 + made}-06`, minor],
       );
       await kf.sql(
         `INSERT INTO invoice_lines (tenant_id, invoice_id, position, type, description_ar,

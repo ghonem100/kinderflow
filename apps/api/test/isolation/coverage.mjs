@@ -55,6 +55,16 @@ const dayAndTime = () => {
   return { given_on: day, given_at: `${day}T11:00:00Z` };
 };
 const aDay = () => dayAndTime().given_on;
+const aMoment = () => new Date(Date.UTC(2020, 0, 1) + crypto.randomInt(10 ** 11)).toISOString();
+const FIGURES = [
+  ...['enrolled', 'capacity', 'present', 'reports_published', 'reports_opened', 'incidents'],
+  ...['issued', 'credited', 'collected', 'cycle_billed', 'cycle_paid'].map((it) => `${it}_minor`),
+  ...['previous_billed_minor', 'previous_paid_minor'],
+  ...['not_due', 'days_1_30', 'days_31_60', 'days_61_90', 'days_over_90'].flatMap((it) => [
+    `${it}_minor`,
+    `${it}_count`,
+  ]),
+];
 
 /** @type {ReadonlyArray<{ table: string, row: (tenantId: string, refs: Record<string, Record<string, unknown>>) => Record<string, unknown> }>} */
 export const TABLE_FIXTURES = Object.freeze([
@@ -376,6 +386,46 @@ export const TABLE_FIXTURES = Object.freeze([
       source: 'TEMPLATE',
       content_en: 'A good day.',
       input_hash: '0'.repeat(64),
+    }),
+  },
+  {
+    table: 'report_opens',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      report_id: refs.daily_reports.id,
+      branch_id: refs.branches.id,
+      date: aDay(),
+      same_day: true,
+      opened_at: aMoment(),
+    }),
+  },
+  {
+    table: 'child_placements',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      branch_id: refs.branches.id,
+      since: aMoment(),
+    }),
+  },
+  {
+    table: 'classroom_places',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      classroom_id: refs.classrooms.id,
+      branch_id: refs.branches.id,
+      places: 12,
+      since: aMoment(),
+    }),
+  },
+  {
+    table: 'kpi_daily_snapshots',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      branch_id: refs.branches.id,
+      date: aDay(),
+      computed_at: aMoment(),
+      ...Object.fromEntries(FIGURES.map((figure) => [figure, 0])),
     }),
   },
   {
