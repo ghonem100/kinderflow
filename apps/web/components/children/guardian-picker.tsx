@@ -48,7 +48,13 @@ export function GuardianPicker({ at, picked, onPick, taken, messageFor }: Guardi
   if (!picked) {
     return (
       <>
-        <Search inputRef={search} taken={taken} onPick={onPick} />
+        <GuardianSearch
+          inputRef={search}
+          helper={t('findHelp')}
+          none={t('notFound')}
+          taken={taken}
+          onPick={onPick}
+        />
         <GuardianFields at={`${at}/profile`} messageFor={messageFor} />
       </>
     );
@@ -74,12 +80,15 @@ export function GuardianPicker({ at, picked, onPick, taken, messageFor }: Guardi
 }
 
 interface SearchProps {
-  readonly inputRef: Ref<HTMLInputElement>;
-  readonly taken: readonly string[];
+  readonly inputRef?: Ref<HTMLInputElement>;
+  readonly helper: string;
+  /** What to say when nobody was found. */
+  readonly none: string;
+  readonly taken?: readonly string[];
   readonly onPick: (guardian: PickedGuardian) => void;
 }
 
-function Search({ inputRef, taken, onPick }: SearchProps) {
+export function GuardianSearch({ inputRef, helper, none, taken = [], onPick }: SearchProps) {
   const t = useTranslations();
   const locale = useLocale();
   const api = useApi();
@@ -99,7 +108,7 @@ function Search({ inputRef, taken, onPick }: SearchProps) {
         ref={inputRef}
         type="search"
         label={t('guardians.find')}
-        helper={t(tooShort ? 'children.searchHelp' : 'guardians.findHelp')}
+        helper={tooShort ? t('children.searchHelp') : helper}
         dir="auto"
         maxLength={100}
         value={typed}
@@ -111,7 +120,7 @@ function Search({ inputRef, taken, onPick }: SearchProps) {
       />
       {error ? <ApiErrorCard error={error} onRetry={() => void refetch()} /> : null}
       <p role="status" className="text-body-sm text-secondary empty:hidden">
-        {search && found?.length === 0 ? t('guardians.notFound') : null}
+        {search && found?.length === 0 ? none : null}
       </p>
       {found && found.length > 0 ? (
         <ul aria-label={t('guardians.results')} className="flex flex-col gap-2">

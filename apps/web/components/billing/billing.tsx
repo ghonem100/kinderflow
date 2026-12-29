@@ -9,7 +9,11 @@ import { CycleRun } from './cycle';
 import { Aging, BillingHome } from './home';
 import { InvoiceRecord } from './invoice';
 import { Invoices } from './invoices';
+import { FamilyPayments } from './family';
+import { Payments } from './payments';
 import { FeePlans } from './plans';
+import { Receipt } from './receipt';
+import { RecordPayment } from './record-payment';
 
 /** The sections of a surface that are about money. */
 export const BILLING_SECTIONS: readonly SectionId[] = [
@@ -36,7 +40,13 @@ export async function BillingSection({
   const page = (): ReactNode => {
     switch (section) {
       case 'invoices':
-        return record ? <InvoiceRecord key={record} id={record} /> : <Invoices />;
+        if (record) return <InvoiceRecord key={record} id={record} />;
+        return surface === 'parent' ? <FamilyPayments /> : <Invoices />;
+      case 'payments':
+        if (record) return <Receipt key={record} id={record} />;
+        return surface === 'parent' ? <FamilyPayments /> : <Payments />;
+      case 'record-payment':
+        return <RecordPayment />;
       case 'fee-plans':
         return <FeePlans />;
       case 'aging':

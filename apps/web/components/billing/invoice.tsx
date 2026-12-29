@@ -8,7 +8,7 @@ import {
 import { amountText, formatDate, formatDay, formatMonth } from '@kf/i18n';
 import { Badge, Button, Input, Select, Textarea, toast } from '@kf/ui';
 import { useMutation } from '@tanstack/react-query';
-import { ChevronLeft, CircleCheck, CircleX, Clock, Plus } from 'lucide-react';
+import { CircleCheck, CircleX, Clock, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -35,7 +35,7 @@ import {
   type InvoiceDetail,
   type InvoiceLine,
 } from './data';
-import { InvoiceBadge, InvoiceFlags, Panel } from './parts';
+import { BackLink, InvoiceBadge, InvoiceFlags, Panel } from './parts';
 
 export function InvoiceRecord({ id }: { id: string }) {
   const t = useTranslations('billing');
@@ -43,13 +43,9 @@ export function InvoiceRecord({ id }: { id: string }) {
   const query = useInvoice(id);
   return (
     <div className="flex max-w-form flex-col gap-6">
-      <Link
-        href={surface === 'parent' ? '/parent/payments' : `/${surface}/invoices`}
-        className="focus-ring inline-flex min-h-touch items-center gap-1 self-start rounded-md font-medium text-primary-600"
-      >
-        <ChevronLeft aria-hidden className="size-5 rtl:rotate-180" />
+      <BackLink href={surface === 'parent' ? '/parent/payments' : `/${surface}/invoices`}>
         {t(surface === 'parent' ? 'backToPayments' : 'allInvoices')}
-      </Link>
+      </BackLink>
       <Loaded query={query}>
         {(invoice) =>
           isFull(invoice) ? (

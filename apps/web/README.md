@@ -123,9 +123,12 @@ A draft says what wrote it (`content_source`), from which activities (`drafting.
 
 - **A month** (`cycle.tsx`): the preview, the run with its progress, the drafts, and issuing. What stands out comes first. A draft with an unusual or zero total has to be ticked by hand, and one with a manual discount cannot be ticked before the owner approves. Issuing sends the versions on the screen, 200 at a time, and a retry repeats the same keys.
 - **An invoice** (`invoice.tsx`): only a draft changes. After that a credit note takes something off, once the owner approves it.
+- **A payment** (`record-payment.tsx`): the guardian, the split (oldest first, or by hand), the receipt as it will be, and only then the request. It sends the split that was on the screen. The same content keeps its idempotency key even when the preview is closed and opened again. Reception records cash only.
+- **A receipt** (`receipt.tsx`) is downloaded or printed by the browser: only what has `data-print` goes on paper.
+- **The parent's page** (`family.tsx`) asks for the balance on every visit and never shows a stored one. There is no payment in the app: the owner writes how to pay in the settings (`components/settings/billing.tsx`, hidden until the server serves `billing`).
 - **Who sees what**: the accountant has the navigation, the owner comes by the billing page, and reception and managers see the fees tab of a child. An accountant sees names of children and nothing else about them.
 
-`e2e/billing-api.ts` is the stand-in. It keeps the rules: versions, idempotency keys, oldest invoice first, credit.
+`e2e/billing-api.ts` is the stand-in. It keeps the rules: versions, idempotency keys, oldest invoice first, credit. `billing-cycle.spec.ts` runs a month for a hundred children and prints the time it took.
 
 ## Medicines
 
