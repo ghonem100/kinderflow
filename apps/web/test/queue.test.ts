@@ -184,13 +184,16 @@ describe('write queue', () => {
   });
 
   it('sends a held event after a crash, once its time is up', async () => {
-    vi.useRealTimers();
     const first = setup();
     const { clientEventId } = await first.queue.enqueue('attendance-events', {}, { holdMs: 50 });
+    // The crash: the timer of the first queue is a faked one, and it is dropped here.
+    // Left running, it would sometimes send the event before the second queue does.
+    vi.useRealTimers();
     const second = setup();
     const stop = second.queue.start();
     await vi.waitFor(() => expect(second.send).toHaveBeenCalledTimes(1));
     expect(ids(second.send.mock.calls[0]![0])).toEqual([clientEventId]);
+    expect(first.send).not.toHaveBeenCalled();
     stop();
   });
 
