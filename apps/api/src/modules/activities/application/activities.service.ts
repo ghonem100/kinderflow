@@ -17,7 +17,9 @@ import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
 import { dayOf, todayIn } from '../../../shared-kernel/time/calendar.ts';
 import { clockOf } from '../../../shared-kernel/time/device-clock.ts';
 import { ChildAccess } from '../../children/index.ts';
+import { MediaFiles } from '../../media/index.ts';
 import { checkedPayload, onOurClock, pointerOfTime } from '../domain/entry.ts';
+import { ACTIVITY_PHOTO } from './day-media.ts';
 import { EntryReader, WITH_CHILD, type EntryRead, type EntryRow } from './entries.ts';
 import { ReportDays } from './report-days.ts';
 
@@ -28,6 +30,7 @@ export class ActivitiesService {
     private readonly children: ChildAccess,
     private readonly reports: ReportDays,
     private readonly reader: EntryReader,
+    private readonly files: MediaFiles,
     private readonly tripwire: CrossTenantTripwire,
     private readonly audit: AuditWriter,
   ) {}
@@ -147,12 +150,13 @@ export class ActivitiesService {
         data: { deletedAt: new Date(), version: { increment: 1 } },
       });
       requireWritten(count);
+      await this.files.discardOf(ACTIVITY_PHOTO, id);
       await this.audited('ACTIVITY-REMOVED', before, null);
     });
   }
 
-  /** The caller's own entry, with its child locked, while it may still change. */
-  private async own(access: Access, id: string): Promise<EntryRow> {
+  /** Inside a unit of work: the caller's own entry, with its child locked, while it may change. */
+  async own(access: Access, id: string): Promise<EntryRow> {
     const { childId } = await this.find(access, id);
     await this.children.lock(access, childId);
     const entry = await this.find(access, id);

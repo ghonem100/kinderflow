@@ -528,6 +528,7 @@ export const ENDPOINT_PROBES = Object.freeze({
   dailyReportDraftRequest: byId('daily_reports', 'POST', '/daily-reports/{id}/request-draft'),
   dailyReportApprove: byId('daily_reports', 'POST', '/daily-reports/{id}/approve'),
   dailyReportReject: byId('daily_reports', 'POST', '/daily-reports/{id}/reject', { note: 'x' }),
+  childFeedList: byId('children', 'GET', '/children/{id}/feed'),
   childDailyReportList: byId('children', 'GET', '/children/{id}/daily-reports'),
   childDailyReportGet: byId('children', 'GET', '/children/{id}/daily-reports/2026-09-01'),
   classroomCareDueGet: byId('classrooms', 'GET', '/classrooms/{id}/care-due'),
@@ -604,7 +605,6 @@ export const ENDPOINT_PROBES = Object.freeze({
 export const NOT_SERVED = Object.freeze([
   'authMfaEnroll',
   'authMfaVerify',
-  'childFeedList',
   'notificationList',
   'notificationMarkRead',
 ]);

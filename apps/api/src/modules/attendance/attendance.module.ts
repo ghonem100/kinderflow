@@ -4,6 +4,7 @@ import { ChildrenModule } from '../children/index.ts';
 import { IamModule } from '../iam/index.ts';
 import { AmendmentsService } from './application/amendments.service.ts';
 import { BranchChoice } from './application/branch-choice.ts';
+import { ChildDays } from './application/child-days.ts';
 import { DayClose } from './application/day-close.ts';
 import { DaysService } from './application/days.service.ts';
 import { AttendanceEntries } from './application/entries.ts';
@@ -26,6 +27,7 @@ import { AttendanceSyncController } from './presentation/attendance-sync.control
     AttendanceEntries,
     AttendanceRecorder,
     BranchChoice,
+    ChildDays,
     DaysService,
     GateService,
     PickupAlarm,
@@ -34,7 +36,7 @@ import { AttendanceSyncController } from './presentation/attendance-sync.control
     SyncService,
     SyncStateService,
   ],
-  exports: [PresenceService],
+  exports: [ChildDays, PresenceService],
 })
 export class AttendanceModule {}
 

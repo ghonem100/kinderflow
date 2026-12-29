@@ -40,3 +40,14 @@
   of the child too, where nobody edits it, and tells the rest with `MedicationAdministered`.
 - **Values stay out of the audit log**, because they are medical.
 - **What is due** (`CareDueService`) is worked out on every read, for the children who came.
+
+## What a family sees (DISC-044)
+
+- **`FeedService`** gives the days of a child: check-ins and doses at once, activities, text and
+  photos only with the published report. Staff who open the feed see the same.
+- **Photos** (`DayMedia`) are left out, not marked, when a consent is missing, so their ids reach
+  nobody. A photo that came after the approval was not approved and stays out too.
+- **Adding a photo** to an activity (`ActivityMedia`) is for its author, with `PHOTO_INTERNAL`,
+  until the approval. Taking one away is possible later too.
+- `test/feed.integration.mjs` holds the consent rules (KF-S4-QA-002) and measures the first page
+  against the 500 ms of the NFR.

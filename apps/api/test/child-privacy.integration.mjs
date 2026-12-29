@@ -61,6 +61,7 @@ const ALLOWED = {
   publishedText: {
     childDailyReportList: [...REPORT_STAFF, ...FAMILY],
     childDailyReportGet: [...REPORT_STAFF, ...FAMILY],
+    childFeedList: [...REPORT_STAFF, ...FAMILY],
   },
   draftText: { dailyReportGet: REPORT_STAFF },
   unpublishedNote: { dailyReportGet: REPORT_STAFF, classroomActivityList: REPORT_STAFF },
@@ -69,6 +70,7 @@ const ALLOWED = {
     medicationAuthorizationList: [...REPORT_STAFF, ...FAMILY],
     childMedicationAuthorizationList: [...REPORT_STAFF, ...FAMILY],
     childMedicationAdministrationList: [...MANAGERS, 'TEACHER', ...FAMILY],
+    childFeedList: [...REPORT_STAFF, ...FAMILY],
   },
 };
 
@@ -87,6 +89,7 @@ const READS = {
   childAttendanceDayList: ({ child }) => `/children/${child}/attendance-days`,
   childDailyReportList: ({ child }) => `/children/${child}/daily-reports`,
   childDailyReportGet: ({ child }) => `/children/${child}/daily-reports/2026-09-01`,
+  childFeedList: ({ child }) => `/children/${child}/feed`,
   dailyReportList: () => '/daily-reports?filter[date]=2026-09-02',
   dailyReportGet: ({ report }) => `/daily-reports/${report}`,
   classroomActivityList: ({ room }) =>

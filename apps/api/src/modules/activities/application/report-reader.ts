@@ -6,6 +6,7 @@ import type { Access } from '../../../shared-kernel/auth/access.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { UserNames } from '../../iam/index.ts';
 import { DayReader } from './day-reader.ts';
+import { DayMedia, type ReportPhotos } from './day-media.ts';
 import { EntryReader, type EntryRead, type EntryRow } from './entries.ts';
 import { opensOf } from './report-store.ts';
 
@@ -28,6 +29,7 @@ export interface FamilyReport {
   readonly report: ReportRow;
   readonly entries: readonly EntryRow[];
   readonly teacherName: string | null;
+  readonly photos: ReportPhotos;
 }
 export interface ReportDetail extends ReportSummary {
   readonly isStale: boolean;
@@ -43,6 +45,7 @@ export class ReportReader {
     private readonly days: DayReader,
     private readonly entries: EntryReader,
     private readonly users: UserNames,
+    private readonly media: DayMedia,
   ) {}
 
   /** All inside a unit of work, for reports that the caller was shown to reach. */
@@ -82,9 +85,13 @@ export class ReportReader {
     const names = await this.users.of(
       reports.flatMap(({ approvedBy }) => (approvedBy === null ? [] : [approvedBy])),
     );
-    return reports.map((report) => ({
+    const photos = await this.media.ofReports(
+      reports.map((report) => ({ report, entries: entriesOf(report) })),
+    );
+    return reports.map((report, i) => ({
       report,
       entries: entriesOf(report),
+      photos: photos[i]!,
       teacherName: (report.approvedBy && names.get(report.approvedBy)) || null,
     }));
   }

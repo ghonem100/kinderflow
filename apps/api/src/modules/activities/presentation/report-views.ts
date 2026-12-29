@@ -1,10 +1,13 @@
 import type { components } from '@kf/contracts';
 
 import { isoDay } from '../../../shared-kernel/time/calendar.ts';
+import type { PhotosOf } from '../application/day-media.ts';
 import type { EntryRow } from '../application/entries.ts';
+import type { FeedDay } from '../application/feed.service.ts';
 import type { FamilyReport, ReportDetail, ReportSummary } from '../application/report-reader.ts';
 import { missingFrom } from '../domain/coverage.ts';
-import { entryView, nameOf } from './views.ts';
+import { doseView } from './medication-views.ts';
+import { entryView, nameOf, photoView } from './views.ts';
 
 type Schemas = components['schemas'];
 
@@ -58,16 +61,31 @@ export const publishedView = (family: FamilyReport): Schemas['PublishedReport'] 
   timezone: family.report.branch.timezone,
   content: contentOf(family),
   teacher_name: family.teacherName,
-  activities: family.entries.map(publishedActivityView),
-  media: [],
+  activities: family.entries.map((entry) => publishedActivityView(entry, family.photos.ofEntry)),
+  media: family.photos.ofDay.map(photoView),
   published_at: instantOrNull(family.report.publishedAt),
 });
 
-const publishedActivityView = (entry: EntryRow): Schemas['PublishedActivity'] => ({
+const publishedActivityView = (
+  entry: EntryRow,
+  photosOf: PhotosOf,
+): Schemas['PublishedActivity'] => ({
   id: entry.id,
   type: entry.type,
   payload: entry.payload as Schemas['ActivityPayload'],
   payload_version: entry.payloadVersion,
   occurred_at: entry.occurredAt.toISOString(),
-  media: [],
+  media: photosOf(entry.id).map(photoView),
+});
+
+/** A day of a child, also before there is a report (DISC-044). */
+export const feedDayView = (day: FeedDay): Schemas['FeedDay'] => ({
+  date: isoDay(day.date),
+  timezone: day.timezone,
+  attendance: day.attendance.map(({ direction, occurredAt }) => ({
+    direction,
+    occurred_at: occurredAt.toISOString(),
+  })),
+  medications: day.doses.map(doseView),
+  report: day.report && publishedView(day.report),
 });
