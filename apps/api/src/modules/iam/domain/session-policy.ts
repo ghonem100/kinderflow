@@ -28,6 +28,14 @@ export const ROLE_SCOPE: Readonly<Record<string, ScopeLevel>> = Object.freeze({
 /** Teachers and parents keep the app open for weeks. Every other role is an admin role. */
 const EVERYDAY_ROLES = new Set(['TEACHER', 'PARENT']);
 
+/**
+ * Platform staff reach every nursery. Owners come next (RBAC §1.1): adding OWNER here asks
+ * it of them at their next sign-in.
+ */
+const SECOND_FACTOR_ROLES = new Set(['SUPER_ADMIN']);
+export const needsSecondFactor = (grants: readonly RoleGrant[]): boolean =>
+  grants.some(({ role }) => SECOND_FACTOR_ROLES.has(role));
+
 export interface RoleGrant {
   readonly role: string;
   readonly branchId: string | null;

@@ -1,6 +1,6 @@
 # onboarding
 
-Brings the families of a new nursery in from an Excel workbook (`KF-S8-PLAT-001`, DISC-051).
+Brings the families of a new nursery in from an Excel workbook (`KF-S8-PLAT-001`, DISC-052).
 
 | Route                                      | Who              | What                                                                                            |
 | ------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------- |

@@ -17,7 +17,7 @@ export type ProblemKey = `fields.invalid.${keyof Messages['fields']['invalid']}`
 export type Problems = Readonly<Record<string, ProblemKey>>;
 
 /** Arabic keyboards type ٠-٩, and some type ۰-۹. */
-const toLatinDigits = (value: string): string =>
+export const toLatinDigits = (value: string): string =>
   // Both blocks start at a multiple of 16, so the low bits are the digit.
   value.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (digit) => String(digit.charCodeAt(0) & 0xf));
 

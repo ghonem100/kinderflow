@@ -27,6 +27,11 @@ export class FirstAccounts {
     private readonly invitations: InvitationService,
   ) {}
 
+  /** Inside a unit of work. The account with this address in there, if there is one. */
+  async idOf(email: string): Promise<string | null> {
+    return (await this.users.findByEmail(email.toLowerCase()))?.id ?? null;
+  }
+
   /** Inside a unit of work. An invitation that was not accepted yet gets a new link. */
   async invite(account: FirstAccount): Promise<IssuedInvitation & { readonly userId: string }> {
     const email = account.email.toLowerCase();

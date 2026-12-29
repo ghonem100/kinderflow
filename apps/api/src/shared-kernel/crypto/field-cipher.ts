@@ -21,6 +21,7 @@ export type EncryptedField =
   | 'guardians.national_id'
   | 'authorized_pickups.national_id'
   | 'medical_records.notes'
+  | 'mfa_enrollments.secret'
   | 'tenant_archives.key';
 
 @Injectable()

@@ -156,6 +156,11 @@ export class AccountRepository {
     return count === 1;
   }
 
+  /** Sign-ins of one user take turns from here to the end of the transaction. */
+  async lock(userId: string): Promise<void> {
+    await rawSql().$queryRaw`SELECT id::text FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+  }
+
   /** Makes every access token the user holds stale. Returns the new version. */
   async bumpPermissionsVersion(userId: string): Promise<number> {
     const { permissionsVersion } = await this.prisma.client.user.update({

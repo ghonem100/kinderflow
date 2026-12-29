@@ -64,9 +64,9 @@ Where §2 writes `resource:*`, the expansion is that resource's letters in the �
 
 Most `/auth` rows carry `public`, `public (cookie)`, `any authenticated` or `any` in the `Perm` column — declarations of _no code_, not codes. They appear in the spec as the sentinels `public` and `authenticated` (see `openapi.yaml` header).
 
-| Code          | §2 row                                                                            |
-| ------------- | --------------------------------------------------------------------------------- |
-| `user:update` | POST `/auth/mfa/enroll` · POST `/auth/mfa/verify` — `Perm` = `user:update` (self) |
+| Code          | §2 row                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `user:update` | POST `/auth/mfa/enroll` · POST `/auth/mfa/verify` — `Perm` = `user:update` (self). Served as `public`, because they run before there is a session (DISC-051) |
 
 ### §2.2 Organization & Settings
 

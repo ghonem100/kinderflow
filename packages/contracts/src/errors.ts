@@ -100,6 +100,8 @@ export const ERRORS = define({
   },
   AUTH_RESET_TOKEN_INVALID: { status: 401, meaning: 'Credential flows' },
   AUTH_INVITE_EXPIRED: { status: 401, meaning: 'Credential flows' },
+  /** A second factor that is wrong or was used before. */
+  AUTH_MFA_CODE_INVALID: { status: 401, meaning: 'Credential flows' },
 
   // --- 403 authorization ---
   PERMISSION_DENIED: {
