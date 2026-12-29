@@ -13,7 +13,7 @@ import { present, requireValid } from '../../../shared-kernel/database/versioned
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
 import { ChildAccess, isInCare, type ChildRow } from '../../children/index.ts';
-import { ClassroomTeachers } from '../../iam/index.ts';
+import { BranchLeads, ClassroomTeachers } from '../../iam/index.ts';
 import { ESCALATION_MS } from '../domain/conversation.ts';
 import { ConversationAccess, type SeenConversation } from './conversation-access.ts';
 
@@ -35,6 +35,7 @@ export class ConversationsService {
     private readonly prisma: PrismaService,
     private readonly children: ChildAccess,
     private readonly teachers: ClassroomTeachers,
+    private readonly leads: BranchLeads,
     private readonly access: ConversationAccess,
     private readonly audit: AuditWriter,
   ) {}
@@ -153,7 +154,9 @@ export class ConversationsService {
           parentUserId: me,
           teacherUserId: userId,
         });
-      pairs.push({ kind: 'OFFICE', person: null, parentUserId: me, teacherUserId: null });
+      // Without a reception nobody would read it (DISC-047).
+      if ((await this.leads.staffed([child.branchId])).has(child.branchId))
+        pairs.push({ kind: 'OFFICE', person: null, parentUserId: me, teacherUserId: null });
     }
     const roles = access.rolesAt(child);
     if (roles.has('TEACHER') || roles.has('RECEPTIONIST')) {

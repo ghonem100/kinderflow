@@ -13,7 +13,7 @@ import { CrossTenantTripwire } from '../../../shared-kernel/auth/tripwire.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
 import { ChildAccess, isInCare } from '../../children/index.ts';
-import { ClassroomTeachers } from '../../iam/index.ts';
+import { BranchLeads, ClassroomTeachers } from '../../iam/index.ts';
 import { quietUntil } from '../domain/conversation.ts';
 
 const PERSON = { select: { id: true, fullName: true } } as const;
@@ -78,6 +78,7 @@ export class ConversationAccess {
     private readonly prisma: PrismaService,
     private readonly children: ChildAccess,
     private readonly teachers: ClassroomTeachers,
+    private readonly leads: BranchLeads,
     private readonly tripwire: CrossTenantTripwire,
   ) {}
 
@@ -109,6 +110,8 @@ export class ConversationAccess {
     const ids = latest.map((it) => it.conversation_id);
     const rows = await db.conversation.findMany({ where: { id: { in: ids } }, include: WITH_ALL });
     const teaches = await this.teachers.teaching(rows.map(({ teacherUserId }) => teacherUserId));
+    // Without a reception nobody would read it (DISC-047).
+    const staffed = await this.leads.staffed(rows.map(({ branchId }) => branchId));
     const escalations = await db.conversationEscalation.findMany({
       where: { conversationId: { in: ids }, userId: access.userId, expiresAt: { gt: now } },
       orderBy: { id: 'asc' },
@@ -117,7 +120,7 @@ export class ConversationAccess {
     return latest.map((it) => {
       const row = rows.find(({ id }) => id === it.conversation_id)!;
       const side = sides.get(row.id)!;
-      const isOpen = goesOn(row, teaches);
+      const isOpen = goesOn(row, teaches) && (row.kind === 'TEACHER' || staffed.has(row.branchId));
       const { settings } = row.branch.organization;
       const waits = side === 'parent' && row.kind === 'TEACHER' && isOpen && settings;
       return {
