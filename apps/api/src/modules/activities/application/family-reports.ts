@@ -5,10 +5,10 @@ import type { Access } from '../../../shared-kernel/auth/access.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
-import { dayOf } from '../../../shared-kernel/time/calendar.ts';
+import { dayOf, todayIn } from '../../../shared-kernel/time/calendar.ts';
 import { ChildAccess } from '../../children/index.ts';
 import { dayOfKey, keyOfDay } from '../domain/day-key.ts';
-import { ReportReader, WITH_PLACE, type FamilyReport } from './report-reader.ts';
+import { ReportReader, WITH_PLACE, type FamilyReport, type ReportRow } from './report-reader.ts';
 
 @Injectable()
 export class FamilyReports {
@@ -52,7 +52,24 @@ export class FamilyReports {
         include: WITH_PLACE,
       });
       if (!report) throw new AppError('RESOURCE_NOT_FOUND');
+      await this.remember(tenantId, access, report);
       return (await this.reader.family([report]))[0]!;
+    });
+  }
+
+  /** BRD §8.1: whether a family opened it on its day. The first time counts, and nobody's name. */
+  private async remember(tenantId: string, access: Access, report: ReportRow): Promise<void> {
+    if (access.parentUserId === null) return;
+    const { id: reportId, childId, branchId, date, branch } = report;
+    const isGuardian = await this.prisma.client.childGuardian.count({
+      where: { childId, guardian: { userId: access.parentUserId, deletedAt: null } },
+    });
+    if (isGuardian === 0) return;
+    const openedAt = new Date();
+    const sameDay = todayIn(branch.timezone, openedAt).getTime() === date.getTime();
+    await this.prisma.client.reportOpen.createMany({
+      data: [{ tenantId, reportId, branchId, date, sameDay, openedAt }],
+      skipDuplicates: true,
     });
   }
 }

@@ -10,3 +10,4 @@ export { IN_CARE, isInCare } from './domain/rules.ts';
 export { GateLists, type GateChild, type GatePickup } from './application/gate-lists.ts';
 export { PickupAuthorization, type PickupDecision } from './application/pickup-authorization.ts';
 export { rosterChildView } from './presentation/views.ts';
+export { CareFacts } from './application/care-facts.ts';

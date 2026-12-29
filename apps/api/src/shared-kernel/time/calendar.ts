@@ -53,3 +53,31 @@ export function startOfDay(timezone: string, day: Date): Date {
   }
   return new Date(from);
 }
+
+/** A calendar day and the moments between which it is that day. `end` is left out. */
+export interface DaySpan {
+  readonly date: string;
+  readonly start: Date;
+  readonly end: Date;
+}
+
+/** Days that follow each other, in one time zone. */
+export function spansOf(timezone: string, days: readonly string[]): DaySpan[] {
+  const starts = new Map<string, Date>();
+  const startOf = (date: string): Date => {
+    const known = starts.get(date) ?? startOfDay(timezone, dayOf(date));
+    starts.set(date, known);
+    return known;
+  };
+  return days.map((date) => ({ date, start: startOf(date), end: startOf(daysLater(date, 1)) }));
+}
+
+export const daysLater = (date: string, days: number): string =>
+  isoDay(new Date(dayOf(date).getTime() + days * DAY_MS));
+
+/** Both included. Nothing when `to` is before `from`. */
+export function daysBetween(from: string, to: string): string[] {
+  const days: string[] = [];
+  for (let day = from; day <= to; day = daysLater(day, 1)) days.push(day);
+  return days;
+}
