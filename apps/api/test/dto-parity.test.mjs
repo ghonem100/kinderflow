@@ -73,6 +73,7 @@ import {
   organizationUpdateRequestSchema,
   passwordForgotRequestSchema,
   passwordResetRequestSchema,
+  breakGlassRequestSchema,
   platformFlagUpdateRequestSchema,
   platformTenantCreateRequestSchema,
   tenantDeletionRequestSchema,
@@ -176,6 +177,7 @@ import {
   UserUpdateDto,
 } from '../dist/modules/iam/presentation/users.dto.js';
 import {
+  BreakGlassRequestDto,
   FlagUpdateDto,
   TenantCreateDto,
   TenantDeletionDto,
@@ -524,6 +526,17 @@ const CASES = [
     fields: {
       reason: REASON,
       confirm_slug: { valid: ['a', 'a'.repeat(63)], invalid: ['', 'a'.repeat(64), null] },
+    },
+    optional: [],
+  },
+  {
+    dto: BreakGlassRequestDto,
+    schema: breakGlassRequestSchema,
+    body: { tenant_id: BRANCH_ID, reason: REASON.valid[0], duration_minutes: 30 },
+    fields: {
+      reason: REASON,
+      tenant_id: ID,
+      duration_minutes: { valid: [15, 240], invalid: [14, 241, 15.5, '30', null] },
     },
     optional: [],
   },

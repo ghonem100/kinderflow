@@ -8,6 +8,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   Matches,
   Max,
@@ -18,6 +19,7 @@ import { applyDecorators } from '@nestjs/common';
 
 import { PageQueryDto } from '../../../shared-kernel/http/pagination.ts';
 import { IfPresent, IsNested, IsPhone, NameDto } from '../../../shared-kernel/http/validators.ts';
+import type { GrantStatus } from '../domain/grant.ts';
 
 export class TenantOwnerDto {
   @IsEmail()
@@ -89,4 +91,27 @@ export class FlagUpdateDto {
 
   @IsReason()
   readonly reason!: string;
+}
+
+export class BreakGlassRequestDto {
+  @IsUUID()
+  readonly tenant_id!: string;
+
+  @IsReason()
+  readonly reason!: string;
+
+  @IsInt()
+  @Min(15)
+  @Max(240)
+  readonly duration_minutes!: number;
+}
+
+export class BreakGlassListQueryDto extends PageQueryDto {
+  @IsOptional()
+  @IsUUID()
+  readonly 'filter[tenant_id]'?: string;
+
+  @IsOptional()
+  @IsIn(['active', 'expired', 'closed'])
+  readonly 'filter[status]'?: GrantStatus;
 }

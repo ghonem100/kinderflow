@@ -18,6 +18,7 @@ export const MAIL_QUEUE = 'mail';
 export const SAFETY_TEMPLATES: ReadonlySet<MailTemplate> = new Set([
   'pickup-refused',
   'serious-incident',
+  'nursery-opened-to-staff',
 ]);
 
 export interface Mail<T extends MailTemplate = MailTemplate> {

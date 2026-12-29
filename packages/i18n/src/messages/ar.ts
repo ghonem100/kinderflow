@@ -422,6 +422,8 @@ export const ar = {
       InvoiceReminder: 'تذكير بفاتورة لم تُسدد: {name}',
       PaymentRecorded: 'سُجّلت دفعة، والإيصال جاهز.',
       CreditIssued: 'خُصم مبلغ من فاتورة: {name}',
+      BreakGlassAccessed:
+        'فتح فريق KinderFlow بيانات الحضانة للقراءة فقط. السبب والمدة في سجل التدقيق.',
       ReportsExported: 'صُدّرت تقارير يومية إلى ملف.',
       MessageSent: 'رسالة جديدة بخصوص: {name}',
       IncidentFiled: 'سُجّل حادث وينتظر المراجعة: {name}',
@@ -857,6 +859,7 @@ export const ar = {
       MESSAGES: 'الرسائل',
       ANNOUNCEMENTS: 'الإعلانات',
       BILLING: 'الفواتير والمدفوعات',
+      SECURITY: 'أمان الحضانة',
     },
     about: {
       SAFETY: 'محاولات الاستلام غير المصرح بها والحوادث الخطيرة.',
@@ -866,6 +869,7 @@ export const ar = {
       MESSAGES: 'الرسائل بين الأهل والحضانة.',
       ANNOUNCEMENTS: 'ما تنشره الحضانة لكل الأهالي.',
       BILLING: 'الفواتير الجديدة والمتأخرة وتأكيد المدفوعات.',
+      SECURITY: 'دخول فريق KinderFlow إلى بيانات الحضانة.',
     },
     channel: {
       IN_APP: 'داخل التطبيق',

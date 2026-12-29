@@ -253,6 +253,7 @@ export const NOTIFICATION_CATEGORY = [
   'MESSAGES',
   'ANNOUNCEMENTS',
   'BILLING',
+  'SECURITY',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORY)[number];
 

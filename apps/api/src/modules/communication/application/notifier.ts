@@ -9,7 +9,7 @@ import type { Prisma } from '../../../generated/prisma/client.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import type { DomainEvent } from '../../../shared-kernel/outbox/domain-events.ts';
 import { quietUntil } from '../domain/conversation.ts';
-import { isOn } from '../domain/notification.ts';
+import { isLocked, isOn } from '../domain/notification.ts';
 import { NotificationChannels } from './channels.ts';
 import { NotificationDispatch } from './notification-dispatch.ts';
 
@@ -26,8 +26,8 @@ export class Notifier {
    * to call after the commit; without that, it goes out a minute later.
    *
    * Quiet hours (BR-18) are for what makes a phone ring, so they hold back everything but the
-   * app. SAFETY knows neither quiet hours nor what the person chose. Its email is sent by
-   * whoever handles the event, because it says what happened.
+   * app. SAFETY and SECURITY know neither quiet hours nor what the person chose. Their email
+   * is sent by whoever handles the event, because it says what happened.
    */
   async tell(
     category: NotificationCategory,
@@ -44,14 +44,14 @@ export class Notifier {
       },
     });
     const branchId = 'branch_id' in data ? data.branch_id : null;
-    const sendAt = category === 'SAFETY' ? null : await this.quietUntil(branchId);
+    const sendAt = isLocked(category) ? null : await this.quietUntil(branchId);
     const outside = this.channels.all.map(({ channel }) => channel);
     await db.notification.createMany({
       data: people.flatMap(({ id: userId, notificationChoices, pushSubscriptions }) =>
         (['IN_APP', ...outside] as const)
           .filter((channel) => isOn(category, channel, notificationChoices))
           .filter((channel) => channel !== 'PUSH' || pushSubscriptions.length > 0)
-          .filter((channel) => channel !== 'EMAIL' || category !== 'SAFETY')
+          .filter((channel) => channel !== 'EMAIL' || !isLocked(category))
           .map((channel) => ({
             tenantId,
             userId,

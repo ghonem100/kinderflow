@@ -29,6 +29,8 @@ export class GrantScopeResolver extends ScopeResolver {
   }
 
   async scopes(principal: Principal, permission: PermissionCode): Promise<RoleScope[]> {
+    // Break-glass gives the permission, not a role in this nursery.
+    if (principal.breakGlassId) return [{ level: 'tenant', role: 'SUPER_ADMIN' }];
     const grants = await this.permissions.holding(await this.grantsOf(principal), permission);
     return grants.flatMap((grant) =>
       scopesOf([grant]).map((scope) => ({ ...scope, role: grant.role })),

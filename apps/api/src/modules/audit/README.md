@@ -10,4 +10,5 @@ checks against the route table.
 its name to `FINANCIAL_ENTITIES` there; anything else is operational.
 
 Platform staff have `platform:audit:read`, for which the API Contract names no endpoint
-yet. The nursery's log is closed to them until break-glass (Sprint 7).
+yet. They read the log of a nursery under a break-glass grant only (`modules/platform`). What they did
+under it carries `break_glass_id`.

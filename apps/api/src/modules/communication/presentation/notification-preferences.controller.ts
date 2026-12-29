@@ -17,13 +17,12 @@ export class NotificationPreferencesController {
   @Header('Cache-Control', 'private, no-store')
   @ApiContract(fromContract(OPERATIONS, 'notificationPreferencesGet', { scope }))
   async get(@Req() req: Request) {
-    return { data: await this.preferences.get(tenantOf(req), principalOf(req).userId) };
+    return { data: await this.preferences.get(tenantOf(req), principalOf(req)) };
   }
 
   @Put()
   @ApiContract(fromContract(OPERATIONS, 'notificationPreferencesUpdate', { scope }))
   async update(@Req() req: Request, @Body() { preferences }: PreferencesUpdateDto) {
-    const { userId } = principalOf(req);
-    return { data: await this.preferences.update(tenantOf(req), userId, preferences) };
+    return { data: await this.preferences.update(tenantOf(req), principalOf(req), preferences) };
   }
 }

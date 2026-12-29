@@ -41,6 +41,8 @@ export interface AuditRowContent {
   readonly traceId: string;
   readonly ip: string | null;
   readonly occurredAt: Date;
+  /** The break-glass grant it was done under. */
+  readonly breakGlassId: string | null;
 }
 
 export interface AuditRow extends AuditRowContent {
@@ -65,6 +67,8 @@ export function computeRowHash(prevHash: string, row: AuditRowContent): string {
     traceId: row.traceId,
     ip: row.ip,
     occurredAt: row.occurredAt.toISOString(),
+    // Absent rather than null: entries from before there was such a thing keep their hash.
+    ...(row.breakGlassId !== null && { breakGlassId: row.breakGlassId }),
   });
   return createHash('sha256').update(prevHash).update(canonical).digest('hex');
 }

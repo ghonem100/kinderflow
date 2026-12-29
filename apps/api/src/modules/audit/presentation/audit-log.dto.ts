@@ -1,4 +1,4 @@
-import { IsOptional, IsUUID, Matches } from 'class-validator';
+import { IsOptional, IsUUID, Matches, MaxLength } from 'class-validator';
 
 import { PageQueryDto } from '../../../shared-kernel/http/pagination.ts';
 
@@ -12,6 +12,11 @@ export class AuditLogQueryDto extends PageQueryDto {
   @IsOptional()
   @IsUUID()
   readonly 'filter[actor_id]'?: string;
+
+  @IsOptional()
+  @MaxLength(64)
+  @Matches(/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$/)
+  readonly 'filter[action]'?: string;
 
   @IsOptional()
   @Matches(new RegExp(`^${TIME}/${TIME}$`))

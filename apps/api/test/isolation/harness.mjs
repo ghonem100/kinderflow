@@ -48,7 +48,7 @@
  * WHAT IS CHECKED PER PROBED OPERATION, as every role of both tenants
  *
  *   404 and one SEC-PERM-003 for a role that holds the permission. The other roles are
- *   stopped before any record is looked up: 403 without the permission, and 401 for
+ *   stopped before any record is looked up: 403 without the permission, and 404 for
  *   platform staff, who reach a tenant only through break-glass
  *
  * COVERAGE (uncovered = failure, requirement 5)

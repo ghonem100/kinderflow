@@ -10,6 +10,7 @@ import { APP_GUARD } from '@nestjs/core';
 
 import { RateLimiter } from '../http/rate-limiter.ts';
 import { TenantTraffic } from '../http/tenant-traffic.ts';
+import { BreakGlass } from './break-glass.ts';
 import { CallerAccess } from './caller-access.ts';
 import { DenialRecorder, GUARD_PIPELINE } from './guards.ts';
 import { CrossTenantTripwire } from './tripwire.ts';
@@ -56,6 +57,7 @@ export class AuthModule {
       providers: [
         RateLimiter,
         TenantTraffic,
+        BreakGlass,
         CallerAccess,
         CrossTenantTripwire,
         DenialRecorder,

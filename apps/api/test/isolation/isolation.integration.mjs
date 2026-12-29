@@ -59,7 +59,7 @@ const GRANTED = new Set(
 const expected = (role, permission) => {
   const everyone = permission === 'authenticated';
   // The platform plane has no tenant to raise the alarm in.
-  if (PLATFORM_ROLES.has(role)) return [everyone ? 404 : 401, undefined];
+  if (PLATFORM_ROLES.has(role)) return [404, undefined];
   return everyone || GRANTED.has(`${role} ${permission}`)
     ? [404, 'SEC-PERM-003']
     : [403, undefined];

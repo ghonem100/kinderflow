@@ -13,6 +13,7 @@ import { FINANCIAL_ENTITIES, subsetOf, type AuditSubset } from '../domain/subset
 export interface AuditFilter {
   readonly entityType: string | undefined;
   readonly actorId: string | undefined;
+  readonly action: string | undefined;
   readonly range: { readonly from: Date; readonly to: Date } | undefined;
 }
 
@@ -30,7 +31,7 @@ export class AuditLogService {
   list(
     caller: Principal,
     access: Access,
-    { entityType, actorId, range }: AuditFilter,
+    { entityType, actorId, action, range }: AuditFilter,
     { after, take }: Keyset,
   ): Promise<AuditRow[]> {
     return this.prisma.unitOfWork(caller.tenantId!, async () => {
@@ -46,6 +47,7 @@ export class AuditLogService {
           ...(last && { chainSeq: { lt: last.chainSeq } }),
           ...(entityType !== undefined && { entityType }),
           ...(actorId !== undefined && { actorId }),
+          ...(action !== undefined && { action }),
           ...(range && { occurredAt: { gte: range.from, lt: range.to } }),
         },
         orderBy: { chainSeq: 'desc' },
@@ -58,10 +60,11 @@ export class AuditLogService {
         after: {
           entity_type: entityType,
           actor_id: actorId,
+          action,
           from: range?.from.toISOString(),
           to: range?.to.toISOString(),
         },
-        recordValues: ['entity_type', 'actor_id', 'from', 'to'],
+        recordValues: ['entity_type', 'actor_id', 'action', 'from', 'to'],
       });
       return rows.map((row) => ({
         ...row,

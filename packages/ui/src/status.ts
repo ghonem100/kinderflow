@@ -336,6 +336,7 @@ export const STATUS = {
     MESSAGES: as('neutral', Send, 'الرسائل', 'Messages'),
     ANNOUNCEMENTS: as('neutral', Bell, 'الإعلانات', 'Announcements'),
     BILLING: as('neutral', ReceiptText, 'الفواتير والمدفوعات', 'Invoices and payments'),
+    SECURITY: as('warning', ShieldAlert, 'أمان الحضانة', 'Security'),
   },
 } as const satisfies {
   readonly [E in StatusEnum]: Readonly<Record<StatusValue<E>, StatusPresentation>>;

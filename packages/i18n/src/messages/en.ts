@@ -439,6 +439,8 @@ export const en: Messages = {
       InvoiceReminder: 'Reminder, an invoice is still open: {name}',
       PaymentRecorded: 'A payment was recorded. The receipt is ready.',
       CreditIssued: 'Something was taken off an invoice: {name}',
+      BreakGlassAccessed:
+        'KinderFlow staff opened the data of the nursery, to read only. The audit log says why and until when.',
       ReportsExported: 'Daily reports were exported to a file.',
       MessageSent: 'A new message about {name}',
       IncidentFiled: 'Incident waiting for review: {name}',
@@ -875,6 +877,7 @@ export const en: Messages = {
       MESSAGES: 'Messages',
       ANNOUNCEMENTS: 'Announcements',
       BILLING: 'Invoices and payments',
+      SECURITY: 'Security of the nursery',
     },
     about: {
       SAFETY: 'Unauthorized pickup attempts and serious incidents.',
@@ -884,6 +887,7 @@ export const en: Messages = {
       MESSAGES: 'Messages between families and the nursery.',
       ANNOUNCEMENTS: 'What the nursery publishes to all families.',
       BILLING: 'New and overdue invoices, and payments received.',
+      SECURITY: 'When KinderFlow staff open the data of the nursery.',
     },
     channel: {
       IN_APP: 'In the app',
