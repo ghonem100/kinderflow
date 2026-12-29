@@ -16,6 +16,9 @@ export const COVERED = [
   'medical',
   'consent',
   'document',
+  'report',
+  'med-auth',
+  'med-admin',
 ] as const;
 type Covered = Extract<PermissionCode, `${(typeof COVERED)[number]}:${string}`>;
 
@@ -41,6 +44,9 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'document:update',
     'document:delete',
     'document:export',
+    'report:read',
+    'med-auth:read',
+    'med-admin:read',
   ],
   BRANCH_MANAGER: [
     'branch:read',
@@ -65,6 +71,12 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'document:read',
     'document:update',
     'document:delete',
+    'report:read',
+    'report:approve',
+    'med-auth:create',
+    'med-auth:read',
+    'med-auth:approve',
+    'med-admin:read',
   ],
   RECEPTIONIST: [
     'branch:read',
@@ -81,8 +93,23 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'document:create',
     'document:read',
     'document:update',
+    'report:read',
+    'med-auth:create',
+    'med-auth:read',
   ],
-  TEACHER: ['child:read', 'guardian:read', 'pickup:read', 'medical:read', 'consent:read'],
+  TEACHER: [
+    'child:read',
+    'guardian:read',
+    'pickup:read',
+    'medical:read',
+    'consent:read',
+    'report:read',
+    'report:update',
+    'report:approve',
+    'med-auth:read',
+    'med-admin:create',
+    'med-admin:read',
+  ],
   ACCOUNTANT: ['branch:read', 'child:read', 'guardian:read'],
   PARENT: [
     'child:read',
@@ -99,6 +126,10 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'consent:update',
     'document:create',
     'document:read',
+    'report:read',
+    'med-auth:create',
+    'med-auth:read',
+    'med-admin:read',
   ],
   SUPER_ADMIN: [],
 };

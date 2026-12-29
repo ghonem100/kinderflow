@@ -75,7 +75,7 @@ const access = (
 ): SurfaceAccess => ({ surface, primary, secondary, actions });
 
 /** Sections whose records have a page of their own, at `/{surface}/{section}/{id}`. */
-const RECORD_SECTIONS: readonly SectionId[] = ['children'];
+const RECORD_SECTIONS: readonly SectionId[] = ['children', 'reports'];
 const RECORD_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Design §06, row by row. The first surface is where the role lands. */
@@ -92,7 +92,8 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
     access(
       'console',
       ['dashboard', 'classrooms', 'children', 'attendance', 'incidents', 'staff', 'messages'],
-      ['approvals'],
+      // A manager approves a report when the teacher cannot (KF-S4-RPT-003).
+      ['reports', 'approvals'],
       ['admissions'],
     ),
   ],
@@ -104,7 +105,15 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
     access('console', ['children', 'admissions', 'messages']),
   ],
   TEACHER: [access('teacher', ['today', 'children', 'log', 'reports', 'inbox'])],
-  PARENT: [access('parent', ['feed', 'reports', 'messages', 'payments', 'more'], [], ['children'])],
+  PARENT: [
+    access(
+      'parent',
+      ['feed', 'reports', 'messages', 'payments', 'more'],
+      [],
+      // The bell in the top bar leads to the inbox.
+      ['children', 'inbox'],
+    ),
+  ],
   SUPER_ADMIN: [access('platform', ['tenants', 'health', 'flags', 'break-glass', 'exports'])],
 };
 

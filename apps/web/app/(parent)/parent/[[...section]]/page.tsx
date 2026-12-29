@@ -1,9 +1,15 @@
 import { Children } from '@/components/children/children';
+import { Family } from '@/components/family/family';
+import { Inbox } from '@/components/notifications/inbox';
 import { SectionPage } from '@/components/section-page';
 import { requirePage } from '@/lib/require-access';
 
 export default async function Page({ params }: { params: Promise<{ section?: string[] }> }) {
   const { section, record } = await requirePage('parent', params);
+  if (section === 'inbox') return <Inbox />;
+  if (section === 'feed' || section === 'reports') {
+    return <Family section={section} childId={record} />;
+  }
   // "More" holds the family's children until other entries join them.
   return section === 'children' || section === 'more' ? (
     <Children surface="parent" record={record} />
