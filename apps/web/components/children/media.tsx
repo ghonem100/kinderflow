@@ -104,11 +104,11 @@ export function PhotoStatus({ mediaId }: { mediaId: string | null }) {
 
 type OwnerType = components['schemas']['MediaOwnerType'];
 const MB = 1024 * 1024;
-const IMAGES = ['image/jpeg', 'image/png', 'image/webp'];
+export const IMAGES = ['image/jpeg', 'image/png', 'image/webp'];
 const PDF = 'application/pdf';
 
 /** Refused here to save the upload. The API checks again. */
-function refuse(
+export function refuse(
   file: File,
   documents: boolean,
 ): 'media_type_unsupported' | 'media_too_large' | null {
@@ -143,6 +143,40 @@ export function useUpload(ownerType: OwnerType, ownerId: string) {
       return data.id;
     },
   });
+}
+
+/** A file picker that looks like a button. */
+export function PickButton({
+  label,
+  describedAs,
+  accept,
+  pending,
+  onChange,
+}: {
+  label: string;
+  describedAs: string;
+  accept: readonly string[];
+  pending: boolean;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+}) {
+  return (
+    <label className="relative inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-md border border-strong bg-surface px-5 font-medium outline-offset-(--kf-focus-offset) hover:bg-sunken has-focus-visible:outline-(length:--kf-focus-width) has-focus-visible:outline-primary-600">
+      {pending ? (
+        <LoaderCircle aria-hidden className="size-5 animate-spin" />
+      ) : (
+        <ImagePlus aria-hidden className="size-5" />
+      )}
+      {label}
+      <input
+        type="file"
+        accept={accept.join(',')}
+        disabled={pending}
+        aria-label={describedAs}
+        onChange={onChange}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      />
+    </label>
+  );
 }
 
 interface FileFieldProps {
@@ -210,22 +244,13 @@ export function FileField({
       <span className="text-body-sm font-medium text-secondary">{label}</span>
       <div className="flex flex-wrap items-center gap-4">
         {preview?.(mediaId)}
-        <label className="relative inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-md border border-strong bg-surface px-5 font-medium outline-offset-(--kf-focus-offset) hover:bg-sunken has-focus-visible:outline-(length:--kf-focus-width) has-focus-visible:outline-primary-600">
-          {upload.isPending ? (
-            <LoaderCircle aria-hidden className="size-5 animate-spin" />
-          ) : (
-            <ImagePlus aria-hidden className="size-5" />
-          )}
-          {button}
-          <input
-            type="file"
-            accept={[...IMAGES, ...(documents ? [PDF] : [])].join(',')}
-            disabled={upload.isPending}
-            aria-label={`${label}: ${button}`}
-            onChange={choose}
-            className="absolute inset-0 cursor-pointer opacity-0"
-          />
-        </label>
+        <PickButton
+          label={button}
+          describedAs={`${label}: ${button}`}
+          accept={[...IMAGES, ...(documents ? [PDF] : [])]}
+          pending={upload.isPending}
+          onChange={choose}
+        />
         <span role="status" className="text-body-sm text-secondary">
           {upload.isPending ? t('fields.uploading') : chosen ? <bdi>{chosen.name}</bdi> : null}
         </span>

@@ -16,6 +16,7 @@ import { draftFrom, payloadOf, type Payload, type QuickType } from '@/lib/activi
 import { useApi } from '@/lib/api/provider';
 import { useTimeZone } from '@/lib/attendance/provider';
 import { fromLocalInput, toLocalInput } from '@/lib/attendance/view';
+import { EntryPhotos } from './photos';
 import { Presets } from './presets';
 
 /** Everything logged today, with corrections of one's own entries until the report is approved (FL-07). */
@@ -86,6 +87,7 @@ function Row({
         <p className="text-body-sm text-secondary">
           {t('by', { time: clock(entry.occurred_at), name: entry.recorded_by.display_name })}
         </p>
+        <EntryPhotos entry={entry} what={title} />
         {entry.can_edit ? (
           <div className="mt-1 flex gap-2">
             <Button
