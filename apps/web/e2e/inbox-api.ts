@@ -6,6 +6,7 @@ export interface FakeInbox {
   rows: Notification[];
   /** The ids of each call that marked something as read. */
   readonly marked: string[][];
+  readonly acknowledged: string[];
 }
 
 export const notice = (n: number, more: Partial<Notification>): Notification => ({
@@ -15,6 +16,7 @@ export const notice = (n: number, more: Partial<Notification>): Notification => 
   child: null,
   data: {},
   read_at: null,
+  acknowledged_at: null,
   created_at: new Date().toISOString(),
   ...more,
 });
@@ -23,9 +25,18 @@ export async function fakeInbox(
   context: BrowserContext,
   rows: Notification[] = [],
 ): Promise<FakeInbox> {
-  const api: FakeInbox = { rows, marked: [] };
+  const api: FakeInbox = { rows, marked: [], acknowledged: [] };
   await context.route(/\/api\/v1\/notifications(\?|\/|$)/, (route) => {
     const request = route.request();
+    if (request.method() === 'POST' && request.url().endsWith('/acknowledge')) {
+      const id = new URL(request.url()).pathname.split('/').at(-2)!;
+      const now = new Date().toISOString();
+      api.acknowledged.push(id);
+      api.rows = api.rows.map((row) =>
+        row.id === id ? { ...row, read_at: row.read_at ?? now, acknowledged_at: now } : row,
+      );
+      return route.fulfill({ json: { data: api.rows.find((row) => row.id === id) } });
+    }
     if (request.method() === 'POST') {
       const { ids } = request.postDataJSON() as { ids: string[] };
       const read_at = new Date().toISOString();
@@ -35,7 +46,15 @@ export async function fakeInbox(
     }
     const query = new URL(request.url()).searchParams;
     const unread = api.rows.filter(({ read_at }) => read_at === null);
-    const found = query.get('filter[unread]') === 'true' ? unread : api.rows;
+    const pinned = api.rows.filter(
+      ({ category, acknowledged_at }) => category === 'SAFETY' && acknowledged_at === null,
+    );
+    const found =
+      query.get('filter[unacknowledged]') === 'true'
+        ? pinned
+        : query.get('filter[unread]') === 'true'
+          ? unread
+          : api.rows;
     const from = Number(query.get('cursor') ?? 0);
     const limit = Number(query.get('limit') ?? 25);
     return route.fulfill({
@@ -45,6 +64,7 @@ export async function fakeInbox(
           limit,
           next_cursor: from + limit < found.length ? String(from + limit) : null,
           unread_count: unread.length,
+          unacknowledged_count: pinned.length,
         },
       },
     });

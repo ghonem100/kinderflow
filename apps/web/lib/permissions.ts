@@ -1,8 +1,7 @@
 /**
- * What each role may do with a child's record (RBAC §3), so that a screen shows
- * only the tabs and buttons that will work. Like `surfaces.ts` it is a
- * rendering rule: the API checks every call on its own. A test compares it with
- * the table that the API seeds.
+ * What each role may do (RBAC §3), so that a screen shows only the tabs and
+ * buttons that will work. Like `surfaces.ts` it is a rendering rule: the API
+ * checks every call on its own. A test compares it with the table that the API seeds.
  */
 import type { PermissionCode } from '@kf/contracts';
 import type { Role } from './surfaces';
@@ -19,6 +18,13 @@ export const COVERED = [
   'report',
   'med-auth',
   'med-admin',
+  'incident',
+  'media',
+  'message',
+  'announcement',
+  'notification',
+  'ai',
+  'settings',
 ] as const;
 type Covered = Extract<PermissionCode, `${(typeof COVERED)[number]}:${string}`>;
 
@@ -47,6 +53,19 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'report:read',
     'med-auth:read',
     'med-admin:read',
+    'ai:read',
+    'announcement:approve',
+    'announcement:create',
+    'announcement:delete',
+    'announcement:read',
+    'announcement:update',
+    'incident:read',
+    'media:delete',
+    'media:read',
+    'message:read',
+    'notification:read',
+    'settings:read',
+    'settings:update',
   ],
   BRANCH_MANAGER: [
     'branch:read',
@@ -77,6 +96,19 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'med-auth:read',
     'med-auth:approve',
     'med-admin:read',
+    'announcement:approve',
+    'announcement:create',
+    'announcement:read',
+    'announcement:update',
+    'incident:approve',
+    'incident:create',
+    'incident:read',
+    'incident:update',
+    'media:delete',
+    'media:read',
+    'message:read',
+    'notification:read',
+    'settings:read',
   ],
   RECEPTIONIST: [
     'branch:read',
@@ -96,6 +128,15 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'report:read',
     'med-auth:create',
     'med-auth:read',
+    'announcement:read',
+    'incident:create',
+    'incident:read',
+    'media:create',
+    'media:read',
+    'message:create',
+    'message:read',
+    'notification:read',
+    'notification:update',
   ],
   TEACHER: [
     'child:read',
@@ -109,8 +150,24 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'med-auth:read',
     'med-admin:create',
     'med-admin:read',
+    'announcement:create',
+    'incident:create',
+    'incident:read',
+    'media:create',
+    'media:read',
+    'message:create',
+    'message:read',
+    'notification:read',
+    'notification:update',
   ],
-  ACCOUNTANT: ['branch:read', 'child:read', 'guardian:read'],
+  ACCOUNTANT: [
+    'branch:read',
+    'child:read',
+    'guardian:read',
+    'notification:read',
+    'notification:update',
+    'settings:read',
+  ],
   PARENT: [
     'child:read',
     'guardian:read',
@@ -130,8 +187,15 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'med-auth:create',
     'med-auth:read',
     'med-admin:read',
+    'announcement:read',
+    'incident:read',
+    'media:read',
+    'message:create',
+    'message:read',
+    'notification:read',
+    'notification:update',
   ],
-  SUPER_ADMIN: [],
+  SUPER_ADMIN: ['ai:configure', 'ai:read'],
 };
 
 export const may = (roles: readonly Role[], code: Covered): boolean =>

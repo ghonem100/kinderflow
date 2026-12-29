@@ -2,7 +2,7 @@
 
 import { formatDate, formatNumber } from '@kf/i18n';
 import { Badge, buttonVariants, cn } from '@kf/ui';
-import { CircleCheck, ClipboardList, CloudUpload, X } from 'lucide-react';
+import { CircleCheck, ClipboardList, CloudUpload, TriangleAlert, X } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -55,6 +55,13 @@ function Classroom() {
       <section className="flex min-w-0 flex-1 flex-col gap-4">
         <RoomPicker onChange={() => setOpen(null)} />
         <Summary roster={children} />
+        <Link
+          href="/teacher/incidents"
+          className={cn(buttonVariants({ variant: 'secondary' }), 'self-start')}
+        >
+          <TriangleAlert aria-hidden className="me-2 size-5" />
+          {t('incidents')}
+        </Link>
         {room ? <Medications key={room.id} roomId={room.id} /> : null}
         <p role="status" className={done ? 'flex flex-wrap items-center gap-2 font-medium' : ''}>
           {done ? (

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { Timeline } from '@/components/activity/timeline';
 import { ApiErrorCard } from '@/components/api-error-card';
+import { UnconfirmedIncidents } from '@/components/incidents/list';
 import { shownIn } from '@/components/reports/content';
 import type { PublishedReport } from '@/components/reports/data';
 import { Gallery } from '@/components/reports/gallery';
@@ -26,6 +27,7 @@ function Days({ childId }: { childId: string }) {
   const days = data?.pages.flatMap((page) => page.data);
   return (
     <>
+      <UnconfirmedIncidents childId={childId} />
       {error ? (
         <div className="mb-4">
           <ApiErrorCard error={error} onRetry={() => void refetch()} />

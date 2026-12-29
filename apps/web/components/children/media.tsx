@@ -5,7 +5,7 @@ import { cn } from '@kf/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ImagePlus, LoaderCircle, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ApiError, errorMessageKey } from '@/lib/api/error';
 import { useApi } from '@/lib/api/provider';
 import { queryKey } from '@/lib/api/query';
@@ -102,7 +102,8 @@ export function PhotoStatus({ mediaId }: { mediaId: string | null }) {
   );
 }
 
-type OwnerType = components['schemas']['MediaOwnerType'];
+/** `incident` joins the contract with the API of incidents (KF-S5-COMM-006). */
+type OwnerType = components['schemas']['MediaOwnerType'] | 'incident';
 const MB = 1024 * 1024;
 export const IMAGES = ['image/jpeg', 'image/png', 'image/webp'];
 const PDF = 'application/pdf';
@@ -128,7 +129,7 @@ export function useUpload(ownerType: OwnerType, ownerId: string) {
           filename: file.name.slice(-255),
           mime: file.type,
           size: file.size,
-          owner_type: ownerType,
+          owner_type: ownerType as components['schemas']['MediaOwnerType'],
           owner_id: ownerId,
         },
       });
@@ -262,6 +263,69 @@ export function FileField({
       ) : null}
       {helper ? <p className="text-body-sm text-secondary">{helper}</p> : null}
       <input type="hidden" name={name} value={mediaId ?? ''} />
+    </div>
+  );
+}
+
+/** Adds one photo at a time to a record, and tells how its check goes. */
+export function AddPhoto({
+  ownerType,
+  ownerId,
+  describedAs,
+  onChange,
+}: {
+  ownerType: OwnerType;
+  ownerId: string;
+  describedAs: string;
+  /** The record has one photo more, or its check has ended. */
+  onChange: () => void;
+}) {
+  const t = useTranslations();
+  const upload = useUpload(ownerType, ownerId);
+  const [refused, setRefused] = useState<ReturnType<typeof refuse>>(null);
+  const added = upload.data ?? null;
+  const status = useMedia(added).data?.status;
+  // Once when it is there, and once more when its check has ended.
+  useEffect(() => {
+    if (added && status) onChange();
+    // `onChange` is new on every render and always does the same.
+  }, [added, status]);
+
+  const choose = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // The same file can be chosen again after a failure.
+    event.target.value = '';
+    if (!file) return;
+    const reason = refuse(file, false);
+    setRefused(reason);
+    upload.reset();
+    if (!reason) upload.mutate(file);
+  };
+  const problem = refused
+    ? t(`errors.${refused}`)
+    : upload.error
+      ? t(errorMessageKey(upload.error))
+      : null;
+  return (
+    <div className="mt-2 flex flex-col items-start gap-1">
+      <PickButton
+        label={t('fields.photoAddOne')}
+        describedAs={describedAs}
+        accept={IMAGES}
+        pending={upload.isPending}
+        onChange={choose}
+      />
+      {upload.isPending ? (
+        <p role="status" className="text-body-sm text-secondary">
+          {t('fields.uploading')}
+        </p>
+      ) : null}
+      <PhotoStatus mediaId={added} />
+      {problem ? (
+        <p role="alert" className="text-body-sm text-danger-600">
+          {problem}
+        </p>
+      ) : null}
     </div>
   );
 }

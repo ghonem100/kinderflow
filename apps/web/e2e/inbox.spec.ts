@@ -39,7 +39,7 @@ for (const [role, surface] of [
 
     await pinned.getByRole('button', { name: 'اطّلعت على التنبيه' }).click();
     await expect(pinned).toHaveCount(0);
-    expect(api.marked.at(-1)).toEqual([alert(2).id]);
+    expect(api.acknowledged).toEqual([alert(2).id]);
     await expect(page.getByRole('heading', { name: 'الإشعارات', level: 1 })).toBeFocused();
     await expect(page.getByRole('region', { name: 'اليوم' }).getByRole('listitem')).toHaveCount(3);
   });
@@ -85,7 +85,7 @@ test('an alert whose confirmation failed stays, and says so', async ({ page, con
   await signIn(context, 'PARENT');
   await fakeInbox(context, [alert(1)]);
   await page.goto('/parent/inbox');
-  await context.route('**/api/v1/notifications/mark-read', (route) =>
+  await context.route('**/api/v1/notifications/*/acknowledge', (route) =>
     route.fulfill({ status: 503 }),
   );
   await page.getByRole('button', { name: 'اطّلعت على التنبيه' }).click();
