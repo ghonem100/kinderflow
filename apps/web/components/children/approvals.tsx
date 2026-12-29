@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { components } from '@kf/contracts';
+import { AnnouncementRequests } from '@/components/announcements/list';
 import { ApiErrorCard } from '@/components/api-error-card';
 import { Failure } from '@/components/forms/parts';
 import { useViewer } from '@/components/roles';
@@ -55,6 +56,7 @@ export function Approvals() {
       <div className="mt-6">
         <MedicationRequests />
       </div>
+      <AnnouncementRequests />
       <h2 className="text-h2 font-semibold">{t('approvals.pickups')}</h2>
       <p className="mt-1 mb-4 text-secondary">{t('approvals.intro')}</p>
       {error ? (

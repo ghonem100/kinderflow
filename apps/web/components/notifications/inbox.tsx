@@ -1,7 +1,7 @@
 'use client';
 
 import { DEFAULT_TIME_ZONE, formatDateTime, formatTime } from '@kf/i18n';
-import { Button, Skeleton, cn } from '@kf/ui';
+import { Button, Skeleton, buttonVariants, cn } from '@kf/ui';
 import { useMutation } from '@tanstack/react-query';
 import {
   Bell,
@@ -11,7 +11,10 @@ import {
   FileText,
   LogIn,
   LogOut,
+  Megaphone,
+  MessageCircle,
   Pill,
+  Settings2,
   ShieldAlert,
   TriangleAlert,
   type LucideIcon,
@@ -35,11 +38,15 @@ const ABOUT_CHILD = {
   LatePickupFlagged: Clock,
   MedicationAdministered: Pill,
   UnauthorizedPickupAttempted: ShieldAlert,
+  MessageSent: MessageCircle,
   IncidentFiled: TriangleAlert,
   IncidentApproved: TriangleAlert,
   IncidentAcknowledged: CheckCheck,
 } as const satisfies Record<string, LucideIcon>;
-const ABOUT_WORK = { ReportsExported: Download } as const satisfies Record<string, LucideIcon>;
+const ABOUT_WORK = {
+  ReportsExported: Download,
+  AnnouncementPublished: Megaphone,
+} as const satisfies Record<string, LucideIcon>;
 const isIn = <T extends object>(table: T, type: string): type is Extract<keyof T, string> =>
   Object.hasOwn(table, type);
 
@@ -93,9 +100,38 @@ export function Inbox({ surface }: { surface: Surface }) {
   }
   return (
     <div className="mx-auto w-full max-w-form">
-      <h1 ref={title} tabIndex={-1} className="mb-4 text-h1 font-semibold outline-none">
-        {t('shell.notifications')}
-      </h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 ref={title} tabIndex={-1} className="text-h1 font-semibold outline-none">
+          {t('shell.notifications')}
+        </h1>
+        <Link
+          href={`/${surface}/preferences`}
+          className="focus-ring inline-flex min-h-touch items-center gap-2 rounded-md font-medium text-primary-600"
+        >
+          <Settings2 aria-hidden className="size-5" />
+          {t('notifications.toPreferences')}
+        </Link>
+      </div>
+      {/* A teacher has no tab for these two (Design §06), so the way to them is here. */}
+      {surface === 'teacher' ? (
+        <div className="mb-6 flex flex-col gap-3">
+          {(
+            [
+              ['messages', MessageCircle, 'toMessages'],
+              ['announcements', Megaphone, 'toAnnouncements'],
+            ] as const
+          ).map(([section, Icon, label]) => (
+            <Link
+              key={section}
+              href={`/teacher/${section}`}
+              className={cn(buttonVariants({ variant: 'secondary' }), 'min-h-touch-lg w-full')}
+            >
+              <Icon aria-hidden className="size-5" />
+              {t(`notifications.${label}`)}
+            </Link>
+          ))}
+        </div>
+      ) : null}
       {pinned.length > 0 ? (
         <section aria-labelledby="safety-alerts" className="mb-6">
           <h2 id="safety-alerts" className="mb-3 text-h3 font-semibold text-danger-600">
@@ -159,6 +195,10 @@ export function Inbox({ surface }: { surface: Surface }) {
 function hrefOf({ type, child, data }: Notification, surface: Surface): string | null {
   if (typeof data.incident_id === 'string')
     return recordHref(surface, 'incidents', data.incident_id);
+  if (typeof data.conversation_id === 'string')
+    return recordHref(surface, 'messages', data.conversation_id);
+  if (typeof data.announcement_id === 'string')
+    return recordHref(surface, 'announcements', data.announcement_id);
   if (!child) return null;
   // Staff find the pickup list and the phone numbers in the child's record.
   if (surface !== 'parent') return recordHref(surface, 'children', child.id);

@@ -249,6 +249,84 @@ test('a refused approval keeps the page and says why', async ({ page, context })
   );
 });
 
+const ai = (more: Partial<FakeReport['drafting']> = {}): Partial<FakeReport> => ({
+  content_source: 'AI',
+  drafting: {
+    uses_ai: true,
+    can_redraft: true,
+    redrafts_left: 40,
+    is_fallback: false,
+    activity_ids: ENTRIES.map(({ id }) => id),
+    ...more,
+  },
+});
+
+test('KF-S5-AI-008: an AI draft is marked, and each source leads to its activity', async ({
+  page,
+  context,
+}) => {
+  await asTeacher(context, page, [omar(ai())]);
+  await page.goto(`/teacher/reports/${reportId(1)}`);
+  await expect(page.getByText('مسودة بالذكاء الاصطناعي من نشاطين مسجلين')).toBeVisible();
+  const sources = page.getByRole('list', { name: 'الأنشطة التي كُتبت منها المسودة' });
+  await expect(sources.getByRole('button')).toHaveCount(2);
+  const nap = page.locator(`#activity-${ENTRIES[1]!.id}`);
+  await sources.getByRole('button', { name: /^نوم/ }).click();
+  await expect(nap).toBeFocused();
+  await expect(nap).toBeInViewport();
+  // The counter stays away while there are many left, and nobody here hears of models or tokens.
+  await expect(page.getByText('بقيت', { exact: false })).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText(/claude|token|prompt|model|%/i);
+  await readOn(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'اعتماد ونشر' }).click();
+  await expect(page).toHaveURL('/teacher/reports');
+  await page.goto(`/teacher/reports/${reportId(1)}`);
+  await expect(page.getByText('مسودة بالذكاء الاصطناعي', { exact: false })).toHaveCount(0);
+});
+
+test('a new AI draft says that it is being written, and the last ones of the day are counted', async ({
+  page,
+  context,
+}) => {
+  const api = await asTeacher(context, page, [omar(ai({ redrafts_left: 2 }))]);
+  let finish = () => {};
+  api.writing = new Promise((resolve) => (finish = resolve));
+  await page.goto(`/teacher/reports/${reportId(1)}`);
+  await expect(page.getByText('بقيت مسودتان اليوم')).toBeVisible();
+  await button(page, 'إعادة كتابة المسودة').click();
+  const ask = page.getByRole('alertdialog');
+  await ask.getByRole('button', { name: 'إعادة كتابة المسودة' }).click();
+  await expect(ask.getByRole('status')).toContainText('تُكتب المسودة من الأنشطة المسجلة.');
+  finish();
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByText('بقيت مسودة واحدة اليوم')).toBeVisible();
+  // AI is away for the last one: the template writes it, and the teacher goes on.
+  api.aiIsDown = true;
+  await button(page, 'إعادة كتابة المسودة').click();
+  await ask.getByRole('button', { name: 'إعادة كتابة المسودة' }).click();
+  await expect(page.getByText('الذكاء الاصطناعي غير متاح الآن', { exact: false })).toBeVisible();
+  await expect(button(page, 'إعادة كتابة المسودة')).toBeDisabled();
+  await expect(page.getByText('انتهت حصة المسودات لهذا اليوم.', { exact: false })).toBeVisible();
+  await text(page, 'ar').fill('يوم جميل.');
+  await expect(button(page, 'حفظ التعديل فقط')).toBeEnabled();
+});
+
+for (const locale of ['ar', 'en'] as const) {
+  test(`${locale}: the AI draft is accessible on a phone`, async ({ page, context }) => {
+    await context.addCookies([
+      { name: LOCALE_COOKIE, value: locale, domain: 'localhost', path: '/' },
+    ]);
+    await asTeacher(context, page, [omar(ai({ redrafts_left: 3, is_fallback: true }))]);
+    await page.goto(`/teacher/reports/${reportId(1)}`);
+    await expect(page.getByRole('textbox').first()).toBeVisible();
+    await expectAccessible(page);
+    if (process.env.KF_SHOTS) {
+      const path = `${process.env.KF_SHOTS}/ai-draft-${locale}.png`;
+      await page.screenshot({ path, fullPage: true });
+    }
+  });
+}
+
 for (const locale of ['ar', 'en'] as const) {
   for (const [device, size] of [
     ['phone', PHONE],

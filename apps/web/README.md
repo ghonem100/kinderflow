@@ -82,6 +82,8 @@ The teacher's quick log is `components/teacher/log`. Entries travel through the 
 - `components/notifications` is the bell and the inbox of every nursery surface. Opening the inbox marks everything as read except `SAFETY` alerts, which stay on top until the person confirms them (KF-S5-NOTIF-003). It makes the text of a notification from its event name. A new event needs an entry in `KNOWN` and in the messages, else the general text shows.
 - `e2e/daily-loop.spec.ts` runs a day from the classroom to the family on two devices.
 
+A draft says what wrote it (`content_source`), from which activities (`drafting.activity_ids`), and what is left of the day's quota once that is nearly used up (Design §12). Nothing on the screen names a model, a prompt or a cost: the API gives a nursery none of it (FL-10).
+
 ## Incidents
 
 `components/incidents` serves every nursery surface: the form, the manager's review, and what the family reads and confirms (BR-14).
@@ -90,6 +92,30 @@ The teacher's quick log is `components/teacher/log`. Entries travel through the 
 - A serious incident asks for what was done, and closes only after a call that a guardian answered. `REVIEW_WITHIN_MS` in `data.ts` says when a waiting one is marked as late; no document names a limit.
 - `review` is null for a family, and everything that the nursery keeps for itself is in it. Never show a family anything from another source.
 - Incidents are health data and are never kept on the device.
+
+## Messages
+
+`components/messages` is one set of screens for the family, the staff and the managers (BR-18, FL-09).
+
+- The API decides who may write to whom, when a message arrives and who reads it: `can_send`, `delivers_at` and `content_access` of a conversation. The page repeats none of these rules.
+- `delivers_at` shows above the field before anything is sent. The conversation is asked for every minute, because the quiet hours begin by themselves.
+- The same text keeps its `client_message_id` until it is sent, so a second press after a lost answer sends nothing twice.
+- Owners and branch managers see who writes to whom. Each request for the messages of an escalated conversation is written to the audit log, so that page asks once and does not refresh.
+- A teacher has no Messages tab (Design §06). The way to them is on top of the inbox.
+
+## Announcements
+
+`components/announcements`. Everything starts as a draft, and only a branch manager or an owner publishes it. A published one never changes: a correction is another announcement with `follows_id`. A teacher holds only `announcement:create`, so their page has a form and no list. Drafts wait among the approvals.
+
+## Notification settings and push
+
+- `components/notifications/preferences.tsx` saves each box when it is ticked, and shows only the channels that work (`channels`).
+- Push belongs to a browser. `lib/push/browser.ts` starts and stops it, and signing out stops it, so the next person on the device gets nothing of the last one's.
+- The worker writes the text from `@kf/i18n/push` by the type of the event. A locked phone shows it to anyone, so none of these texts names a child. The language is the one of the last visit to the settings page.
+
+## AI settings
+
+`components/settings/ai.tsx`: an owner switches AI drafts on and off, chooses the language and sees the usage. While the platform offers no AI (`is_available`), it cannot be switched on.
 
 ## Medicines
 

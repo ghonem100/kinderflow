@@ -41,6 +41,7 @@ export type SectionId =
   | 'exports'
   | 'analytics'
   | 'messages'
+  | 'announcements'
   | 'approvals'
   | 'admissions'
   | 'settings'
@@ -50,6 +51,7 @@ export type SectionId =
   | 'log'
   | 'reports'
   | 'inbox'
+  | 'preferences'
   | 'feed'
   | 'more'
   | 'gate'
@@ -75,7 +77,13 @@ const access = (
 ): SurfaceAccess => ({ surface, primary, secondary, actions });
 
 /** Sections whose records have a page of their own, at `/{surface}/{section}/{id}`. */
-const RECORD_SECTIONS: readonly SectionId[] = ['children', 'reports', 'incidents'];
+const RECORD_SECTIONS: readonly SectionId[] = [
+  'children',
+  'reports',
+  'incidents',
+  'messages',
+  'announcements',
+];
 const RECORD_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Design §06, row by row. The first surface is where the role lands. The bell leads to `inbox`. */
@@ -84,8 +92,8 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
     access(
       'console',
       ['dashboard', 'branches', 'children', 'staff', 'billing', 'analytics', 'messages'],
-      ['incidents', 'settings', 'audit', 'subscription', 'exports'],
-      ['admissions', 'inbox'],
+      ['incidents', 'announcements', 'settings', 'audit', 'subscription', 'exports'],
+      ['admissions', 'inbox', 'preferences'],
     ),
   ],
   BRANCH_MANAGER: [
@@ -93,8 +101,8 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       'console',
       ['dashboard', 'classrooms', 'children', 'attendance', 'incidents', 'staff', 'messages'],
       // A manager approves a report when the teacher cannot (KF-S4-RPT-003).
-      ['reports', 'approvals'],
-      ['admissions', 'inbox'],
+      ['reports', 'approvals', 'announcements'],
+      ['admissions', 'inbox', 'preferences'],
     ),
   ],
   ACCOUNTANT: [
@@ -102,23 +110,33 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       'console',
       ['billing', 'invoices', 'payments', 'fee-plans', 'aging', 'exports'],
       [],
-      ['inbox'],
+      ['inbox', 'preferences'],
     ),
   ],
   RECEPTIONIST: [
     access('gate', ['gate']),
-    access('console', ['children', 'admissions', 'messages'], ['incidents'], ['inbox']),
+    access(
+      'console',
+      ['children', 'admissions', 'messages'],
+      ['incidents', 'announcements'],
+      ['inbox', 'preferences'],
+    ),
   ],
   TEACHER: [
-    // A button on the first page leads to the incidents.
-    access('teacher', ['today', 'children', 'log', 'reports', 'inbox'], [], ['incidents']),
+    // A button on the first page leads to the incidents, and one in the inbox to the messages.
+    access(
+      'teacher',
+      ['today', 'children', 'log', 'reports', 'inbox'],
+      [],
+      ['incidents', 'messages', 'announcements', 'preferences'],
+    ),
   ],
   PARENT: [
     access(
       'parent',
       ['feed', 'reports', 'messages', 'payments', 'more'],
       [],
-      ['children', 'inbox', 'incidents'],
+      ['children', 'inbox', 'preferences', 'incidents', 'announcements'],
     ),
   ],
   SUPER_ADMIN: [access('platform', ['tenants', 'health', 'flags', 'break-glass', 'exports'])],

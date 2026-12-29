@@ -2,23 +2,20 @@
 
 import { incidentCreateRequestSchema, type RequestBodyOf } from '@kf/contracts';
 import { Button, Input, STATUS, Select, Textarea, toast } from '@kf/ui';
-import { useQuery } from '@tanstack/react-query';
 import { PhoneCall, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useBranchZone } from '@/components/attendance/manager/data';
+import { ChildSearch } from '@/components/children/child-search';
 import { usePlaces } from '@/components/children/data';
-import { Loaded } from '@/components/children/section';
 import { Checkbox, Choice, Failure } from '@/components/forms/parts';
 import { useViewer } from '@/components/roles';
 import { Sheet } from '@/components/sheet';
 import { useApi } from '@/lib/api/provider';
-import { queryKey } from '@/lib/api/query';
 import { fromLocalInput, toLocalInput } from '@/lib/attendance/view';
 import { recordHref } from '@/lib/surfaces';
 import { useForm } from '@/lib/use-form';
-import { useSearch } from '@/lib/use-search';
 import { SEVERITIES, TYPES, useRefreshIncidents } from './data';
 import { forFiling } from './schema';
 
@@ -187,15 +184,6 @@ function ChildPicker({
 }) {
   const t = useTranslations();
   const locale = useLocale();
-  const api = useApi();
-  const { surface } = useViewer();
-  const { typed, setTyped, search, tooShort } = useSearch();
-  const found = useQuery({
-    queryKey: queryKey(surface, 'children', { search, pick: true }),
-    queryFn: ({ signal }) =>
-      api.request('get', '/children', { signal, query: { q: search || null } }),
-    select: ({ data }) => data,
-  });
   return (
     <fieldset
       data-pointer="/children"
@@ -209,42 +197,23 @@ function ChildPicker({
           {error}
         </p>
       ) : null}
-      <Input
-        type="search"
-        label={t('children.search')}
-        helper={tooShort ? t('children.searchHelp') : undefined}
-        dir="auto"
-        maxLength={100}
-        value={typed}
-        onChange={({ target }) => setTyped(target.value)}
-      />
-      <div className="mt-2 max-h-60 overflow-y-auto rounded-md border border-default px-3">
-        <Loaded query={found}>
-          {(rows) =>
-            rows.length === 0 ? (
-              <p className="py-3 text-secondary">{t('children.emptyFilter')}</p>
-            ) : (
-              rows.map(({ id, name }) => {
-                const checked = chosen.some((other) => other.id === id);
-                return (
-                  <Checkbox
-                    key={id}
-                    label={<bdi>{name[locale]}</bdi>}
-                    checked={checked}
-                    onChange={() =>
-                      onChange(
-                        checked
-                          ? chosen.filter((other) => other.id !== id)
-                          : [...chosen, { id, name }],
-                      )
-                    }
-                  />
-                );
-              })
-            )
-          }
-        </Loaded>
-      </div>
+      <ChildSearch>
+        {({ id, name }) => {
+          const checked = chosen.some((other) => other.id === id);
+          return (
+            <Checkbox
+              key={id}
+              label={<bdi>{name[locale]}</bdi>}
+              checked={checked}
+              onChange={() =>
+                onChange(
+                  checked ? chosen.filter((other) => other.id !== id) : [...chosen, { id, name }],
+                )
+              }
+            />
+          );
+        }}
+      </ChildSearch>
     </fieldset>
   );
 }
