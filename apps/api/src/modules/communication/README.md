@@ -8,7 +8,8 @@ inbox and the notice of a published report. The other channels and the preferenc
 
 - `Notifier` writes what a person sees in the app, once for each event.
 - `AttendanceNotices` decides who hears about attendance. It runs in the worker.
-- `ReportNotices` tells the family that a report was published, in the category `REPORTS`.
+- `ReportNotices` tells the family that a report was published, in the category `REPORTS`,
+  and the owners that somebody exported reports.
 - `InboxService` is what a person reads of it, and marks as read. Nobody reads another's.
 - **`SAFETY` cannot be switched off**, in `Notifier` and by a check in the database. It goes out by
   email too, also to a guardian without an account.

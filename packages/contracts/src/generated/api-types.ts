@@ -1659,6 +1659,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export the published reports of a period
+         * @description Makes a CSV file in the background. Ask `GET /media/{id}` with the returned id until it is READY, and it gives the link to download it, only to the person who asked. The file is gone after a day. Reports that nobody approved are never in it. The owners are told of every export.
+         */
+        post: operations["analyticsExportCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/uploads": {
         parameters: {
             query?: never;
@@ -2617,10 +2637,10 @@ export interface components {
         /** @enum {string} */
         MediaStatus: "UPLOADING" | "PROCESSING" | "READY" | "QUARANTINED" | "PURGED";
         /**
-         * @description What the file belongs to. `owner_id` is the child for the first three, then the classroom and the activity. Only its author adds photos to an activity, until the report of the day is approved.
+         * @description What the file belongs to. `owner_id` is the child for the first three, then the classroom and the activity. Only its author adds photos to an activity, until the report of the day is approved. Nobody uploads a `report_export`: `POST /analytics/exports` makes it, and its owner is the person who asked.
          * @enum {string}
          */
-        MediaOwnerType: "child_photo" | "pickup_photo" | "child_document" | "classroom_photo" | "activity_entry";
+        MediaOwnerType: "child_photo" | "pickup_photo" | "child_document" | "classroom_photo" | "activity_entry" | "report_export";
         MediaFile: {
             id: components["schemas"]["Uuid"];
             status: components["schemas"]["MediaStatus"];
@@ -3436,6 +3456,19 @@ export interface components {
             medications: components["schemas"]["MedicationAdministration"][];
             /** @description With the activities of the day. Null until it is published. */
             report: components["schemas"]["PublishedReport"] | null;
+        };
+        /** @enum {string} */
+        ExportKind: "daily_reports";
+        ExportRequest: {
+            kind: components["schemas"]["ExportKind"];
+            /** Format: date */
+            from: string;
+            /**
+             * Format: date
+             * @description Included. At most 92 days in all.
+             */
+            to: string;
+            branch_id?: components["schemas"]["Uuid"];
         };
         /** @enum {string} */
         NotificationCategory: "SAFETY" | "ATTENDANCE" | "REPORTS";
@@ -7256,6 +7289,42 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    analyticsExportCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequest"];
+            };
+        };
+        responses: {
+            /** @description The file is being made. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MediaFile"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };

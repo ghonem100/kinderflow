@@ -48,6 +48,8 @@ export const DOMAIN_EVENTS = Object.freeze({
     'ReportDraftRequested',
     'ReportApproved',
     'ReportPublished',
+    // Not in §1.5 (DISC-046).
+    'ReportsExported',
     'MedicationAdministered',
     'IncidentFiled',
     'IncidentAcknowledged',

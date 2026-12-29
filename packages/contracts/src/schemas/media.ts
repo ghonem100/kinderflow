@@ -3,13 +3,15 @@ import { z } from 'zod';
 
 import { uuidSchema } from './common.js';
 
-/** What a file can belong to. `owner_id` is a child for the first three, then a classroom and an activity. */
+/** What a file can belong to. `owner_id` is a child for the first three, then a classroom, an activity and a person. */
 export const MEDIA_OWNER_TYPES = [
   'child_photo',
   'pickup_photo',
   'child_document',
   'classroom_photo',
   'activity_entry',
+  // Made by the server, never uploaded. Its owner is the person who asked.
+  'report_export',
 ] as const;
 export type MediaOwnerType = (typeof MEDIA_OWNER_TYPES)[number];
 

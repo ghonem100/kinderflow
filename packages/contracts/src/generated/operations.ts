@@ -66,6 +66,15 @@ export const OPERATIONS: readonly OperationContract[] = [
     idempotency: 'optional',
   },
   {
+    operationId: 'analyticsExportCreate',
+    method: 'post',
+    path: '/analytics/exports',
+    permissionCode: 'analytics:export',
+    rateLimitTier: 'RL-C',
+    auditEvents: ['SEC-DATA-001'],
+    idempotency: 'required',
+  },
+  {
     operationId: 'attendanceAmendmentApprove',
     method: 'post',
     path: '/attendance-amendments/{id}/approve',

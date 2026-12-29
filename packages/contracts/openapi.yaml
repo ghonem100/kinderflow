@@ -255,6 +255,9 @@ paths:
   /notifications/mark-read:
     $ref: './paths/communication.yaml#/notificationsMarkRead'
 
+  /analytics/exports:
+    $ref: './paths/analytics.yaml#/analyticsExports'
+
   /media/uploads:
     $ref: './paths/media.yaml#/mediaUploads'
   /media/uploads/{id}/complete:
@@ -701,6 +704,10 @@ components:
       $ref: './components/schemas/activities.yaml#/FeedAttendance'
     FeedDay:
       $ref: './components/schemas/activities.yaml#/FeedDay'
+    ExportKind:
+      $ref: './components/schemas/analytics.yaml#/ExportKind'
+    ExportRequest:
+      $ref: './components/schemas/analytics.yaml#/ExportRequest'
     NotificationCategory:
       $ref: './components/schemas/communication.yaml#/NotificationCategory'
     Notification:

@@ -100,6 +100,16 @@ export interface DomainEventPayloads {
   };
   readonly ReportApproved: AboutReport;
   readonly ReportPublished: AboutReport;
+  /** `KF-S4-RPT-005`. The file is there. */
+  readonly ReportsExported: {
+    readonly media_id: string;
+    readonly requested_by: string;
+    /** ISO dates, both included. */
+    readonly from: string;
+    readonly to: string;
+    readonly branch_id: string | null;
+    readonly report_count: number;
+  };
   readonly MediaUploaded: { readonly media_id: string };
   readonly MediaQuarantined: { readonly media_id: string };
   readonly StorageQuotaWarning: { readonly used_bytes: number; readonly limit_bytes: number };

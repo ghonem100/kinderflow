@@ -16,6 +16,7 @@ Files: upload links, checking and cleaning, links to open them, storage use.
 | let files belong to something new    | `MediaOwners.register(type, policy)` in your module       |
 | point a record to a file             | `MediaFiles.attach`, and `discard` when it is given up    |
 | show small pictures in a list        | `MediaFiles.thumbs(ids)`, after checking who may see them |
+| make a file yourself, as an export   | `MadeFiles`. It is gone after a day                       |
 | know how much storage a nursery uses | `StorageQuota` in Tenancy                                 |
 
 - This module knows no children. Their rules are in `modules/children/application/child-media.ts`.

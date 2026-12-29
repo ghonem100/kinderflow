@@ -564,6 +564,18 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-046 — How reports are exported, and two names that Sprint 4 adds
+
+| Field | Content |
+|---|---|
+| Document | `KF-S4-RPT-005`; API Contract §2.7 and §2.13; RBAC §3; Domain Model §1.5; DISC-015 |
+| Current implementation | The export is `POST /analytics/exports` with `kind: daily_reports` and the permission `analytics:export`, because `report:export` has no endpoint in §2 and so no code (DISC-015). Both belong to the OWNER alone, so nobody gains or loses anything. It gives a CSV file of published reports, at most 92 days, which only the person who asked can download, for a day. The owners are told in the app, in the notification category `REPORTS`. New event: `ReportsExported`. New category: `REPORTS`, beside `SAFETY` and `ATTENDANCE` |
+| Approved design | The task names §2.13 and §2.7 as its source, and `report:export` as the permission. §1.5 has no event for an export of a nursery's own |
+| Impact | Low. An owner who switches `REPORTS` off is not told of exports; the audit log has them always |
+| Recommended resolution | Add the event at the next revision. Decide in Sprint 5 whether notices of security deserve a category that nobody can switch off |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -573,7 +585,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
 | P2 | 13 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044 (plus items contained within DISC-006/007) |
-| P3 | 19 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045 |
+| P3 | 20 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045, DISC-046 |
 | Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 
 **No discrepancy requires reversing an approved architectural decision.**

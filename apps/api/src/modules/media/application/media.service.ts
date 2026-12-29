@@ -14,11 +14,11 @@ import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts
 import { requireValid } from '../../../shared-kernel/database/versioned.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
-import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
 import { ObjectStore, type UploadLink } from '../../../shared-kernel/storage/object-store.ts';
 import { StorageQuota } from '../../tenancy/index.ts';
 import { cleanName, isImage, sizeLimit, storageKey } from '../domain/files.ts';
 import { MediaFiles, type FileLinks } from './media-files.ts';
+import { newMediaId } from './new-media-id.ts';
 import { MediaOwners, type MediaOwnerPolicy, type OwnedFile } from './media-owners.ts';
 
 export interface UploadRequest {
@@ -81,7 +81,7 @@ export class MediaService {
       if (known) return this.target(known);
       const { branchId } = await policy.mayAdd(access, request.owner_id, childIds);
       await this.quota.requireRoom(request.size);
-      const id = await this.newId();
+      const id = await newMediaId();
       const row = await this.prisma.client.mediaAsset.create({
         data: {
           id,
@@ -199,13 +199,6 @@ export class MediaService {
       throw new AppError('STATE_TRANSITION_INVALID', { detail: 'This upload is finished.' });
     const file = { mime: row.mime, bytes: row.sizeBytes };
     return { id: row.id, link: this.store.uploadLink(`${row.storageKey}/upload`, file) };
-  }
-
-  /** The storage key holds the id, so the id is needed before the row. */
-  private async newId(): Promise<string> {
-    const tx = getTenantStore()!.tx as unknown as Pick<PrismaService['base'], '$queryRaw'>;
-    const [row] = await tx.$queryRaw<{ id: string }[]>`SELECT uuid_generate_v7() AS id`;
-    return row!.id;
   }
 }
 

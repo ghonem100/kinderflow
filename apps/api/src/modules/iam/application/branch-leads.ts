@@ -16,15 +16,23 @@ export class BranchLeads {
 
   /** Inside a unit of work. */
   async of(branchId: string): Promise<readonly BranchLead[]> {
-    const holders = async (where: { role: { code: string }; branchId?: string }) =>
-      (
-        await this.prisma.client.user.findMany({
-          where: { status: { in: ['ACTIVE', 'LOCKED'] }, deletedAt: null, roles: { some: where } },
-          select: { id: true, fullName: true, email: true, locale: true },
-          orderBy: { id: 'asc' },
-        })
-      ).map(({ id, ...rest }) => ({ userId: id, ...rest }));
-    const managers = await holders({ role: { code: 'BRANCH_MANAGER' }, branchId });
-    return managers.length > 0 ? managers : holders({ role: { code: 'OWNER' } });
+    const managers = await this.holders({ role: { code: 'BRANCH_MANAGER' }, branchId });
+    return managers.length > 0 ? managers : this.owners();
+  }
+
+  owners(): Promise<readonly BranchLead[]> {
+    return this.holders({ role: { code: 'OWNER' } });
+  }
+
+  private async holders(where: {
+    role: { code: string };
+    branchId?: string;
+  }): Promise<readonly BranchLead[]> {
+    const users = await this.prisma.client.user.findMany({
+      where: { status: { in: ['ACTIVE', 'LOCKED'] }, deletedAt: null, roles: { some: where } },
+      select: { id: true, fullName: true, email: true, locale: true },
+      orderBy: { id: 'asc' },
+    });
+    return users.map(({ id, ...rest }) => ({ userId: id, ...rest }));
   }
 }
