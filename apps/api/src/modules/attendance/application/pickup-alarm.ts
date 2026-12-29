@@ -4,6 +4,7 @@
  * attempt, however often a device reports it.
  */
 import { Injectable } from '@nestjs/common';
+import { PinoLogger } from 'nestjs-pino';
 
 import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
@@ -28,6 +29,7 @@ export class PickupAlarm {
   constructor(
     private readonly outbox: Outbox,
     private readonly audit: AuditWriter,
+    private readonly logger: PinoLogger,
   ) {}
 
   /** Last in the unit of work, which must then commit. */
@@ -47,6 +49,9 @@ export class PickupAlarm {
       },
     );
     if (!isNew) return;
+    // The nursery is told by the event. This line is for the volume of all nurseries
+    // (docs/09_Deployment/Alerts.md), so it names nobody.
+    this.logger.warn({ security_event: 'SEC-SAFE-001', blocked }, 'unauthorized pickup attempt');
     const after = {
       child_id: childId,
       client_event_id: clientEventId,

@@ -241,7 +241,9 @@ test('a parent finds the incident on the feed, reads it and confirms once', asyn
   await expect(notices).toHaveCount(0);
   // One that waits for the approval does not exist for a family.
   await page.goto(recordOf('parent', 2));
-  await expect(page.getByText('العنصر غير موجود.')).toBeVisible();
+  await expect(
+    page.getByText('لم نجد هذا العنصر. ربما حُذف. ارجع إلى القائمة وحدّثها.'),
+  ).toBeVisible();
 });
 
 for (const locale of ['ar', 'en'] as const) {

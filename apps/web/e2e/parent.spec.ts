@@ -70,7 +70,9 @@ test('AC1: a parent moves between two children and sees nobody else', async ({ p
   expect(api.calls.filter(({ path }) => ['/branches', '/classrooms'].includes(path))).toEqual([]);
 
   await page.goto(`/parent/children/${STRANGER}`);
-  await expect(page.getByText('العنصر غير موجود.')).toBeVisible();
+  await expect(
+    page.getByText('لم نجد هذا العنصر. ربما حُذف. ارجع إلى القائمة وحدّثها.'),
+  ).toBeVisible();
 });
 
 test('a parent changes their own details and nobody’s place in the family', async ({

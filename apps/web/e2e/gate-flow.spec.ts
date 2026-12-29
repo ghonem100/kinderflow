@@ -220,3 +220,35 @@ test('GATE-005: an old pickup list warns before the hand-over', async ({ page, c
   await expect(page.getByText('قد تكون قائمة المستلمين قديمة')).toBeVisible();
   await expect(page.getByRole('button', { name: 'اختر من سيستلم الطفل' })).toBeVisible();
 });
+
+// The other tests read Arabic. This one is for a tablet in English, left to right.
+test('S8-QA-001: the whole gate in English: in, refused, out', async ({ page, context }) => {
+  await context.addCookies([{ name: 'kf_locale', value: 'en', url: 'http://localhost:3101' }]);
+  const api = await fakeAttendance(context, [{ ...LAYLA, pickups: [pickup(1, 'Sara Salem')] }]);
+  const layla = async () => {
+    await page.getByRole('textbox', { name: 'Child’s name' }).fill('layla');
+    await page.getByRole('listitem').getByRole('button').first().click();
+  };
+  await page.goto('/gate');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await layla();
+  await page.getByRole('button', { name: 'Check in' }).click();
+  await expect(flash(page, 'Layla Ahmed is checked in')).toBeVisible();
+  await expect(flash(page, 'Layla Ahmed is checked in')).toBeHidden();
+
+  await layla();
+  await expect(page.getByRole('heading', { name: 'Who is collecting Layla Ahmed?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Someone else' }).click();
+  await page.getByRole('button', { name: 'Refuse and alert' }).click();
+  await expect(takeover(page)).toContainText('Not authorized');
+  await expectAccessible(page);
+  await takeover(page).getByRole('button', { name: 'Back' }).click();
+
+  await page.getByRole('button', { name: /Sara Salem/ }).click();
+  expect(await noScroll(page)).toBe(0);
+  await page.getByRole('button', { name: 'Hand over to Sara Salem' }).click();
+  await expect
+    .poll(() => api.applied.map(({ direction }) => direction))
+    .toEqual(['CHECK_IN', 'CHECK_OUT']);
+  expect(api.alarms).toHaveLength(1);
+});

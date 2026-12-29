@@ -224,10 +224,46 @@ test('the command invites a SUPER_ADMIN, who can then sign in', async () => {
   ok(await kf.get('/platform/tenants', { token }));
   const again = await run(email, 'Mona');
   assert.equal(again.code, 1);
-  assert.match(again.output, /already has a platform account/);
+  assert.match(again.output, /already has an account/);
   const { mfa_token } = ok(await kf.post('/auth/login', { body: { email, password: PASSWORD } }));
   const { access_token: signedIn } = ok(
     await kf.post('/auth/mfa/verify', { body: { mfa_token, code: kf.codeOf(secret, 1) } }),
   );
   ok(await provision(wanted(), { as: { token: signedIn } }), 201);
+});
+
+test('the command invites the owner again, and somebody else until one has signed in', async () => {
+  const command = fileURLToPath(new URL('../dist/invite-owner.js', import.meta.url));
+  const run = (...args) =>
+    promisify(execFile)(process.execPath, [command, ...args], { env: kf.env }).then(
+      ({ stdout }) => ({ code: 0, output: stdout }),
+      ({ code, stderr }) => ({ code, output: stderr }),
+    );
+  const body = wanted();
+  const { tenant } = ok(await provision(body), 201);
+  const old = await tokenFor(body.owner.email);
+  assert.equal((await run(body.slug, body.owner.email)).code, 2);
+  assert.match((await run(uniq('no').toLowerCase(), body.owner.email, 'x')).output, /no nursery/);
+
+  // The same address: a new link, and the old one stops.
+  assert.equal((await run(body.slug, body.owner.email, 'Mona')).code, 0);
+  await kf.mail(body.owner.email.toLowerCase(), 2);
+  refused(await accept(old), 401, 'AUTH_INVITE_EXPIRED');
+
+  // The address was wrong.
+  const right = `${uniq('Right')}@example.test`;
+  const sent = await run(body.slug, right, 'Mona');
+  assert.equal(sent.code, 0, sent.output);
+  const { access_token: token } = ok(await accept(await tokenFor(right)));
+  const me = ok(await kf.get('/auth/me', { token }));
+  assert.deepEqual(
+    me.roles.map(({ role }) => role),
+    ['OWNER'],
+  );
+  assert.equal((await kf.auditRows(tenant.id, 'USER-INVITED')).length, 2);
+
+  // From now on it would be a way in.
+  const late = await run(body.slug, `${uniq('Thief')}@example.test`, 'x');
+  assert.equal(late.code, 1);
+  assert.match(late.output, /has an owner who has signed in/);
 });

@@ -204,7 +204,9 @@ test('a decision that someone else took first is explained, and the list is rene
   await page.getByRole('button', { name: 'رفض: ليلى أحمد' }).click();
   await reason(page).fill('مكرر');
   await page.getByRole('dialog').getByRole('button', { name: 'رفض', exact: true }).click();
-  await expect(page.getByText('لا يمكن تنفيذ هذا الإجراء في الحالة الحالية.')).toBeVisible();
+  await expect(
+    page.getByText('تغيّرت الحالة ولم يعد هذا الإجراء ممكنًا. حدّث الصفحة لترى الحالة الآن.'),
+  ).toBeVisible();
   lists['/attendance-reviews'] = [];
   await page.getByRole('dialog').getByRole('button', { name: 'إغلاق', exact: true }).click();
   await page.getByRole('button', { name: 'إغلاق دون حفظ' }).click();

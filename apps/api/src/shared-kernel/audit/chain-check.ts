@@ -130,7 +130,7 @@ export class ChainCheck implements OnApplicationBootstrap {
     const chain = tenantId ?? PLATFORM;
     // Operations are called by this line. It comes first: the rest may fail.
     this.logger.error(
-      { alert: 'SEC-PLAT-003', chain, chain_seq: chainSeq, reason },
+      { security_event: 'SEC-PLAT-003', severity: 'critical', chain, chain_seq: chainSeq, reason },
       'the audit log is not intact',
     );
     if (this.oncall)

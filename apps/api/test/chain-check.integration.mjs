@@ -112,7 +112,7 @@ test('AC1 — a changed row fails the job and calls whoever is on duty', async (
   }
   assert.equal(dead.length, 1, 'tried once, and left for a person');
   assert.deepEqual(await alerts(), [{ chain: id, reason: 'ROW_HASH_MISMATCH' }]);
-  const line = kf.logs.lines.find(({ alert }) => alert === 'SEC-PLAT-003');
+  const line = kf.logs.lines.find((l) => l.security_event === 'SEC-PLAT-003');
   assert.deepEqual([line.level, line.chain, line.chain_seq], ['error', id, 2]);
   const [mail] = await kf.mail(ONCALL);
   assert.match(mail.Text, new RegExp(id));

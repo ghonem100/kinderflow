@@ -14,6 +14,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import { Injectable } from '@nestjs/common';
+import { PinoLogger } from 'nestjs-pino';
 
 import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import type { Principal } from '../../../shared-kernel/auth/principal.ts';
@@ -68,6 +69,7 @@ export class SessionService {
     private readonly accounts: AccountRepository,
     private readonly registry: SessionRegistry,
     private readonly audit: AuditWriter,
+    private readonly logger: PinoLogger,
   ) {}
 
   /**
@@ -181,6 +183,11 @@ export class SessionService {
       });
 
     await this.revoke(family.id, 'TOKEN_REUSED');
+    // On-call is alerted from this line (docs/09_Deployment/Alerts.md).
+    this.logger.error(
+      { security_event: 'SEC-TOKEN-002', severity: 'critical', session_id: family.id },
+      'an old refresh token was used again; the session is over',
+    );
     await this.audit.write({
       action: 'SEC-TOKEN-002',
       entityType: 'refresh_token_families',

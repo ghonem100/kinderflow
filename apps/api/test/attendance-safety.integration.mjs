@@ -143,7 +143,7 @@ test('ATT-009 AC2 — a safety alert ignores the choices of a person and quiet h
   assert.equal((await notices(manager.user, 1))[0].category, 'SAFETY');
   const [mail] = await kf.mail(email, 1);
   assert.match(mail.Subject, /تنبيه سلامة/);
-  assert.match(mail.Text, /بقي .* في الحضانة/);
+  assert.match(mail.Text, /لم يخرج من الحضانة/);
   const [toManager] = await kf.mail(manager.user.email, 1);
   assert.match(toManager.Text, /راجع المحاولة/);
 });
