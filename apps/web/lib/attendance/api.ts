@@ -7,7 +7,7 @@ import type { SendEvent } from './record';
 
 const DEVICE_KEY = 'kf-device-id';
 /** A batch of 200 on a weak connection. Without a limit, one lost answer would stop the queue. */
-const BATCH_WITHIN_MS = 30_000;
+const BATCH_WITHIN_MS = 90_000;
 
 /** Tells the manager which tablet an event came from. */
 function deviceId(): string {

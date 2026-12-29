@@ -126,13 +126,22 @@ export function ReasonField({ form }: { form: Form }) {
   );
 }
 
-/** Adds what the controls do not hold, and turns the local time into a moment. */
+/**
+ * Adds what the controls do not hold, and turns the local time into a moment. The control
+ * shows minutes. A time that was left alone keeps its seconds, or an event could slip in
+ * front of another one of the same minute.
+ */
 export const shapeEntry =
-  (fixed: Readonly<Record<string, unknown>>, timeZone: string) =>
+  (fixed: Readonly<Record<string, unknown>>, timeZone: string, opened: string) =>
   ({ occurred_at: local, presented_person: name, ...rest }: Record<string, unknown>) => ({
     ...fixed,
     ...rest,
-    ...(typeof local === 'string' ? { occurred_at: fromLocalInput(local, timeZone) } : {}),
+    ...(typeof local === 'string'
+      ? {
+          occurred_at:
+            local === toLocalInput(opened, timeZone) ? opened : fromLocalInput(local, timeZone),
+        }
+      : {}),
     // Someone on the list was chosen, so the typed name says nothing more.
     ...(name && !rest.pickup_person_id ? { presented_person: name } : {}),
   });

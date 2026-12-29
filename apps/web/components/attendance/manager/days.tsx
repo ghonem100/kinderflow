@@ -135,9 +135,17 @@ function ChangeSheet({ day, change, onClose }: { day: Day; change: Change; onClo
     void refresh();
     onClose();
   };
+  // A past day opens at noon of that day, not at this hour of today.
+  const now = dayIn(timeZone, opened) === day.date;
+  const start =
+    entry?.occurred_at ?? (now ? opened : fromLocalInput(`${day.date}T12:00`, timeZone));
   const form = useForm({
     schema: withPerson(attendanceAmendmentCreateRequestSchema),
-    shape: shapeEntry({ kind: change.kind, ...(entry ? { entry_id: entry.id } : {}) }, timeZone),
+    shape: shapeEntry(
+      { kind: change.kind, ...(entry ? { entry_id: entry.id } : {}) },
+      timeZone,
+      start,
+    ),
     send: (body: RequestBodyOf<'/attendance-days/{id}/amendments', 'post'>) =>
       api.request('post', '/attendance-days/{id}/amendments', { params: { id: day.id }, body }),
     onDone: () => {
@@ -146,9 +154,6 @@ function ChangeSheet({ day, change, onClose }: { day: Day; change: Change; onClo
     },
   });
   const text = TEXT[change.kind];
-  // A past day opens at noon of that day, not at this hour of today.
-  const start =
-    dayIn(timeZone, opened) === day.date ? opened : fromLocalInput(`${day.date}T12:00`, timeZone);
   return (
     <Sheet title={t(`${text}Title`, { name: day.child.name[locale] })} onClose={close}>
       <form {...form.handlers} noValidate className="flex flex-col gap-4">
@@ -161,7 +166,7 @@ function ChangeSheet({ day, change, onClose }: { day: Day; change: Change; onClo
             timeZone={timeZone}
             values={{
               direction: entry?.direction ?? (day.state === 'present' ? 'CHECK_OUT' : 'CHECK_IN'),
-              at: entry?.occurred_at ?? start,
+              at: start,
               person: entry?.pickup_person ?? null,
             }}
           />
