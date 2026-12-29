@@ -158,6 +158,8 @@ export interface Seed {
   payments?: Payment[];
   /** What one step of a run makes, so that a screen can show how far it is. */
   runStep?: number;
+  /** Every so many drafts of a run have an unusual amount. */
+  flagEvery?: number;
   view?: 'full' | 'family' | 'status';
   instructions?: Schemas['LocalizedText'] | null;
 }
@@ -335,12 +337,16 @@ export async function fakeBilling(context: BrowserContext, seed: Seed = {}) {
     if (run.status === 'COMPLETED') return run;
     const { waiting } = withoutInvoice(run.cycle, run.branch_id);
     const now = waiting.slice(0, seed.runStep ?? waiting.length);
-    for (const row of now) {
+    for (const [index, row] of now.entries()) {
       const { components: fees } = state.assignments[row.id]![0]!.fee_plan;
       state.invoices.push(
         draft((next += 1), {
           child: nameOf(row.id),
           cycle: run.cycle,
+          flags:
+            seed.flagEvery && (run.created + index) % seed.flagEvery === 0
+              ? ['unusual_amount']
+              : [],
           lines: (fees ?? []).map((fee) =>
             line(fee.amount_minor, { type: fee.type, description: fee.name }),
           ),

@@ -1,9 +1,10 @@
 'use client';
 
-import { INVOICE_STATUS } from '@kf/contracts';
+import { INVOICE_STATUS, PAYMENT_METHOD } from '@kf/contracts';
 import { Badge, STATUS, Select, StatusBadge, cn } from '@kf/ui';
 import {
   CalendarRange,
+  ChevronLeft,
   CircleHelp,
   Coins,
   Hourglass,
@@ -14,7 +15,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { usePlaces } from '@/components/children/data';
-import type { InvoiceFlag, InvoiceSummary } from './data';
+import type { InvoiceFlag, InvoiceSummary, Payment } from './data';
 
 const FLAGS: Readonly<Record<InvoiceFlag, LucideIcon>> = {
   prorated: CalendarRange,
@@ -120,3 +121,26 @@ export const TextLink = ({ href, children }: { href: string; children: ReactNode
     {children}
   </Link>
 );
+
+/** Back to the list that a record belongs to. */
+export const BackLink = ({ href, children }: { href: string; children: ReactNode }) => (
+  <Link
+    href={href}
+    className="focus-ring inline-flex min-h-touch items-center gap-1 self-start rounded-md font-medium text-primary-600"
+  >
+    <ChevronLeft aria-hidden className="size-5 rtl:rotate-180" />
+    {children}
+  </Link>
+);
+
+export const MethodName = ({ method }: { method: Payment['method'] }) =>
+  STATUS.PaymentMethod[method][useLocale()];
+
+export function MethodOptions() {
+  const locale = useLocale();
+  return PAYMENT_METHOD.map((method) => (
+    <option key={method} value={method}>
+      {STATUS.PaymentMethod[method][locale]}
+    </option>
+  ));
+}

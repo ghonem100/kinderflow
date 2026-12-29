@@ -19,6 +19,10 @@ const ar = {
   MessageSent: 'رسالة جديدة',
   AnnouncementPublished: 'إعلان جديد من الحضانة',
   ReportsExported: 'ملف التقارير جاهز',
+  InvoiceIssued: 'فاتورة جديدة من الحضانة',
+  InvoiceOverdue: 'فاتورة تجاوزت موعد سدادها',
+  PaymentRecorded: 'سُجّلت دفعتك في الحضانة',
+  CreditIssued: 'خُصم مبلغ من فاتورة',
   general: 'لديك إشعار جديد من الحضانة',
 };
 const en: typeof ar = {
@@ -34,6 +38,10 @@ const en: typeof ar = {
   MessageSent: 'A new message',
   AnnouncementPublished: 'A new announcement from the nursery',
   ReportsExported: 'The report file is ready',
+  InvoiceIssued: 'A new invoice from the nursery',
+  InvoiceOverdue: 'An invoice is past its due date',
+  PaymentRecorded: 'Your payment was recorded',
+  CreditIssued: 'Something was taken off an invoice',
   general: 'A new notification from the nursery',
 };
 const TEXTS: Readonly<Record<Locale, typeof ar>> = { ar, en };

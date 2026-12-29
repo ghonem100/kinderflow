@@ -4,16 +4,20 @@ import { DEFAULT_TIME_ZONE, formatDateTime, formatTime } from '@kf/i18n';
 import { Button, Skeleton, buttonVariants, cn } from '@kf/ui';
 import { useMutation } from '@tanstack/react-query';
 import {
+  Banknote,
   Bell,
   CheckCheck,
   Clock,
   Download,
   FileText,
+  Hourglass,
   LogIn,
   LogOut,
   Megaphone,
   MessageCircle,
   Pill,
+  Receipt,
+  ReceiptText,
   Settings2,
   ShieldAlert,
   TriangleAlert,
@@ -42,10 +46,14 @@ const ABOUT_CHILD = {
   IncidentFiled: TriangleAlert,
   IncidentApproved: TriangleAlert,
   IncidentAcknowledged: CheckCheck,
+  InvoiceIssued: Receipt,
+  InvoiceOverdue: Hourglass,
+  CreditIssued: ReceiptText,
 } as const satisfies Record<string, LucideIcon>;
 const ABOUT_WORK = {
   ReportsExported: Download,
   AnnouncementPublished: Megaphone,
+  PaymentRecorded: Banknote,
 } as const satisfies Record<string, LucideIcon>;
 const isIn = <T extends object>(table: T, type: string): type is Extract<keyof T, string> =>
   Object.hasOwn(table, type);
@@ -199,6 +207,8 @@ function hrefOf({ type, child, data }: Notification, surface: Surface): string |
     return recordHref(surface, 'messages', data.conversation_id);
   if (typeof data.announcement_id === 'string')
     return recordHref(surface, 'announcements', data.announcement_id);
+  if (typeof data.payment_id === 'string') return recordHref(surface, 'payments', data.payment_id);
+  if (typeof data.invoice_id === 'string') return recordHref(surface, 'invoices', data.invoice_id);
   if (!child) return null;
   // Staff find the pickup list and the phone numbers in the child's record.
   if (surface !== 'parent') return recordHref(surface, 'children', child.id);

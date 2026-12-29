@@ -23,6 +23,8 @@ export type FeeComponent = Schemas['FeeComponent'];
 export type FeeAssignment = Schemas['FeeAssignment'];
 export type DiscountRule = Schemas['DiscountRule'];
 export type CreditNote = Schemas['CreditNote'];
+export type Payment = Schemas['Payment'];
+export type GuardianBalance = Schemas['GuardianBalance'];
 
 /** The one currency until a nursery outside Egypt joins. Answers carry their own. */
 export const CURRENCY = 'EGP';
@@ -172,6 +174,68 @@ export function useCreditNotes(status?: CreditNote['status']) {
       }),
     initialPageParam: null as string | null,
     getNextPageParam: ({ meta }) => meta.next_cursor,
+  });
+}
+
+export interface PaymentFilters {
+  readonly method?: string | undefined;
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+}
+
+export function usePayments(filters: PaymentFilters = {}) {
+  const api = useApi();
+  const key = useBillingKey();
+  return useInfiniteQuery({
+    queryKey: key('payments', { ...filters }),
+    queryFn: ({ signal, pageParam }) =>
+      api.request('get', '/payments', {
+        signal,
+        query: {
+          cursor: pageParam,
+          'filter[method]': filters.method || null,
+          'filter[from]': filters.from || null,
+          'filter[to]': filters.to || null,
+        },
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: ({ meta }) => meta.next_cursor,
+  });
+}
+
+export function usePayment(id: string) {
+  const api = useApi();
+  const key = useBillingKey();
+  return useQuery({
+    queryKey: key('payment', { id }),
+    queryFn: ({ signal }) => api.request('get', '/payments/{id}', { params: { id }, signal }),
+    select: ({ data }) => data,
+  });
+}
+
+/** What somebody owes is never shown from memory: every visit asks again (KF-S6-FE-004). */
+const FRESH = { staleTime: 0, gcTime: 0 } as const;
+
+export function useGuardianBalance(id: string) {
+  const api = useApi();
+  const key = useBillingKey();
+  return useQuery({
+    ...FRESH,
+    queryKey: key('balance', { id }),
+    queryFn: ({ signal }) =>
+      api.request('get', '/guardians/{id}/balance', { params: { id }, signal }),
+    select: ({ data }) => data,
+  });
+}
+
+export function useMyBalance() {
+  const api = useApi();
+  const key = useBillingKey();
+  return useQuery({
+    ...FRESH,
+    queryKey: key('my-balance'),
+    queryFn: ({ signal }) => api.request('get', '/me/balance', { signal }),
+    select: ({ data }) => data,
   });
 }
 
