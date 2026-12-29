@@ -1199,6 +1199,466 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activity-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log an activity
+         * @description For a child of the caller’s classrooms. The same `client_event_id` answers with the first entry. It may have happened today or yesterday, as long as the report of that day is not approved.
+         */
+        post: operations["activityEntryCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activity-entries/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log one activity for several children
+         * @description A whole classroom at lunch. Each child is on their own: one that is refused does not hold up the rest.
+         */
+        post: operations["activityEntryBatchCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activity-entries/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send activities recorded offline
+         * @description As for attendance (§5), and just as good online. Times are corrected by the difference between the device’s clock and ours when it is more than five minutes. A malformed event is rejected alone. A batch may be sent again any number of times.
+         */
+        post: operations["activityEntrySync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activity-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove an activity
+         * @description As for a correction: `activity:delete` is held by no role, and removing one’s own mistake is part of correcting it (DISC-043). The row is kept for the audit.
+         */
+        delete: operations["activityEntryRemove"];
+        options?: never;
+        head?: never;
+        /**
+         * Correct an activity
+         * @description Only the person who recorded it, until the report of the day is approved. The type and the child stay. A recorded dose never changes.
+         */
+        patch: operations["activityEntryUpdate"];
+        trace?: never;
+    };
+    "/classrooms/{id}/activity-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activities of a classroom on a day
+         * @description The one recorded last comes first. Staff only.
+         */
+        get: operations["classroomActivityList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classrooms/{id}/care-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a classroom still has to do today
+         * @description Medication of the children who came today, with its window, and what is not logged yet. Staff only.
+         */
+        get: operations["classroomCareDueGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/daily-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reports of a day
+         * @description A row for each child who came that day, also when nothing is logged yet (EMPTY). It appears moments after the check-in. Staff only.
+         */
+        get: operations["dailyReportList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/daily-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A report with its activities
+         * @description Staff only. The family reads `/children/{id}/daily-reports/{date}`. Reading it here does not count as opening it.
+         */
+        get: operations["dailyReportGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rewrite the text of a report
+         * @description In PENDING_REVIEW, and in DRAFTING after it was sent back, which puts it up for review again. The caller has seen the text, so an opened report stays opened for them.
+         */
+        patch: operations["dailyReportUpdate"];
+        trace?: never;
+    };
+    "/daily-reports/{id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a report as read by the reviewer
+         * @description Call it when the text is on the screen. Approving asks for it (UXD-04). It is forgotten when a new draft replaces the text.
+         */
+        post: operations["dailyReportOpen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/daily-reports/{id}/request-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write the draft anew
+         * @description From the activities as they are now. It replaces the text, also one that a person edited.
+         */
+        post: operations["dailyReportDraftRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/daily-reports/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a report and publish it
+         * @description The only way to the family (BR-13). It takes the version that was read. By a branch manager instead of the teacher, the audit log says so.
+         */
+        post: operations["dailyReportApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/daily-reports/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a report back */
+        post: operations["dailyReportReject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/daily-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Published reports of a child
+         * @description Newest first. Published ones only, whoever asks.
+         */
+        get: operations["childDailyReportList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/daily-reports/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The published report of a day
+         * @description RESOURCE_NOT_FOUND until it is published.
+         */
+        get: operations["childDailyReportGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A child’s days, for the family
+         * @description Newest day first, only days with something to show. Check-ins and doses appear at once, and activities with the published report. A photo that the caller may not see is left out, not marked. Staff see what the family sees.
+         */
+        get: operations["childFeedList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/medication-authorizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Medication authorizations of all children in the caller’s scope
+         * @description Of the children in care, oldest first. With `filter[status]` PENDING it is the approval queue.
+         */
+        get: operations["medicationAuthorizationList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/medication-authorizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Medication authorizations of a child */
+        get: operations["childMedicationAuthorizationList"];
+        put?: never;
+        /**
+         * Authorize a medication
+         * @description Signed by a guardian of the child. One dose a day, inside the window. A second daily dose is a second authorization. Nothing may be given before the branch manager approves.
+         */
+        post: operations["childMedicationAuthorizationCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/medication-authorizations/{authId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a medication authorization */
+        post: operations["childMedicationAuthorizationApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/medication-authorizations/{authId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a medication authorization
+         * @description By a guardian of the child or by staff, before or after the approval. It also refuses one that waits. Not in §2.8 (DISC-043).
+         */
+        post: operations["childMedicationAuthorizationRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/medication-administrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a dose
+         * @description Online only, because the authorization is checked as it is now. The server’s clock says when. It also appears among the activities of the day. The same `client_event_id` answers with the first dose.
+         */
+        post: operations["medicationAdministrationCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/medication-administrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Doses given to a child
+         * @description Newest first.
+         */
+        get: operations["childMedicationAdministrationList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller’s notifications
+         * @description Newest first.
+         */
+        get: operations["notificationList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/mark-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark notifications as read */
+        post: operations["notificationMarkRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/uploads": {
         parameters: {
             query?: never;
@@ -2548,6 +3008,457 @@ export interface components {
             /** @description No longer in this scope. Forget them. */
             removed_child_ids: components["schemas"]["Uuid"][];
         };
+        /** @enum {string} */
+        ActivityType: "MEAL" | "NAP" | "DIAPER" | "MOOD" | "LEARNING" | "NOTE" | "MEDICATION_ADMIN";
+        /** @enum {string} */
+        ReportStatus: "EMPTY" | "DRAFTING" | "PENDING_REVIEW" | "APPROVED" | "PUBLISHED";
+        /** @enum {string} */
+        MedicationAuthorizationStatus: "PENDING" | "APPROVED" | "REVOKED";
+        /**
+         * @description What a day is expected to have. A missing one is a reminder and stops nothing.
+         * @enum {string}
+         */
+        ExpectedLog: "MEAL" | "NAP" | "MOOD";
+        MealPayload: {
+            /** @enum {string} */
+            meal: "BREAKFAST" | "LUNCH" | "SNACK";
+            /** @enum {string} */
+            amount_eaten: "ALL" | "MOST" | "SOME" | "NONE";
+            /** @description What was served. */
+            items?: string;
+        };
+        /** @description Recorded when the nap ends. A timer runs on the device. */
+        NapPayload: {
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * Format: date-time
+             * @description Not before `started_at`.
+             */
+            ended_at: string;
+        };
+        DiaperPayload: {
+            /** @enum {string} */
+            kind: "WET" | "SOILED" | "BOTH" | "DRY";
+        };
+        MoodPayload: {
+            /** @enum {string} */
+            mood: "HAPPY" | "CALM" | "TIRED" | "UPSET" | "UNWELL";
+        };
+        LearningPayload: {
+            /** @enum {string} */
+            area: "ART" | "LANGUAGE" | "MATH" | "MOVEMENT" | "MUSIC" | "OUTDOOR" | "PLAY";
+            text?: string;
+        };
+        /** @description For the family, who read it once the report of the day is published. */
+        NotePayload: {
+            text: string;
+        };
+        /** @description Written by the server when a dose is recorded. Never accepted from a client. */
+        MedicationPayload: {
+            administration_id: components["schemas"]["Uuid"];
+            medication_name: string;
+            dose: string;
+            route: string;
+        };
+        /** @description The `type` beside it says which one. */
+        ActivityPayload: components["schemas"]["MealPayload"] | components["schemas"]["NapPayload"] | components["schemas"]["DiaperPayload"] | components["schemas"]["MoodPayload"] | components["schemas"]["LearningPayload"] | components["schemas"]["NotePayload"] | components["schemas"]["MedicationPayload"];
+        /** @description The `type` beside it says which one. */
+        ActivityPayloadInput: components["schemas"]["MealPayload"] | components["schemas"]["NapPayload"] | components["schemas"]["DiaperPayload"] | components["schemas"]["MoodPayload"] | components["schemas"]["LearningPayload"] | components["schemas"]["NotePayload"];
+        /**
+         * @description Doses have an endpoint of their own.
+         * @enum {string}
+         */
+        LoggedActivityType: "MEAL" | "NAP" | "DIAPER" | "MOOD" | "LEARNING" | "NOTE";
+        ActivityEntryCreateRequest: {
+            /** @description Made on the device. The same entry sent twice is one entry. */
+            client_event_id: components["schemas"]["Uuid"];
+            child_id: components["schemas"]["Uuid"];
+            type: components["schemas"]["LoggedActivityType"];
+            payload: components["schemas"]["ActivityPayloadInput"];
+            /**
+             * @default 1
+             * @enum {integer}
+             */
+            payload_version: 1;
+            /**
+             * Format: date-time
+             * @description The device’s clock at the moment of saving.
+             */
+            device_recorded_at: string;
+            /**
+             * Format: date-time
+             * @description When it happened, by the same clock. Without it, when it was saved. Ignored for a nap, which happened when it started.
+             */
+            occurred_at?: string;
+        };
+        ActivitySyncEvent: {
+            /** @description Made on the device. The same entry sent twice is one entry. */
+            client_event_id: components["schemas"]["Uuid"];
+            child_id: components["schemas"]["Uuid"];
+            type: components["schemas"]["LoggedActivityType"];
+            payload: components["schemas"]["ActivityPayloadInput"];
+            /**
+             * @default 1
+             * @enum {integer}
+             */
+            payload_version: 1;
+            /**
+             * Format: date-time
+             * @description The device’s clock at the moment of saving.
+             */
+            device_recorded_at: string;
+            /**
+             * Format: date-time
+             * @description When it happened, by the same clock. Without it, when it was saved. Ignored for a nap, which happened when it started.
+             */
+            occurred_at?: string;
+            /** @description Who recorded it, when a colleague sends it from a shared device. May name the sender. */
+            recorded_by?: components["schemas"]["Uuid"];
+        };
+        ActivitySyncRequest: {
+            device_id: components["schemas"]["Uuid"];
+            /**
+             * Format: date-time
+             * @description The device’s clock when the batch was made. `X-Device-Time` counts first.
+             */
+            device_time: string;
+            events: components["schemas"]["ActivitySyncEvent"][];
+        };
+        ActivityBatchRequest: {
+            type: components["schemas"]["LoggedActivityType"];
+            payload: components["schemas"]["ActivityPayloadInput"];
+            /**
+             * @default 1
+             * @enum {integer}
+             */
+            payload_version: 1;
+            /**
+             * Format: date-time
+             * @description The device’s clock at the moment of saving.
+             */
+            device_recorded_at: string;
+            /**
+             * Format: date-time
+             * @description When it happened, by the same clock. Without it, when it was saved.
+             */
+            occurred_at?: string;
+            items: components["schemas"]["ActivityBatchItem"][];
+        };
+        ActivityBatchItem: {
+            client_event_id: components["schemas"]["Uuid"];
+            child_id: components["schemas"]["Uuid"];
+        };
+        ActivityResult: {
+            client_event_id: components["schemas"]["Uuid"];
+            /**
+             * @description DUPLICATE means that the server already had it. Nothing here waits for a manager, unlike attendance.
+             * @enum {string}
+             */
+            result: "APPLIED" | "DUPLICATE" | "REJECTED";
+            /** @description The activity entry. Absent when it was rejected. */
+            server_event_id?: components["schemas"]["Uuid"];
+            /** @description Why it was rejected, such as REPORT_ALREADY_APPROVED, RESOURCE_NOT_FOUND, SYNC_CLOCK_SKEW or VALIDATION_FAILED. SYNC_DUPLICATE for a duplicate. */
+            code?: string;
+        };
+        ActivityEntryUpdateRequest: {
+            payload?: components["schemas"]["ActivityPayloadInput"];
+            /**
+             * Format: date-time
+             * @description On the same day. A nap takes it from its payload.
+             */
+            occurred_at?: string;
+        };
+        ActivityAuthor: {
+            id: components["schemas"]["Uuid"];
+            display_name: string;
+        };
+        /** @description A photo the caller may open with `GET /media/{id}`. */
+        MediaRef: {
+            id: components["schemas"]["Uuid"];
+            /** @description A small picture, for five minutes. Null before the photo is READY. */
+            thumb_url: string | null;
+        };
+        ActivityEntry: {
+            id: components["schemas"]["Uuid"];
+            client_event_id: components["schemas"]["Uuid"];
+            child: components["schemas"]["ChildReference"];
+            /** @description Where the child was then. */
+            classroom_id: components["schemas"]["Uuid"];
+            /**
+             * Format: date
+             * @description The calendar day at the branch, whose report it belongs to.
+             */
+            date: string;
+            type: components["schemas"]["ActivityType"];
+            payload: components["schemas"]["ActivityPayload"];
+            payload_version: number;
+            /** Format: date-time */
+            occurred_at: string;
+            recorded_by: components["schemas"]["ActivityAuthor"];
+            /** @description The caller recorded it, it is not a dose, and the report of the day is not approved yet (FL-07). */
+            can_edit: boolean;
+            media: components["schemas"]["MediaRef"][];
+            version: number;
+        };
+        /** @description On the wall at the branch, such as `12:30`. */
+        ClockTime: string;
+        MedicationSignatureRequest: {
+            /** @description The guardian types their name. */
+            signed_name: string;
+            /** @description Required from staff, who enter what a guardian signed on paper. Refused from a parent, who signs for themselves. */
+            guardian_id?: components["schemas"]["Uuid"];
+        };
+        MedicationSignature: {
+            guardian_id: components["schemas"]["Uuid"];
+            signed_name: string;
+            /** @description Staff entered it from a paper. False when the guardian signed in their own account. */
+            on_paper: boolean;
+            /** Format: date-time */
+            signed_at: string;
+        };
+        MedicationAuthorizationCreateRequest: {
+            medication_name: string;
+            dose: string;
+            /** @description How it is given, such as by mouth. */
+            route: string;
+            window_start: components["schemas"]["ClockTime"];
+            window_end: components["schemas"]["ClockTime"];
+            /** Format: date */
+            valid_from: string;
+            /**
+             * Format: date
+             * @description The last day, not before `valid_from` and at most a year after it.
+             */
+            valid_until: string;
+            instructions?: string | null;
+            signature: components["schemas"]["MedicationSignatureRequest"];
+        };
+        MedicationAuthorizationRevokeRequest: {
+            reason: string;
+        };
+        MedicationAuthorization: {
+            id: components["schemas"]["Uuid"];
+            child: components["schemas"]["ChildReference"];
+            branch_id: components["schemas"]["Uuid"];
+            medication_name: string;
+            dose: string;
+            route: string;
+            window_start: components["schemas"]["ClockTime"];
+            window_end: components["schemas"]["ClockTime"];
+            /** Format: date */
+            valid_from: string;
+            /** Format: date */
+            valid_until: string;
+            instructions: string | null;
+            status: components["schemas"]["MedicationAuthorizationStatus"];
+            /** @description Approved, and today is one of its days. The time window is not looked at. */
+            is_effective: boolean;
+            signature: components["schemas"]["MedicationSignature"];
+            /** Format: date-time */
+            approved_at: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+            revoke_reason: string | null;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        MedicationAdministrationCreateRequest: {
+            /** @description Made on the device. The same dose sent twice is one dose. */
+            client_event_id: components["schemas"]["Uuid"];
+            authorization_id: components["schemas"]["Uuid"];
+            /** @description The family reads it. */
+            note?: string | null;
+        };
+        MedicationAdministration: {
+            id: components["schemas"]["Uuid"];
+            authorization_id: components["schemas"]["Uuid"];
+            child_id: components["schemas"]["Uuid"];
+            medication_name: string;
+            /** @description As authorized. */
+            dose: string;
+            route: string;
+            /**
+             * Format: date-time
+             * @description By the server’s clock.
+             */
+            given_at: string;
+            given_by: components["schemas"]["ActivityAuthor"];
+            note: string | null;
+        };
+        DueMedication: {
+            authorization_id: components["schemas"]["Uuid"];
+            child: components["schemas"]["ChildReference"];
+            medication_name: string;
+            dose: string;
+            route: string;
+            instructions: string | null;
+            window_start: components["schemas"]["ClockTime"];
+            window_end: components["schemas"]["ClockTime"];
+            /** @enum {string} */
+            state: "UPCOMING" | "DUE" | "GIVEN" | "MISSED";
+            /** Format: date-time */
+            given_at: string | null;
+        };
+        CareGap: {
+            child: components["schemas"]["ChildReference"];
+            missing: components["schemas"]["ExpectedLog"][];
+        };
+        CareDue: {
+            /** Format: date */
+            date: string;
+            /** @description Of the children who came today, by window. */
+            medications: components["schemas"]["DueMedication"][];
+            /** @description Children who came today and miss something. Those who miss nothing are left out. */
+            gaps: components["schemas"]["CareGap"][];
+        };
+        /** @description What the family reads, in either language. Null in one language means that it is not written in it, and the other is shown. Never null in both. */
+        ReportContent: {
+            ar: string | null;
+            en: string | null;
+        };
+        ReportCoverage: {
+            activity_count: number;
+            missing: components["schemas"]["ExpectedLog"][];
+        };
+        /** @description A row of the review queue. */
+        DailyReportSummary: {
+            id: components["schemas"]["Uuid"];
+            child: components["schemas"]["ChildReference"];
+            classroom_id: components["schemas"]["Uuid"];
+            /** Format: date */
+            date: string;
+            status: components["schemas"]["ReportStatus"];
+            /**
+             * @description Who wrote the text as it is now. Null without a text.
+             * @enum {string|null}
+             */
+            content_source: "TEMPLATE" | "EDITED" | null;
+            coverage: components["schemas"]["ReportCoverage"];
+            /**
+             * Format: date-time
+             * @description When the caller opened the text as it is now. Null when they have not.
+             */
+            opened_at: string | null;
+            /** @description Why it was sent back, the last time. Never shown to the family. */
+            review_note: string | null;
+            /** Format: date-time */
+            approved_at: string | null;
+            /** Format: date-time */
+            published_at: string | null;
+            version: number;
+        };
+        DailyReport: {
+            id: components["schemas"]["Uuid"];
+            child: components["schemas"]["ChildReference"];
+            classroom_id: components["schemas"]["Uuid"];
+            /** Format: date */
+            date: string;
+            status: components["schemas"]["ReportStatus"];
+            /**
+             * @description Who wrote the text as it is now. Null without a text.
+             * @enum {string|null}
+             */
+            content_source: "TEMPLATE" | "EDITED" | null;
+            coverage: components["schemas"]["ReportCoverage"];
+            /**
+             * Format: date-time
+             * @description When the caller opened the text as it is now. Null when they have not.
+             */
+            opened_at: string | null;
+            /** @description Why it was sent back, the last time. Never shown to the family. */
+            review_note: string | null;
+            /** Format: date-time */
+            approved_at: string | null;
+            /** Format: date-time */
+            published_at: string | null;
+            version: number;
+            content: components["schemas"]["ReportContent"] | null;
+            /** @description Activities changed after the text was drafted. `request-draft` writes it anew. */
+            is_stale: boolean;
+            approved_by: components["schemas"]["ActivityAuthor"] | null;
+            /** @description Those the text is made of, oldest first. */
+            activities: components["schemas"]["ActivityEntry"][];
+            /** @description What the family gets, or would get if it were approved now. The same code makes both. Null without a text. */
+            preview: components["schemas"]["PublishedReport"] | null;
+        };
+        DailyReportUpdateRequest: {
+            content: components["schemas"]["ReportContent"];
+        };
+        DailyReportRejectRequest: {
+            /** @description For the teacher. */
+            note: string;
+        };
+        PublishedActivity: {
+            id: components["schemas"]["Uuid"];
+            type: components["schemas"]["ActivityType"];
+            payload: components["schemas"]["ActivityPayload"];
+            payload_version: number;
+            /** Format: date-time */
+            occurred_at: string;
+            media: components["schemas"]["MediaRef"][];
+        };
+        /** @description A report as the family sees it. Nothing about drafts, reviews or how the text was made (FL-10). */
+        PublishedReport: {
+            id: components["schemas"]["Uuid"];
+            child: components["schemas"]["ChildReference"];
+            /** Format: date */
+            date: string;
+            content: components["schemas"]["ReportContent"];
+            /** @description Who approved it. Null in a preview of a report that is not approved. */
+            teacher_name: string | null;
+            /** @description Oldest first. */
+            activities: components["schemas"]["PublishedActivity"][];
+            /** @description Classroom photos of that day with the child in them, when the consents allow. */
+            media: components["schemas"]["MediaRef"][];
+            /**
+             * Format: date-time
+             * @description Null only in a preview.
+             */
+            published_at: string | null;
+        };
+        FeedAttendance: {
+            direction: components["schemas"]["AttendanceDirection"];
+            /** Format: date-time */
+            occurred_at: string;
+        };
+        FeedDay: {
+            /** Format: date */
+            date: string;
+            attendance: components["schemas"]["FeedAttendance"][];
+            /** @description Shown at once, not only when the report is published. */
+            medications: components["schemas"]["MedicationAdministration"][];
+            /** @description With the activities of the day. Null until it is published. */
+            report: components["schemas"]["PublishedReport"] | null;
+        };
+        /** @enum {string} */
+        NotificationCategory: "SAFETY" | "ATTENDANCE";
+        Notification: {
+            id: components["schemas"]["Uuid"];
+            /** @description The name of the domain event, such as `ReportPublished`. The client makes the text of it, in the reader’s language, and shows a general one for a name it does not know. */
+            type: string;
+            category: components["schemas"]["NotificationCategory"];
+            /** @description Null when it is not about one child, or the caller no longer reaches the child. */
+            child: components["schemas"]["ChildReference"] | null;
+            /** @description The payload of the event. Ids and states, no names. */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            read_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        NotificationListMeta: {
+            limit: number;
+            next_cursor: string | null;
+            /** @description Of all the caller’s notifications, not only this page. */
+            unread_count: number;
+        };
+        NotificationMarkReadRequest: {
+            ids: components["schemas"]["Uuid"][];
+        };
         AuditFieldChange: {
             before: string | number | boolean | null;
             after: string | number | boolean | null;
@@ -2670,6 +3581,9 @@ export interface components {
         PickupIdParam: string;
         MedicalRecordIdParam: string;
         DocumentIdParam: string;
+        AuthorizationIdParam: string;
+        /** @description A calendar day at the branch. */
+        DateParam: string;
         /** @description `ar` or `en`. Selects the language of `detail` and localized labels. */
         AcceptLanguageHeader: "ar" | "en";
         /** @description The value of the `kf_csrf` cookie. */
@@ -5351,6 +6265,988 @@ export interface operations {
                         data: components["schemas"]["SyncState"];
                     };
                 };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    activityEntryCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityEntryCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Logged. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ActivityEntry"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    activityEntryBatchCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description What became of each, in the order sent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ActivityResult"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    activityEntrySync: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+                /** @description The device’s clock when it sends the request. */
+                "X-Device-Time"?: components["parameters"]["DeviceTimeHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivitySyncRequest"];
+            };
+        };
+        responses: {
+            /** @description What became of each, in the order sent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ActivityResult"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    activityEntryRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    activityEntryUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityEntryUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Corrected. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ActivityEntry"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    classroomActivityList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description The calendar day at the branch. Without it, today. */
+                "filter[date]"?: string;
+                /** @description Only this child. */
+                "filter[child_id]"?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of activities. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ActivityEntry"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    classroomCareDueGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Today at the branch. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CareDue"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    dailyReportList: {
+        parameters: {
+            query: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description The calendar day at the branch. */
+                "filter[date]": string;
+                /** @description Only this classroom. */
+                "filter[classroom_id]"?: string;
+                /** @description Only reports in this state. */
+                "filter[status]"?: "EMPTY" | "DRAFTING" | "PENDING_REVIEW" | "APPROVED" | "PUBLISHED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the queue. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DailyReportSummary"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    dailyReportGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DailyReport"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    dailyReportUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyReportUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Rewritten. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DailyReport"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description VERSION_CONFLICT, or STATE_TRANSITION_INVALID in a state without a text to edit. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    dailyReportOpen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. A second time changes nothing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DailyReport"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description STATE_TRANSITION_INVALID. There is no text to read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    dailyReportDraftRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Drafted. A day without activities stays EMPTY. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DailyReport"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    dailyReportApprove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DailyReport"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description VERSION_CONFLICT, or STATE_TRANSITION_INVALID when it does not wait for a review. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description REPORT_NOT_OPENED when the caller has not opened the text as it is now. REPORT_ALREADY_APPROVED when it is approved already. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    dailyReportReject: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DailyReportRejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Back in DRAFTING, with the note. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DailyReport"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description VERSION_CONFLICT, or STATE_TRANSITION_INVALID when it does not wait for a review. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childDailyReportList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of reports. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublishedReport"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childDailyReportGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+                /** @description A calendar day at the branch. */
+                date: components["parameters"]["DateParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublishedReport"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childFeedList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of days. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FeedDay"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    medicationAuthorizationList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only authorizations in this state. */
+                "filter[status]"?: "PENDING" | "APPROVED" | "REVOKED";
+                /** @description Only this branch. */
+                "filter[branch_id]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of authorizations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MedicationAuthorization"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childMedicationAuthorizationList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first, also past ones. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MedicationAuthorization"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childMedicationAuthorizationCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicationAuthorizationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Waiting for the branch manager. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MedicationAuthorization"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childMedicationAuthorizationApprove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+                authId: components["parameters"]["AuthorizationIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approved. Approving twice changes nothing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MedicationAuthorization"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childMedicationAuthorizationRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+                authId: components["parameters"]["AuthorizationIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicationAuthorizationRevokeRequest"];
+            };
+        };
+        responses: {
+            /** @description Withdrawn. No further dose may be given. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MedicationAuthorization"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    medicationAdministrationCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicationAdministrationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded, for good. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MedicationAdministration"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description MED_AUTH_INVALID. The code of the item in `errors` says why: `not_approved`, `revoked`, `outside_dates`, `outside_window`, whose message names the window, or `already_given`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childMedicationAdministrationList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of doses. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MedicationAdministration"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    notificationList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only those not read yet. */
+                "filter[unread]"?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of notifications. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Notification"][];
+                        meta: components["schemas"]["NotificationListMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    notificationMarkRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationMarkReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Read. An id that is not the caller’s is passed over. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];

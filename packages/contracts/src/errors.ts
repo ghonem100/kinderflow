@@ -144,6 +144,7 @@ export const ERRORS = define({
   ALLOCATION_EXCEEDS_BALANCE: { status: 422, meaning: 'Business rules', rule: 'BR-09' },
   MED_AUTH_INVALID: { status: 422, meaning: 'Business rules' },
   REPORT_ALREADY_APPROVED: { status: 422, meaning: 'Business rules', rule: 'FL-07' },
+  REPORT_NOT_OPENED: { status: 422, meaning: 'Business rules', rule: 'UXD-04' },
   BRANCH_NOT_EMPTY: { status: 422, meaning: 'Business rules' },
   CLASSROOM_HAS_CHILDREN: { status: 422, meaning: 'Business rules' },
   CONVERSATION_NOT_ALLOWED: { status: 422, meaning: 'Business rules' },

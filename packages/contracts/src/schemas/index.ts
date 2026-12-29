@@ -8,4 +8,6 @@ export * from './users.js';
 export * from './auth.js';
 export * from './children.js';
 export * from './attendance.js';
+export * from './activities.js';
+export * from './communication.js';
 export * from './media.js';

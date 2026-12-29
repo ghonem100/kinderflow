@@ -1,0 +1,77 @@
+# API Contract §2.12. The rest of it is Sprint 5.
+
+notifications:
+  get:
+    tags: [communication]
+    operationId: notificationList
+    summary: The caller’s notifications
+    description: >-
+      Newest first.
+    x-permission-code: notification:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[unread]
+        in: query
+        required: false
+        description: Only those not read yet.
+        schema:
+          type: boolean
+    responses:
+      '200':
+        description: A page of notifications.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/communication.yaml#/Notification'
+                meta:
+                  $ref: '../components/schemas/communication.yaml#/NotificationListMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+notificationsMarkRead:
+  post:
+    tags: [communication]
+    operationId: notificationMarkRead
+    summary: Mark notifications as read
+    x-permission-code: notification:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/communication.yaml#/NotificationMarkReadRequest'
+    responses:
+      '204':
+        description: Read. An id that is not the caller’s is passed over.
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

@@ -3,7 +3,7 @@
  * every one. Ids and states only: a consumer reads the rest under its own tenant
  * context, and personal data does not spread into queues and logs.
  */
-import type { ConsentType, PlanCode } from '../enums.js';
+import type { ActivityType, ConsentType, PlanCode } from '../enums.js';
 
 type AttendanceRecorded = {
   readonly child_id: string;
@@ -11,6 +11,14 @@ type AttendanceRecorded = {
   /** The entry that counts: an event, or the amendment in its place. */
   readonly entry_id: string;
   readonly occurred_at: string;
+};
+
+type AboutReport = {
+  readonly child_id: string;
+  readonly branch_id: string;
+  readonly report_id: string;
+  /** An ISO date at the branch. */
+  readonly date: string;
 };
 
 export interface DomainEventPayloads {
@@ -75,6 +83,23 @@ export interface DomainEventPayloads {
     readonly closed_count: number;
     readonly needs_review_count: number;
   };
+  readonly ActivityLogged: {
+    readonly child_id: string;
+    readonly branch_id: string;
+    readonly classroom_id: string;
+    readonly activity_id: string;
+    readonly activity_type: ActivityType;
+    readonly occurred_at: string;
+  };
+  readonly MedicationAdministered: {
+    readonly child_id: string;
+    readonly branch_id: string;
+    readonly authorization_id: string;
+    readonly administration_id: string;
+    readonly occurred_at: string;
+  };
+  readonly ReportApproved: AboutReport;
+  readonly ReportPublished: AboutReport;
   readonly MediaUploaded: { readonly media_id: string };
   readonly MediaQuarantined: { readonly media_id: string };
   readonly StorageQuotaWarning: { readonly used_bytes: number; readonly limit_bytes: number };

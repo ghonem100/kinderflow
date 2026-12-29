@@ -516,6 +516,30 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P2** |
 
+## DISC-043 — What Sprint 4 needs and API Contract §2.7 and §2.8 do not say
+
+| Field | Content |
+|---|---|
+| Document | API Contract §2.7, §2.8 and §4; RBAC §3; `KF-S4-ACT-004`, `-006`, `-007`, `KF-S4-RPT-003`, `-004` |
+| Current implementation | **Removing an activity** uses `activity:update`, because no role holds `activity:delete`. **Withdrawing a medication authorization** has an endpoint, under `med-auth:create`. **The opened-marker** of UXD-04 is `POST /daily-reports/{id}/open`, and approving without it is the new code `REPORT_NOT_OPENED`. **The feed** is `GET /children/{id}/feed`, by day; `GET /children/{id}/daily-reports` is the archive. New lists: `GET /medication-authorizations` and `GET /classrooms/{id}/care-due`. A dose has one window a day; a second daily dose is a second authorization |
+| Approved design | Names none of these. §2.7 calls `GET /children/{id}/daily-reports` the parent feed, although Design §09 and `KF-S4-RPT-004` ask for a timeline of days |
+| Impact | Medium: without a way to withdraw it, a wrong authorization could be followed until it expires |
+| Recommended resolution | Add them to §2.7, §2.8 and §4 at the next revision |
+| ADR required | No |
+| Priority | **P3** |
+
+## DISC-044 — When a parent sees the activities of a day
+
+| Field | Content |
+|---|---|
+| Document | RBAC §3 (activity entries, PARENT "published only") vs. BR-13, which speaks of reports only |
+| Current implementation | A parent sees the activities and photos of a day together with its published report, never before. Check-ins and doses of medicine appear at once. Once a report is approved, nobody can add, change or remove an activity of that day, except that a dose can always be recorded |
+| Approved design | Nothing says what publishes an activity |
+| Impact | Medium: families see nothing of the day but its check-in until the report is approved |
+| Recommended resolution | Founder may prefer to show activities as they are logged; that would put them outside BR-13 |
+| ADR required | No |
+| Priority | **P2** |
+
 ---
 
 ## Summary
@@ -524,8 +548,8 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
-| P2 | 11 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041 (plus items contained within DISC-006/007) |
-| P3 | 17 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040 |
+| P2 | 12 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-044 (plus items contained within DISC-006/007) |
+| P3 | 18 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043 |
 | Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 
 **No discrepancy requires reversing an approved architectural decision.**

@@ -206,6 +206,55 @@ paths:
   /sync/state:
     $ref: './paths/attendance.yaml#/syncState'
 
+  /activity-entries:
+    $ref: './paths/activities.yaml#/activityEntries'
+  /activity-entries/batch:
+    $ref: './paths/activities.yaml#/activityEntriesBatch'
+  /activity-entries/sync:
+    $ref: './paths/activities.yaml#/activityEntriesSync'
+  /activity-entries/{id}:
+    $ref: './paths/activities.yaml#/activityEntry'
+  /classrooms/{id}/activity-entries:
+    $ref: './paths/activities.yaml#/classroomActivities'
+  /classrooms/{id}/care-due:
+    $ref: './paths/activities.yaml#/classroomCareDue'
+  /daily-reports:
+    $ref: './paths/activities.yaml#/dailyReports'
+  /daily-reports/{id}:
+    $ref: './paths/activities.yaml#/dailyReport'
+  /daily-reports/{id}/open:
+    $ref: './paths/activities.yaml#/dailyReportOpen'
+  /daily-reports/{id}/request-draft:
+    $ref: './paths/activities.yaml#/dailyReportDraftRequest'
+  /daily-reports/{id}/approve:
+    $ref: './paths/activities.yaml#/dailyReportApprove'
+  /daily-reports/{id}/reject:
+    $ref: './paths/activities.yaml#/dailyReportReject'
+  /children/{id}/daily-reports:
+    $ref: './paths/activities.yaml#/childDailyReports'
+  /children/{id}/daily-reports/{date}:
+    $ref: './paths/activities.yaml#/childDailyReport'
+  /children/{id}/feed:
+    $ref: './paths/activities.yaml#/childFeed'
+
+  /medication-authorizations:
+    $ref: './paths/medication.yaml#/medicationAuthorizations'
+  /children/{id}/medication-authorizations:
+    $ref: './paths/medication.yaml#/childMedicationAuthorizations'
+  /children/{id}/medication-authorizations/{authId}/approve:
+    $ref: './paths/medication.yaml#/childMedicationAuthorizationApprove'
+  /children/{id}/medication-authorizations/{authId}/revoke:
+    $ref: './paths/medication.yaml#/childMedicationAuthorizationRevoke'
+  /medication-administrations:
+    $ref: './paths/medication.yaml#/medicationAdministrations'
+  /children/{id}/medication-administrations:
+    $ref: './paths/medication.yaml#/childMedicationAdministrations'
+
+  /notifications:
+    $ref: './paths/communication.yaml#/notifications'
+  /notifications/mark-read:
+    $ref: './paths/communication.yaml#/notificationsMarkRead'
+
   /media/uploads:
     $ref: './paths/media.yaml#/mediaUploads'
   /media/uploads/{id}/complete:
@@ -258,6 +307,10 @@ components:
       $ref: './components/parameters.yaml#/MedicalRecordIdParam'
     DocumentIdParam:
       $ref: './components/parameters.yaml#/DocumentIdParam'
+    AuthorizationIdParam:
+      $ref: './components/parameters.yaml#/AuthorizationIdParam'
+    DateParam:
+      $ref: './components/parameters.yaml#/DateParam'
     AcceptLanguageHeader:
       $ref: './components/parameters.yaml#/AcceptLanguageHeader'
 
@@ -558,3 +611,101 @@ components:
       $ref: './components/schemas/attendance.yaml#/SyncChild'
     SyncState:
       $ref: './components/schemas/attendance.yaml#/SyncState'
+    ActivityType:
+      $ref: './components/schemas/activities.yaml#/ActivityType'
+    ReportStatus:
+      $ref: './components/schemas/activities.yaml#/ReportStatus'
+    MedicationAuthorizationStatus:
+      $ref: './components/schemas/activities.yaml#/MedicationAuthorizationStatus'
+    ExpectedLog:
+      $ref: './components/schemas/activities.yaml#/ExpectedLog'
+    MealPayload:
+      $ref: './components/schemas/activities.yaml#/MealPayload'
+    NapPayload:
+      $ref: './components/schemas/activities.yaml#/NapPayload'
+    DiaperPayload:
+      $ref: './components/schemas/activities.yaml#/DiaperPayload'
+    MoodPayload:
+      $ref: './components/schemas/activities.yaml#/MoodPayload'
+    LearningPayload:
+      $ref: './components/schemas/activities.yaml#/LearningPayload'
+    NotePayload:
+      $ref: './components/schemas/activities.yaml#/NotePayload'
+    MedicationPayload:
+      $ref: './components/schemas/activities.yaml#/MedicationPayload'
+    ActivityPayload:
+      $ref: './components/schemas/activities.yaml#/ActivityPayload'
+    ActivityPayloadInput:
+      $ref: './components/schemas/activities.yaml#/ActivityPayloadInput'
+    LoggedActivityType:
+      $ref: './components/schemas/activities.yaml#/LoggedActivityType'
+    ActivityEntryCreateRequest:
+      $ref: './components/schemas/activities.yaml#/ActivityEntryCreateRequest'
+    ActivitySyncEvent:
+      $ref: './components/schemas/activities.yaml#/ActivitySyncEvent'
+    ActivitySyncRequest:
+      $ref: './components/schemas/activities.yaml#/ActivitySyncRequest'
+    ActivityBatchRequest:
+      $ref: './components/schemas/activities.yaml#/ActivityBatchRequest'
+    ActivityBatchItem:
+      $ref: './components/schemas/activities.yaml#/ActivityBatchItem'
+    ActivityResult:
+      $ref: './components/schemas/activities.yaml#/ActivityResult'
+    ActivityEntryUpdateRequest:
+      $ref: './components/schemas/activities.yaml#/ActivityEntryUpdateRequest'
+    ActivityAuthor:
+      $ref: './components/schemas/activities.yaml#/ActivityAuthor'
+    MediaRef:
+      $ref: './components/schemas/activities.yaml#/MediaRef'
+    ActivityEntry:
+      $ref: './components/schemas/activities.yaml#/ActivityEntry'
+    ClockTime:
+      $ref: './components/schemas/activities.yaml#/ClockTime'
+    MedicationSignatureRequest:
+      $ref: './components/schemas/activities.yaml#/MedicationSignatureRequest'
+    MedicationSignature:
+      $ref: './components/schemas/activities.yaml#/MedicationSignature'
+    MedicationAuthorizationCreateRequest:
+      $ref: './components/schemas/activities.yaml#/MedicationAuthorizationCreateRequest'
+    MedicationAuthorizationRevokeRequest:
+      $ref: './components/schemas/activities.yaml#/MedicationAuthorizationRevokeRequest'
+    MedicationAuthorization:
+      $ref: './components/schemas/activities.yaml#/MedicationAuthorization'
+    MedicationAdministrationCreateRequest:
+      $ref: './components/schemas/activities.yaml#/MedicationAdministrationCreateRequest'
+    MedicationAdministration:
+      $ref: './components/schemas/activities.yaml#/MedicationAdministration'
+    DueMedication:
+      $ref: './components/schemas/activities.yaml#/DueMedication'
+    CareGap:
+      $ref: './components/schemas/activities.yaml#/CareGap'
+    CareDue:
+      $ref: './components/schemas/activities.yaml#/CareDue'
+    ReportContent:
+      $ref: './components/schemas/activities.yaml#/ReportContent'
+    ReportCoverage:
+      $ref: './components/schemas/activities.yaml#/ReportCoverage'
+    DailyReportSummary:
+      $ref: './components/schemas/activities.yaml#/DailyReportSummary'
+    DailyReport:
+      $ref: './components/schemas/activities.yaml#/DailyReport'
+    DailyReportUpdateRequest:
+      $ref: './components/schemas/activities.yaml#/DailyReportUpdateRequest'
+    DailyReportRejectRequest:
+      $ref: './components/schemas/activities.yaml#/DailyReportRejectRequest'
+    PublishedActivity:
+      $ref: './components/schemas/activities.yaml#/PublishedActivity'
+    PublishedReport:
+      $ref: './components/schemas/activities.yaml#/PublishedReport'
+    FeedAttendance:
+      $ref: './components/schemas/activities.yaml#/FeedAttendance'
+    FeedDay:
+      $ref: './components/schemas/activities.yaml#/FeedDay'
+    NotificationCategory:
+      $ref: './components/schemas/communication.yaml#/NotificationCategory'
+    Notification:
+      $ref: './components/schemas/communication.yaml#/Notification'
+    NotificationListMeta:
+      $ref: './components/schemas/communication.yaml#/NotificationListMeta'
+    NotificationMarkReadRequest:
+      $ref: './components/schemas/communication.yaml#/NotificationMarkReadRequest'

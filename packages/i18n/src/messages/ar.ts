@@ -649,6 +649,7 @@ export const ar = {
     allocation_exceeds_balance: 'المبلغ أكبر من الرصيد المستحق على الفاتورة.',
     med_auth_invalid: 'لا يوجد تصريح دواء سارٍ لهذا الوقت.',
     report_already_approved: 'تم اعتماد هذا التقرير بالفعل.',
+    report_not_opened: 'افتح التقرير واقرأه قبل اعتماده.',
     branch_not_empty: 'انقل الأطفال والموظفين من الفرع قبل أرشفته.',
     classroom_has_children: 'انقل الأطفال من الفصل قبل أرشفته.',
     conversation_not_allowed: 'لا يمكن بدء محادثة مع هذا الشخص.',
