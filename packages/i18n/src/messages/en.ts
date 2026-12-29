@@ -404,6 +404,9 @@ export const en: Messages = {
     bell: '{count, plural, =0 {Notifications} one {Notifications, 1 new} other {Notifications, # new}}',
     empty: "You're all caught up.",
     new: 'New:',
+    unread: '{count, plural, one {1 new} other {# new}}',
+    safety: 'Safety alerts',
+    acknowledge: 'I have seen this',
     text: {
       ReportPublished: 'Daily report ready: {name}',
       ChildCheckedIn: 'Arrived at the nursery: {name}',
@@ -412,6 +415,7 @@ export const en: Messages = {
       MedicationAdministered: 'Medicine given: {name}',
       UnauthorizedPickupAttempted:
         'Someone without permission tried to collect {name}. The gate refused.',
+      ReportsExported: 'Daily reports were exported to a file.',
     },
     general: 'You have a new notification from the nursery.',
   },

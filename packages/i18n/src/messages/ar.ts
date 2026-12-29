@@ -388,6 +388,10 @@ export const ar = {
     bell: '{count, plural, =0 {الإشعارات} one {الإشعارات، إشعار جديد واحد} two {الإشعارات، إشعاران جديدان} few {الإشعارات، # إشعارات جديدة} many {الإشعارات، # إشعارًا جديدًا} other {الإشعارات، # إشعار جديد}}',
     empty: 'لا جديد الآن.',
     new: 'جديد:',
+    unread:
+      '{count, plural, one {إشعار جديد واحد} two {إشعاران جديدان} few {# إشعارات جديدة} many {# إشعارًا جديدًا} other {# إشعار جديد}}',
+    safety: 'تنبيهات السلامة',
+    acknowledge: 'اطّلعت على التنبيه',
     text: {
       ReportPublished: 'التقرير اليومي جاهز: {name}',
       ChildCheckedIn: 'سُجّل الوصول إلى الحضانة: {name}',
@@ -395,6 +399,7 @@ export const ar = {
       LatePickupFlagged: 'سُجّل تأخر في الاستلام: {name}',
       MedicationAdministered: 'أُعطي الدواء: {name}',
       UnauthorizedPickupAttempted: 'حاول شخص غير مصرح له استلام {name}، ورفضته البوابة.',
+      ReportsExported: 'صُدّرت تقارير يومية إلى ملف.',
     },
     general: 'لديك إشعار جديد من الحضانة.',
   },

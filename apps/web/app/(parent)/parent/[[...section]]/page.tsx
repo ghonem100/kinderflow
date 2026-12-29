@@ -6,7 +6,7 @@ import { requirePage } from '@/lib/require-access';
 
 export default async function Page({ params }: { params: Promise<{ section?: string[] }> }) {
   const { section, record } = await requirePage('parent', params);
-  if (section === 'inbox') return <Inbox />;
+  if (section === 'inbox') return <Inbox surface="parent" />;
   if (section === 'feed' || section === 'reports') {
     return <Family section={section} childId={record} />;
   }

@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { hrefFor, pageAt, type SectionId, type SurfaceAccess } from '@/lib/surfaces';
+import { CountBadge } from './notifications/bell';
+import { useUnreadCount } from './notifications/data';
 import { SectionIcon } from './section-icon';
 
 interface BottomNavProps {
@@ -50,8 +52,14 @@ export function BottomNav({ access, sections, raised, className, children }: Bot
                       : 'rounded-md text-secondary',
                 )}
               >
-                <SectionIcon section={section} />
-                {t(`sections.${section}`)}
+                {section === 'inbox' ? (
+                  <InboxItem access={access} />
+                ) : (
+                  <>
+                    <SectionIcon section={section} />
+                    {t(`sections.${section}`)}
+                  </>
+                )}
               </Link>
             </li>
           );
@@ -59,5 +67,21 @@ export function BottomNav({ access, sections, raised, className, children }: Bot
         {children ? <li className="flex flex-1 justify-center">{children}</li> : null}
       </ul>
     </nav>
+  );
+}
+
+/** Where the inbox is a tab, the tab counts what the bell counts elsewhere. */
+function InboxItem({ access: { surface } }: { access: SurfaceAccess }) {
+  const t = useTranslations();
+  const count = useUnreadCount(surface);
+  return (
+    <>
+      <span className="relative px-4">
+        <SectionIcon section="inbox" />
+        <CountBadge count={count} />
+      </span>
+      {t('sections.inbox')}
+      {count > 0 ? <span className="sr-only">{t('notifications.unread', { count })}</span> : null}
+    </>
   );
 }
