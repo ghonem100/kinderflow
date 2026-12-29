@@ -55,9 +55,9 @@ export default {
       name: 'no-dependencies-in-shared',
       comment:
         '@kf/shared is isomorphic pure utilities with zero dependencies and no framework code (Blueprint §1). ' +
-        'It may import only its own files.',
+        'What it ships may import only its own files. Its tests may use a test runner.',
       severity: 'error',
-      from: { path: '^packages/shared/' },
+      from: { path: '^packages/shared/', pathNot: '^packages/shared/test/' },
       to: { pathNot: '^packages/shared/' },
     },
   ],

@@ -10,7 +10,8 @@
  * `configs/__fixtures__` — those files violate the custom rules on purpose and
  * must never break a real lint run.
  * `web` scopes the RTL and design-token rules to `apps/web` and `packages/ui`.
+ * `money` keeps arithmetic on amounts inside the money library, everywhere.
  */
-import { base, web } from './configs/eslint/index.mjs';
+import { base, money, web } from './configs/eslint/index.mjs';
 
-export default [...base, ...web];
+export default [...base, ...money, ...web];
