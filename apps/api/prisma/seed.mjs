@@ -4,8 +4,8 @@
  * Tier-1 system seed (KF-S0-API-003 requirement 4; Blueprint §4 "Seeds").
  *
  * Runs post-migrate on every deploy. Idempotent: roles, permissions,
- * role_permissions, subscription plans, global feature flags and prompt
- * versions converge to the same state however many times it runs.
+ * role_permissions, subscription plans and global feature flags
+ * converge to the same state however many times it runs.
  *
  * ---------------------------------------------------------------------------
  * WHY RAW `pg` AND NOT PRISMA CLIENT
@@ -70,14 +70,7 @@ if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 const DRY_RUN = process.argv.includes('--dry-run');
 
 /** The six M-001 tables, in FK-safe order. */
-const TABLES = [
-  'subscription_plans',
-  'roles',
-  'permissions',
-  'role_permissions',
-  'feature_flags',
-  'prompt_versions',
-];
+const TABLES = ['subscription_plans', 'roles', 'permissions', 'role_permissions', 'feature_flags'];
 
 /**
  * Subscription plans — exactly three (BRD D2), codes SMALL/MEDIUM/LARGE
@@ -114,26 +107,6 @@ const SUBSCRIPTION_PLANS = [
  * table would not be. Registered as DISC-026.
  */
 const FEATURE_FLAGS = [];
-
-/**
- * Prompt versions — the one template the MVP has.
- *
- * Blueprint §5: templates live in code (`apps/api/src/modules/ai/prompts/`) and
- * register themselves here at boot, named `daily-report@1.x.y`. That module does
- * not exist yet, and `report_drafts` (M-005) needs a valid FK target before it
- * does, so the placeholder row is seeded with `is_active = false` and a sentinel
- * hash. The AI task replaces the hash with the real digest and activates it.
- */
-const PROMPT_VERSIONS = [
-  {
-    promptId: 'daily-report',
-    version: '1.0.0',
-    // 64 zeros: a valid-shaped SHA-256 that no real template can produce, so an
-    // unreplaced placeholder is obvious rather than plausible.
-    contentHash: '0'.repeat(64),
-    isActive: false,
-  },
-];
 
 // ---------------------------------------------------------------------------
 
@@ -321,30 +294,6 @@ async function seedFeatureFlags(client) {
   throw new Error('seed: FEATURE_FLAGS is non-empty but no insert path is implemented.');
 }
 
-async function seedPromptVersions(client) {
-  const result = await client.query(
-    `INSERT INTO "prompt_versions" (prompt_id, version, content_hash, is_active)
-     SELECT src.prompt_id, src.version, src.content_hash, src.is_active
-       FROM unnest($1::text[], $2::text[], $3::text[], $4::boolean[])
-         AS src(prompt_id, version, content_hash, is_active)
-     ON CONFLICT (prompt_id, version) DO NOTHING`,
-    [
-      PROMPT_VERSIONS.map((p) => p.promptId),
-      PROMPT_VERSIONS.map((p) => p.version),
-      PROMPT_VERSIONS.map((p) => p.contentHash),
-      PROMPT_VERSIONS.map((p) => p.isActive),
-    ],
-  );
-  log(`prompt_versions: ${result.rowCount} inserted`);
-  await assertExactSet(
-    client,
-    'prompt_versions',
-    'prompt_id || $$@$$ || version',
-    PROMPT_VERSIONS.map((p) => `${p.promptId}@${p.version}`),
-    'prompt_versions',
-  );
-}
-
 /**
  * Keeps a year of monthly audit_log partitions ahead of today. It runs here
  * because partitions are DDL, which only kf_migrator may do, and the seed is the
@@ -377,7 +326,6 @@ async function main() {
     log(`  role_permissions   ${pairs.length}  (${unmapped.length} matrix cells map to no code)`);
     log(`  subscription_plans ${SUBSCRIPTION_PLANS.length}`);
     log(`  feature_flags      ${FEATURE_FLAGS.length}  (none defined — DISC-026)`);
-    log(`  prompt_versions    ${PROMPT_VERSIONS.length}`);
     return;
   }
 
@@ -395,7 +343,6 @@ async function main() {
     await seedRolePermissions(client);
     await seedSubscriptionPlans(client);
     await seedFeatureFlags(client);
-    await seedPromptVersions(client);
     await ensureAuditPartitions(client);
     await client.query('COMMIT');
 

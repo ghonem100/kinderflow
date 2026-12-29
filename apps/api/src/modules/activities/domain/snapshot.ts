@@ -1,6 +1,6 @@
 /**
  * What a text about a day is written from (SAD §7.2; KF-S4-RPT-002). The template reads
- * it today, and a model will read the same in Sprint 5. So it holds the first name, a
+ * it, and `modules/ai` makes its request of it. So it holds the first name, a
  * pseudonym and structured values, and nothing that a person typed: a note, what was
  * served and what was painted can name other people. Doses are medical and stay out.
  */
@@ -10,45 +10,10 @@ import type { ActivityPayload, LoggedActivityType } from '@kf/contracts';
 
 import { canonicalJson, type JsonValue } from '../../../shared-kernel/audit/canonical-json.ts';
 import { isoDay, minutesIn } from '../../../shared-kernel/time/calendar.ts';
+import type { Day, DayEvent } from '../../ai/index.ts';
 
-export type SnapshotEvent =
-  | {
-      readonly type: 'MEAL';
-      readonly at: string;
-      readonly meal: ActivityPayload<'MEAL'>['meal'];
-      readonly amount_eaten: ActivityPayload<'MEAL'>['amount_eaten'];
-    }
-  | {
-      readonly type: 'NAP';
-      readonly at: string;
-      readonly until: string;
-      readonly minutes: number;
-    }
-  | {
-      readonly type: 'DIAPER';
-      readonly at: string;
-      readonly kind: ActivityPayload<'DIAPER'>['kind'];
-    }
-  | { readonly type: 'MOOD'; readonly at: string; readonly mood: ActivityPayload<'MOOD'>['mood'] }
-  | {
-      readonly type: 'LEARNING';
-      readonly at: string;
-      readonly area: ActivityPayload<'LEARNING'>['area'];
-    }
-  /** That there is one. The family reads it beside the text. */
-  | { readonly type: 'NOTE'; readonly at: string };
-
-export interface DaySnapshot {
-  readonly version: 1;
-  readonly child: {
-    readonly pseudonym: string;
-    readonly first_name: { readonly ar: string; readonly en: string };
-  };
-  /** The calendar day at the branch. */
-  readonly date: string;
-  /** Oldest first. Times are the clock on the wall at the branch. */
-  readonly events: readonly SnapshotEvent[];
-}
+export type SnapshotEvent = DayEvent;
+export type DaySnapshot = Day;
 
 export interface DayActivity {
   readonly type: string;

@@ -11,6 +11,7 @@ export const TENANT_FIELD = 'tenantId' as const;
 /** Models the extension scopes, and that require an RLS policy. */
 export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set([
   'ActivityEntry',
+  'AiUsageDaily',
   'AttendanceAmendment',
   'AttendanceDay',
   'AttendanceEvent',
@@ -62,6 +63,7 @@ export const GLOBAL_MODELS: ReadonlySet<string> = new Set([
  */
 export const TENANT_SCOPED_TABLES: ReadonlySet<string> = new Set([
   'activity_entries',
+  'ai_usage_daily',
   'attendance_amendments',
   'attendance_days',
   'attendance_events',

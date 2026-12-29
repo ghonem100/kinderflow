@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { AiModule, AiWorkerModule } from '../ai/index.ts';
 import { AttendanceModule } from '../attendance/index.ts';
 import { ChildrenModule } from '../children/index.ts';
 import { IamModule, UserNames } from '../iam/index.ts';
@@ -30,7 +31,7 @@ import { MedicationController } from './presentation/medication.controller.ts';
 import { FamilyReportsController, ReportsController } from './presentation/reports.controller.ts';
 
 @Module({
-  imports: [AttendanceModule, ChildrenModule, IamModule, MediaModule],
+  imports: [AiModule, AttendanceModule, ChildrenModule, IamModule, MediaModule],
   controllers: [
     ActivitiesController,
     ExportsController,
@@ -62,7 +63,7 @@ export class ActivitiesModule {}
 
 /** What the module does when an event arrives, or the day ends. Worker process only. */
 @Module({
-  imports: [MadeFilesModule],
+  imports: [AiWorkerModule, MadeFilesModule],
   providers: [
     DayReader,
     DraftSchedule,

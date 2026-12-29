@@ -130,6 +130,27 @@ export const configSchema = z.object({
   /** Minutes before the branch closes at which the drafts of the day are written. */
   KF_REPORT_DRAFT_LEAD_MINUTES: z.coerce.number().int().min(0).max(720).default(60),
 
+  // --- AI drafts (KF-S5-AI-001, -006; SAD §7) ---------------------------------
+  /**
+   * `none` turns AI off for every nursery, and the standard template writes the drafts.
+   * `fake` answers without a network, and is refused in production.
+   */
+  KF_AI_PROVIDER: z.enum(['none', 'fake', 'anthropic']).default('none'),
+  KF_AI_MODEL: z.string().min(1).max(100).default('claude-opus-5-5'),
+  KF_AI_API_KEY: optional(z.string().min(1)),
+  /**
+   * True once an agreement says that the provider keeps no request and trains on none.
+   * Without it no day of a child is sent to one.
+   */
+  KF_AI_ZERO_RETENTION_CONFIRMED: booleanString.default(false),
+  /** For one answer. A malformed or missing answer is asked for once more. */
+  KF_AI_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(10_000),
+  /** What the model costs, in US dollars for a million tokens. For estimates only. */
+  KF_AI_INPUT_USD_PER_MTOK: z.coerce.number().min(0).default(4),
+  KF_AI_OUTPUT_USD_PER_MTOK: z.coerce.number().min(0).default(20),
+  /** The nightly report raises an alert for a nursery whose day cost more, in US dollars. */
+  KF_AI_COST_ALERT_USD: z.coerce.number().min(0).default(1),
+
   // --- Files (KF-S2-MEDIA-005) -----------------------------------------------
   /** Days until the storage of a deleted file is freed. Until then it can be restored. */
   KF_MEDIA_PURGE_AFTER_DAYS: z.coerce.number().int().min(0).max(3_650).default(30),
@@ -234,6 +255,15 @@ export interface AppConfig {
   readonly children: { readonly parentWithdrawnDays: number };
   readonly attendance: { readonly pickupStaleMinutes: number };
   readonly reports: { readonly draftLeadMinutes: number };
+  readonly ai: {
+    readonly provider: Env['KF_AI_PROVIDER'];
+    readonly model: string;
+    readonly apiKey: string | undefined;
+    readonly timeoutMs: number;
+    readonly inputUsdPerMtok: number;
+    readonly outputUsdPerMtok: number;
+    readonly costAlertUsd: number;
+  };
   readonly media: { readonly purgeAfterDays: number };
   readonly queue: {
     readonly prefix: string;
@@ -263,6 +293,24 @@ export class ConfigError extends Error {
   }
 }
 
+/** In every environment: a laptop with real data is no exception. */
+function aiProblemsOf(e: Env): string[] {
+  if (e.KF_AI_PROVIDER === 'fake' && e.NODE_ENV === 'production')
+    return ['KF_AI_PROVIDER: fake is refused when NODE_ENV is production'];
+  if (e.KF_AI_PROVIDER !== 'anthropic') return [];
+  return [
+    ...(e.KF_AI_API_KEY === undefined
+      ? ['KF_AI_API_KEY: is required when KF_AI_PROVIDER is anthropic']
+      : []),
+    ...(e.KF_AI_ZERO_RETENTION_CONFIRMED
+      ? []
+      : [
+          'KF_AI_ZERO_RETENTION_CONFIRMED: must be true when KF_AI_PROVIDER is anthropic, ' +
+            'and is only once the zero-retention agreement is signed',
+        ]),
+  ];
+}
+
 /**
  * Parses the environment. Throws `ConfigError` naming every bad variable at
  * once, so an operator fixes the deployment in one pass rather than one
@@ -287,6 +335,8 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     throw new ConfigError(
       missing.map((name) => `${name}: is required when NODE_ENV is ${e.NODE_ENV}`),
     );
+  const aiProblems = aiProblemsOf(e);
+  if (aiProblems.length > 0) throw new ConfigError(aiProblems);
   return Object.freeze({
     env: e.NODE_ENV,
     http: Object.freeze({ port: e.KF_API_PORT, trustedProxyHops: e.KF_TRUSTED_PROXY_HOPS }),
@@ -320,6 +370,15 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     children: Object.freeze({ parentWithdrawnDays: e.KF_PARENT_WITHDRAWN_DAYS }),
     attendance: Object.freeze({ pickupStaleMinutes: e.KF_PICKUP_STALE_MINUTES }),
     reports: Object.freeze({ draftLeadMinutes: e.KF_REPORT_DRAFT_LEAD_MINUTES }),
+    ai: Object.freeze({
+      provider: e.KF_AI_PROVIDER,
+      model: e.KF_AI_PROVIDER === 'fake' ? 'fake' : e.KF_AI_MODEL,
+      apiKey: e.KF_AI_API_KEY,
+      timeoutMs: e.KF_AI_TIMEOUT_MS,
+      inputUsdPerMtok: e.KF_AI_INPUT_USD_PER_MTOK,
+      outputUsdPerMtok: e.KF_AI_OUTPUT_USD_PER_MTOK,
+      costAlertUsd: e.KF_AI_COST_ALERT_USD,
+    }),
     media: Object.freeze({ purgeAfterDays: e.KF_MEDIA_PURGE_AFTER_DAYS }),
     queue: Object.freeze({
       prefix: e.KF_QUEUE_PREFIX,

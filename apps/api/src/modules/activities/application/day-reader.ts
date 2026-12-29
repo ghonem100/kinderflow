@@ -34,6 +34,8 @@ export class DayReader {
   async snapshot(day: Day & Pick<DailyReport, 'branchId'>): Promise<{
     readonly snapshot: DaySnapshot;
     readonly hash: string;
+    /** Oldest first. */
+    readonly activityIds: readonly string[];
   }> {
     const child = await this.prisma.client.child.findFirstOrThrow({ where: { id: day.childId } });
     const { timezone } = await this.prisma.client.branch.findFirstOrThrow({
@@ -42,6 +44,6 @@ export class DayReader {
     });
     const activities = (await this.entries([day]))(day);
     const snapshot = snapshotOf(child, day.date, timezone, activities);
-    return { snapshot, hash: hashOf(snapshot) };
+    return { snapshot, hash: hashOf(snapshot), activityIds: activities.map(({ id }) => id) };
   }
 }
