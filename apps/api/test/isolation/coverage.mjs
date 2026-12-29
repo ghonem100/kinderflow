@@ -646,6 +646,12 @@ export const ENDPOINT_PROBES = Object.freeze({
     incident_id: SOME_ID,
     reason: 'x',
   }),
+  announcementGet: byId('announcements', 'GET', '/announcements/{id}'),
+  announcementUpdate: byId('announcements', 'PATCH', '/announcements/{id}', {
+    content: { ar: { title: 'x', body: 'x' }, en: null },
+  }),
+  announcementRemove: byId('announcements', 'DELETE', '/announcements/{id}'),
+  announcementPublish: byId('announcements', 'POST', '/announcements/{id}/publish'),
   childFeedList: byId('children', 'GET', '/children/{id}/feed'),
   childDailyReportList: byId('children', 'GET', '/children/{id}/daily-reports'),
   childDailyReportGet: byId('children', 'GET', '/children/{id}/daily-reports/2026-09-01'),
@@ -729,12 +735,6 @@ export const ENDPOINT_PROBES = Object.freeze({
 export const NOT_SERVED = Object.freeze([
   'authMfaEnroll',
   'authMfaVerify',
-  'announcementList',
-  'announcementCreate',
-  'announcementGet',
-  'announcementUpdate',
-  'announcementRemove',
-  'announcementPublish',
   'notificationAcknowledge',
   'notificationPreferencesGet',
   'notificationPreferencesUpdate',
@@ -770,6 +770,9 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   childList: 'a foreign branch in the filter gives an empty list; children.integration.mjs',
   childCreate:
     'a foreign branch, classroom or guardian in the body is refused; children.integration.mjs',
+  announcementList: OWN_TENANT,
+  announcementCreate:
+    'a foreign branch or classroom in the body is 403 SCOPE_DENIED; announcements.integration.mjs',
   conversationList: 'a foreign child in the filter gives an empty list; messages.integration.mjs',
   incidentList:
     'a foreign branch or child in the filter gives an empty list; incidents.integration.mjs',

@@ -27,6 +27,9 @@ channels and the preferences. The tables of all of them are here since `M-005g`.
 - `MessagesService` sends, recalls and reads. What a parent writes to a teacher in the quiet hours of
   the branch waits for their end (BR-18). Each view with an escalation is a `SEC-MSG-001`.
 - `MessageDelivery` announces what waited, every minute, and `MessageNotices` tells the other side.
+- `AnnouncementsService`: everyone writes a draft, and an owner or a branch manager publishes it.
+  The audience is within the author's scope. What was published never changes; a correction is
+  another one with `follows_id`. `AnnouncementNotices` tells the families in the audience.
 - `InboxService` is what a person reads of it, and marks as read. Nobody reads another's.
 - **`SAFETY` cannot be switched off**, in `Notifier` and by a check in the database. It goes out by
   email too, also to a guardian without an account.
