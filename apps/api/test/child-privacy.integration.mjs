@@ -100,6 +100,7 @@ const READS = {
   childConsentsGet: ({ child }) => `/children/${child}/consents`,
   childDocumentList: ({ child }) => `/children/${child}/documents`,
   childAttendanceDayList: ({ child }) => `/children/${child}/attendance-days`,
+  childFeeAssignmentList: ({ child }) => `/children/${child}/fee-assignments`,
   childDailyReportList: ({ child }) => `/children/${child}/daily-reports`,
   childDailyReportGet: ({ child }) => `/children/${child}/daily-reports/2026-09-01`,
   childFeedList: ({ child }) => `/children/${child}/feed`,
