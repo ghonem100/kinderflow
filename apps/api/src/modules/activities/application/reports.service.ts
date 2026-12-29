@@ -14,7 +14,7 @@ import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
 import { dayOf, isoDay } from '../../../shared-kernel/time/calendar.ts';
 import { ChildAccess, type ChildRow } from '../../children/index.ts';
 import { requireNotApproved, requireStep } from '../domain/report-state.ts';
-import { ReportDrafter } from './drafter.ts';
+import { ReportDrafter, type Asking } from './drafter.ts';
 import {
   hasText,
   ReportReader,
@@ -87,14 +87,26 @@ export class ReportsService {
     });
   }
 
-  requestDraft(
+  /**
+   * When a model writes, the day is let go of meanwhile. A report that somebody changed in
+   * that time stays as they left it, and the caller is told.
+   */
+  async requestDraft(
     tenantId: string,
     access: Access,
     id: string,
     version: number,
   ): Promise<ReportDetail> {
+    let asking: Asking | undefined;
+    const detail = await this.change(tenantId, access, id, version, async (report) => {
+      const prepared = await this.drafter.prepare(report, access.userId);
+      if (prepared?.draft) await this.drafter.write(report, prepared.draft);
+      asking = prepared?.asking;
+    });
+    if (asking === undefined) return detail;
+    const draft = await this.drafter.ask(asking);
     return this.change(tenantId, access, id, version, async (report) => {
-      await this.drafter.draft(report, access.userId);
+      await this.drafter.write(report, draft);
     });
   }
 

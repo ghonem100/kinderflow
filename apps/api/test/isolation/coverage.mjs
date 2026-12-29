@@ -366,6 +366,10 @@ export const TABLE_FIXTURES = Object.freeze([
     }),
   },
   {
+    table: 'ai_usage_daily',
+    row: (tenantId) => ({ tenant_id: tenantId, date: aDay(), input_tokens: 1 }),
+  },
+  {
     table: 'outbox_events',
     row: (tenantId) => ({
       tenant_id: tenantId,
@@ -639,9 +643,6 @@ export const NOT_SERVED = Object.freeze([
   'notificationPreferencesUpdate',
   'pushSubscriptionCreate',
   'pushSubscriptionRemove',
-  'aiUsageGet',
-  'aiSettingsGet',
-  'aiSettingsUpdate',
 ]);
 
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
@@ -657,6 +658,9 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   organizationUpdate: OWN_TENANT,
   settingsGet: OWN_TENANT,
   settingsUpdate: OWN_TENANT,
+  aiUsageGet: OWN_TENANT,
+  aiSettingsGet: OWN_TENANT,
+  aiSettingsUpdate: OWN_TENANT,
   subscriptionGet: OWN_TENANT,
   featureFlagsGet: OWN_TENANT,
   branchList: OWN_TENANT,

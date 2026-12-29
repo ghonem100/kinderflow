@@ -67,14 +67,20 @@ const minutesAr = (minutes: number) =>
 
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
+/** The first line of a report, whoever wrote the rest. */
+export const titleOf = ({ child }: DaySnapshot): ReportText => ({
+  ar: `يوم ${child.first_name.ar} في الحضانة`,
+  en: `${child.first_name.en}’s day at nursery`,
+});
+
 /** Null when there is nothing to write about. */
-export function templateDraft({ child, events }: DaySnapshot): ReportText | null {
+export function templateDraft(snapshot: DaySnapshot): ReportText | null {
+  const { events } = snapshot;
   if (events.length === 0) return null;
   const of = <T extends SnapshotEvent['type']>(type: T): Of<T>[] =>
     events.filter((event): event is Of<T> => event.type === type);
-  const lines: (readonly [ar: string, en: string])[] = [
-    [`يوم ${child.first_name.ar} في الحضانة`, `${child.first_name.en}’s day at nursery`],
-  ];
+  const title = titleOf(snapshot);
+  const lines: (readonly [ar: string, en: string])[] = [[title.ar, title.en]];
   const say = (ar: string, en: string, items: readonly (readonly [string, string])[]) => {
     if (items.length > 0)
       lines.push([

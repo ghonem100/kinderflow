@@ -1,10 +1,11 @@
 /** Reports as staff and as families read them (KF-S4-RPT-003, -004). */
 import { Injectable } from '@nestjs/common';
 
-import type { DailyReport, Prisma } from '../../../generated/prisma/client.ts';
+import type { DailyReport, Prisma, ReportDraft } from '../../../generated/prisma/client.ts';
 import type { Access } from '../../../shared-kernel/auth/access.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { UserNames } from '../../iam/index.ts';
+import { DayWriter } from '../../ai/index.ts';
 import { DayReader } from './day-reader.ts';
 import { DayMedia, type ReportPhotos } from './day-media.ts';
 import { EntryReader, type EntryRead, type EntryRow } from './entries.ts';
@@ -31,8 +32,17 @@ export interface FamilyReport {
   readonly teacherName: string | null;
   readonly photos: ReportPhotos;
 }
+/** What asking for a draft does now, and what the last one was made of. */
+export interface Drafting {
+  readonly usesAi: boolean;
+  readonly canRedraft: boolean;
+  readonly draftsLeft: number | null;
+  readonly isFallback: boolean;
+  readonly activityIds: readonly string[];
+}
 export interface ReportDetail extends ReportSummary {
   readonly isStale: boolean;
+  readonly drafting: Drafting;
   readonly approver: { readonly id: string; readonly name: string } | null;
   readonly activities: readonly EntryRead[];
   readonly preview: FamilyReport | null;
@@ -46,6 +56,7 @@ export class ReportReader {
     private readonly entries: EntryReader,
     private readonly users: UserNames,
     private readonly media: DayMedia,
+    private readonly writer: DayWriter,
   ) {}
 
   /** All inside a unit of work, for reports that the caller was shown to reach. */
@@ -66,13 +77,18 @@ export class ReportReader {
     });
     const [summary] = await this.summaries(access, [report]);
     const [family] = await this.family([report]);
+    const last = await this.prisma.client.reportDraft.findFirst({
+      where: { dailyReportId: report.id },
+      orderBy: { id: 'desc' },
+    });
     const approver = report.approvedBy && {
       id: report.approvedBy,
       name: family!.teacherName ?? '',
     };
     return {
       ...summary!,
-      isStale: await this.isStale(report),
+      isStale: await this.isStale(report, last),
+      drafting: await this.drafting(summary!, last),
       approver: approver || null,
       activities: await this.entries.read(access, summary!.entries),
       preview: hasText(report) ? family! : null,
@@ -97,14 +113,27 @@ export class ReportReader {
   }
 
   /** The day changed after its last draft. An approved day cannot. */
-  private async isStale(report: DailyReport): Promise<boolean> {
+  private async isStale(report: DailyReport, last: ReportDraft | null): Promise<boolean> {
     if (!hasText(report) || report.approvedAt !== null) return false;
-    const last = await this.prisma.client.reportDraft.findFirst({
-      where: { dailyReportId: report.id },
-      orderBy: { id: 'desc' },
-      select: { inputHash: true },
-    });
     return last !== null && last.inputHash !== (await this.days.snapshot(report)).hash;
+  }
+
+  private async drafting(
+    { report, entries }: ReportSummary,
+    last: ReportDraft | null,
+  ): Promise<Drafting> {
+    const { isOn, draftsLeft } = await this.writer.state();
+    return {
+      usesAi: isOn,
+      // The first draft always comes, from the template if need be.
+      canRedraft:
+        report.approvedAt === null &&
+        entries.length > 0 &&
+        (draftsLeft !== 0 || report.contentSource === null),
+      draftsLeft,
+      isFallback: isOn && (last?.isFallback ?? false),
+      activityIds: last?.activityIds ?? [],
+    };
   }
 }
 

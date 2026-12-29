@@ -110,8 +110,9 @@ test('RPT-006 — what fails is tried again, holds up no other child, and ends i
   const { drafter } = worker;
   let tries = 0;
   worker.drafter = {
-    draft: (row, by) => {
-      if (row.childId !== child.id) return drafter.draft(row, by);
+    write: (...args) => drafter.write(...args),
+    prepare: (row, by) => {
+      if (row.childId !== child.id) return drafter.prepare(row, by);
       tries += 1;
       throw new Error('no draft today');
     },

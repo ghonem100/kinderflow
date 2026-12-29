@@ -14,15 +14,27 @@ import type { Access } from '../../../shared-kernel/auth/access.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { requireWritten } from '../../../shared-kernel/database/versioned.ts';
 import { requireStep } from '../domain/report-state.ts';
-import type { ReportText } from '../domain/template-draft.ts';
 
 export interface Content {
   readonly ar: string | null;
   readonly en: string | null;
 }
 export interface Draft {
-  readonly text: ReportText;
+  readonly source: 'TEMPLATE' | 'AI';
+  readonly text: Content;
   readonly inputHash: string;
+  /** What it tells, oldest first. */
+  readonly activityIds: readonly string[];
+  /** AI was asked for, and the template wrote it. */
+  readonly isFallback: boolean;
+  /** Who wrote it. Null for the template. */
+  readonly by: { readonly model: string; readonly promptVersionId: string } | null;
+  /** What it took. Null for the template, and for one that was written before. */
+  readonly took: {
+    readonly inputTokens: number;
+    readonly outputTokens: number;
+    readonly latencyMs: number;
+  } | null;
   /** Null when the schedule asked for it. */
   readonly requestedBy: string | null;
 }
@@ -36,14 +48,20 @@ export class ReportStore {
   constructor(private readonly prisma: PrismaService) {}
 
   /** A draft always waits for a person. The text it replaces is forgotten, and who read it. */
-  async draft(report: DailyReport, { text, inputHash, requestedBy }: Draft): Promise<DailyReport> {
-    const source = 'TEMPLATE' as const;
+  async draft(report: DailyReport, draft: Draft): Promise<DailyReport> {
+    const { source, text, inputHash, isFallback, by } = draft;
     const last = await this.prisma.client.reportDraft.findFirst({
       where: { dailyReportId: report.id },
       orderBy: { id: 'desc' },
-      select: { source: true, inputHash: true },
     });
-    if (last?.source !== source || last.inputHash !== inputHash)
+    const isLast =
+      last !== null &&
+      last.source === source &&
+      last.inputHash === inputHash &&
+      last.isFallback === isFallback &&
+      last.contentAr === text.ar &&
+      last.contentEn === text.en;
+    if (!isLast)
       await this.prisma.client.reportDraft.create({
         data: {
           tenantId: report.tenantId,
@@ -52,7 +70,12 @@ export class ReportStore {
           contentAr: text.ar,
           contentEn: text.en,
           inputHash,
-          requestedBy,
+          activityIds: [...draft.activityIds],
+          isFallback,
+          model: by?.model ?? null,
+          promptVersionId: by?.promptVersionId ?? null,
+          ...draft.took,
+          requestedBy: draft.requestedBy,
         },
       });
     const started = report.status === 'EMPTY' ? await this.step(report, 'DRAFTING') : report;

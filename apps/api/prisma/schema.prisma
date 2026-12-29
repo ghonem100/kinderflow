@@ -513,6 +513,7 @@ model Organization {
   subscriptions Subscription[]
   settings      TenantSettings?
   users         User[]
+  aiUsage       AiUsageDaily[]
 
   @@map("organizations")
 }
@@ -627,6 +628,10 @@ model TenantSettings {
   retentionYears    Int      @map("retention_years") @db.SmallInt
   /// UXD-04: a report is approved only by someone who opened it.
   requireReportOpen Boolean  @default(true) @map("require_report_open")
+  /// KF-S5-AI-007. Off until the owner turns it on.
+  aiDraftingEnabled Boolean  @default(false) @map("ai_drafting_enabled")
+  /// BOTH, AR or EN.
+  aiOutputLanguage  String   @default("BOTH") @map("ai_output_language") @db.VarChar(4)
   version           Int      @default(1)
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -1466,6 +1471,28 @@ model DailyReport {
   @@map("daily_reports")
 }
 
+/// Domain Part 3 row 50 (KF-S5-AI-006; BR-22). One day of a nursery, in its time zone.
+/// @kf-tenancy tenant-scoped
+model AiUsageDaily {
+  id             String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  date           DateTime @db.Date
+  inputTokens    Int      @default(0) @map("input_tokens")
+  outputTokens   Int      @default(0) @map("output_tokens")
+  /// Held for requests that are under way.
+  reservedTokens Int      @default(0) @map("reserved_tokens")
+  draftCount     Int      @default(0) @map("draft_count")
+  /// An estimate, in millionths of a US dollar.
+  costUsdMicros  Int      @default(0) @map("cost_usd_micros")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, date])
+  @@map("ai_usage_daily")
+}
+
 /// Domain Part 3 row 29. What a draft was made from and by what. Immutable, by trigger.
 /// The columns about a model stay NULL for a template.
 /// @kf-tenancy tenant-scoped
@@ -1482,6 +1509,11 @@ model ReportDraft {
   model           String?      @db.VarChar(100)
   inputTokens     Int?         @map("input_tokens")
   outputTokens    Int?         @map("output_tokens")
+  latencyMs       Int?         @map("latency_ms")
+  /// AI was asked for, and the template wrote it.
+  isFallback      Boolean      @default(false) @map("is_fallback")
+  /// Oldest first.
+  activityIds     String[]     @default([]) @map("activity_ids") @db.Uuid
   /// NULL when the schedule asked for it.
   requestedBy     String?      @map("requested_by") @db.Uuid
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)

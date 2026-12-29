@@ -39,6 +39,7 @@ import {
   activityEntryCreateRequestSchema,
   activityEntryUpdateRequestSchema,
   activitySyncRequestSchema,
+  aiSettingsUpdateRequestSchema,
   dailyReportRejectRequestSchema,
   dailyReportUpdateRequestSchema,
   pickupCreateRequestSchema,
@@ -70,6 +71,7 @@ import {
   ReportRejectDto,
   ReportUpdateDto,
 } from '../dist/modules/activities/presentation/reports.dto.js';
+import { AiSettingsUpdateDto } from '../dist/modules/ai/presentation/ai.dto.js';
 import {
   AttendanceAmendmentCreateDto,
   AttendanceEventCreateDto,
@@ -568,6 +570,16 @@ const AMENDED = {
   reason: text(1, 500),
 };
 CASES.push(
+  {
+    dto: AiSettingsUpdateDto,
+    schema: aiSettingsUpdateRequestSchema,
+    body: { drafting_enabled: true, output_language: 'BOTH' },
+    fields: {
+      drafting_enabled: { valid: [true, false], invalid: ['true', 1, null] },
+      output_language: { valid: ['BOTH', 'AR', 'EN'], invalid: ['both', 'FR', null] },
+    },
+    optional: ['drafting_enabled', 'output_language'],
+  },
   {
     dto: AttendanceAmendmentCreateDto,
     schema: attendanceAmendmentCreateRequestSchema,

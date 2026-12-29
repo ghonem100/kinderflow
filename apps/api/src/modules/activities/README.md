@@ -24,7 +24,7 @@
   `test/report-publication.test.mjs` proves that no other code publishes. It is permanent.
 - **`ReportStore`** makes every change of a report, **`ReportDays`** opens one: on a check-in, in
   the worker, or with the first activity. No other file writes to `daily_reports`.
-- **Drafts** are written from `domain/snapshot.ts`, which Sprint 5 sends to a model too. It holds
+- **Drafts** are written from `domain/snapshot.ts`, by the template or by `modules/ai`. It holds
   nothing that a person typed, and no doses. A new payload field stays out until it is named there.
 - **Before a branch closes**, `DraftSchedule` drafts what nobody drafted, `KF_REPORT_DRAFT_LEAD_MINUTES`
   ahead, and later what a tablet sends late. One job for a classroom and day. Nobody approves

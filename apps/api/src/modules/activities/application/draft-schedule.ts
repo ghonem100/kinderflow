@@ -1,15 +1,17 @@
 /**
  * Writes the drafts before the teachers go home (KF-S4-RPT-006; Blueprint §5). Worker
- * process. One job for a classroom and day, in a queue of its own: Sprint 5 puts a model
- * behind it, and a slow model must hold up nothing else.
+ * process. One job for a classroom and day, in a queue of its own, because a model can
+ * be behind it (KF-S5-AI-004), and a slow one must hold up nothing else.
  */
 import { Inject, Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import { PinoLogger } from 'nestjs-pino';
 
+import type { DailyReport } from '../../../generated/prisma/client.ts';
 import { runWithAuditContext } from '../../../shared-kernel/audit/audit-context.ts';
 import { APP_CONFIG, type AppConfig } from '../../../shared-kernel/config/config.schema.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { NonRetryableJobError } from '../../../shared-kernel/queue/queue-policy.ts';
 import { QueueRegistry } from '../../../shared-kernel/queue/queue.registry.ts';
 import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
 import type { TenantJobData } from '../../../shared-kernel/tenancy/worker-tenancy.ts';
@@ -22,6 +24,8 @@ export const REPORTS_QUEUE = 'daily-reports';
 const FIND = 'find-due';
 /** Branches close at different times, and activities still arrive after that. */
 const EVERY_MS = 15 * 60_000;
+const CLASSROOMS_AT_ONCE = 4;
+const CHILDREN_AT_ONCE = 4;
 
 export interface DraftJob extends TenantJobData {
   readonly classroomId: string;
@@ -51,7 +55,7 @@ export class DraftSchedule implements OnApplicationBootstrap {
         else await this.draft(job.data);
       },
       // The rest waits in the queue, however many classrooms close at three.
-      { concurrency: 1 },
+      { concurrency: CLASSROOMS_AT_ONCE },
     );
     await this.queues
       .queue(REPORTS_QUEUE)
@@ -77,7 +81,12 @@ export class DraftSchedule implements OnApplicationBootstrap {
         .add(
           'draft',
           { tenantId, classroomId, date },
-          { jobId: `draft-${classroomId}-${date}`, removeOnComplete: true },
+          {
+            jobId: `draft-${classroomId}-${date}`,
+            removeOnComplete: true,
+            // The DLQ has it. A child who comes later needs the name free again.
+            removeOnFail: true,
+          },
         );
   }
 
@@ -121,6 +130,9 @@ export class DraftSchedule implements OnApplicationBootstrap {
   /**
    * Only what nobody touched: a report that a teacher sent back waits for the teacher.
    * One child that fails holds up no other, and a retry finds the rest done.
+   *
+   * Where the model failed, the template wrote the draft, so there is nothing to retry. The
+   * job goes to the DLQ all the same, and that is an alert.
    */
   async draft({ tenantId, classroomId, date }: DraftJob): Promise<void> {
     const reports = await this.prisma.unitOfWork(tenantId, () =>
@@ -131,8 +143,9 @@ export class DraftSchedule implements OnApplicationBootstrap {
       }),
     );
     const errors: unknown[] = [];
-    for (const { id, childId } of reports)
-      await runWithAuditContext({ actorId: null, traceId: `draft-${id}`, ip: null }, () =>
+    let fallbacks = 0;
+    const inOneGo = async ({ id, childId }: { id: string; childId: string }) => {
+      const ofReport = <T>(use: (report: DailyReport) => Promise<T>): Promise<T | null> =>
         this.prisma.unitOfWork(tenantId, async () => {
           // As whoever logs or approves does.
           await raw().$queryRaw`
@@ -140,10 +153,36 @@ export class DraftSchedule implements OnApplicationBootstrap {
           const report = await this.prisma.client.dailyReport.findFirst({
             where: { id, status: 'EMPTY' },
           });
-          if (report) await this.drafter.draft(report, null);
-        }),
-      ).catch((error: unknown) => errors.push(error));
+          return report && use(report);
+        });
+      const asking = await ofReport(async (report) => {
+        const prepared = await this.drafter.prepare(report, null);
+        if (prepared?.draft) await this.drafter.write(report, prepared.draft);
+        return prepared?.asking ?? null;
+      });
+      if (asking === null) return;
+      const draft = await this.drafter.ask(asking);
+      if (draft.isFallback) fallbacks += 1;
+      await ofReport((report) => this.drafter.write(report, draft));
+    };
+    const waiting = [...reports];
+    const lane = async () => {
+      for (let next = waiting.shift(); next; next = waiting.shift()) {
+        const report = next;
+        await runWithAuditContext({ actorId: null, traceId: `draft-${report.id}`, ip: null }, () =>
+          inOneGo(report),
+        ).catch((error: unknown) => errors.push(error));
+      }
+    };
+    await Promise.all(Array.from({ length: CHILDREN_AT_ONCE }, lane));
     if (errors.length > 0)
       throw new AggregateError(errors, `${errors.length} of ${reports.length} drafts failed`);
+    if (fallbacks > 0) {
+      this.logger.error(
+        { tenantId, classroomId, date, fallbacks, reports: reports.length },
+        'the model wrote no draft, so the template did',
+      );
+      throw new NonRetryableJobError(`${fallbacks} of ${reports.length} drafts fell back`);
+    }
   }
 }

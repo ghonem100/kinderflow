@@ -225,4 +225,11 @@ test('a draft is kept as it was made', async () => {
     tx([`UPDATE report_drafts SET content_ar = 'y' WHERE id = $1`, [draft.id]]),
     violates('report_drafts_immutable'),
   );
+  // Who wrote it is always known (KF-S5-AI-002).
+  const by = { daily_report_id: draft.daily_report_id, input_hash: draft.input_hash };
+  for (const over of [{ source: 'AI' }, { source: 'TEMPLATE', model: 'x' }])
+    await assert.rejects(
+      add('report_drafts', { ...by, content_ar: 'y', ...over }),
+      violates('report_drafts_ai_check'),
+    );
 });

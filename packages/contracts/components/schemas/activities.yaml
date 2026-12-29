@@ -802,7 +802,9 @@ ReportDrafting:
       description: AI writes the next draft. False means the standard template.
     can_redraft:
       type: boolean
-      description: False once the report is approved, on a day without activities, and when the quota is used up.
+      description: >-
+        False once the report is approved, on a day without activities, and when the quota is used up. The
+        first draft always comes, from the template if need be.
     redrafts_left:
       type: [integer, 'null']
       description: About how many drafts the quota of today still allows. Null without a limit.

@@ -39,13 +39,13 @@ export const reportView = (detail: ReportDetail): Schemas['DailyReport'] => ({
   ...summaryView(detail),
   content: detail.preview && contentOf(detail.preview),
   is_stale: detail.isStale,
-  // Until KF-S5-AI-004 the standard template writes every draft.
+  // Not which model or prompt, and not what it cost (FL-10).
   drafting: {
-    uses_ai: false,
-    can_redraft: detail.report.approvedAt === null && detail.entries.length > 0,
-    redrafts_left: null,
-    is_fallback: false,
-    activity_ids: detail.preview ? detail.entries.map(({ id }) => id) : [],
+    uses_ai: detail.drafting.usesAi,
+    can_redraft: detail.drafting.canRedraft,
+    redrafts_left: detail.drafting.draftsLeft,
+    is_fallback: detail.drafting.isFallback,
+    activity_ids: [...detail.drafting.activityIds],
   },
   approved_by: detail.approver && {
     id: detail.approver.id,
