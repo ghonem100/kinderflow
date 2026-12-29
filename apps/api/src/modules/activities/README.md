@@ -28,3 +28,15 @@
   nothing that a person typed, and no doses. A new payload field stays out until it is named there.
 - **The preview is the published report**: `ReportReader.family` and `publishedView` make both.
 - **Doses** are not part of a report, because one may be given after the approval.
+
+## Medication (FL-08)
+
+- **A guardian signs, a manager approves.** The signature is of the parent's account, or of a paper
+  that staff hold, and then they name the guardian. The family withdraws it at any time, at once.
+- **Whether a dose may be given** is decided by `refusalOf` in `domain/medication.ts`, by the
+  server's clock at the branch. A trigger checks it again. One authorization is one dose a day; for
+  two a day the family signs twice.
+- **A dose** repeats what was authorized, and never changes. `DosesService` puts it into the day
+  of the child too, where nobody edits it, and tells the rest with `MedicationAdministered`.
+- **Values stay out of the audit log**, because they are medical.
+- **What is due** (`CareDueService`) is worked out on every read, for the children who came.

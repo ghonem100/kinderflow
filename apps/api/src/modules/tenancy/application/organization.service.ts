@@ -11,7 +11,7 @@ import {
   requireWritten,
 } from '../../../shared-kernel/database/versioned.ts';
 import { checkQuietHours } from '../domain/rules.ts';
-import { fromTimeColumn, toTimeColumn } from '../infrastructure/time-of-day.ts';
+import { fromTimeColumn, toTimeColumn } from '../../../shared-kernel/time/calendar.ts';
 
 export interface OrganizationChanges {
   readonly name?: { readonly ar: string; readonly en: string };

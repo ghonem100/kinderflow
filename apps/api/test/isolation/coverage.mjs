@@ -530,6 +530,49 @@ export const ENDPOINT_PROBES = Object.freeze({
   dailyReportReject: byId('daily_reports', 'POST', '/daily-reports/{id}/reject', { note: 'x' }),
   childDailyReportList: byId('children', 'GET', '/children/{id}/daily-reports'),
   childDailyReportGet: byId('children', 'GET', '/children/{id}/daily-reports/2026-09-01'),
+  classroomCareDueGet: byId('classrooms', 'GET', '/classrooms/{id}/care-due'),
+  childMedicationAuthorizationList: byId(
+    'children',
+    'GET',
+    '/children/{id}/medication-authorizations',
+  ),
+  childMedicationAuthorizationCreate: byId(
+    'children',
+    'POST',
+    '/children/{id}/medication-authorizations',
+    {
+      medication_name: 'x',
+      dose: 'x',
+      route: 'x',
+      window_start: '12:00',
+      window_end: '14:00',
+      valid_from: '2026-01-01',
+      valid_until: '2026-01-02',
+      signature: { signed_name: 'x' },
+    },
+  ),
+  childMedicationAuthorizationApprove: byId(
+    'children',
+    'POST',
+    `/children/{id}/medication-authorizations/${SOME_ID}/approve`,
+  ),
+  childMedicationAuthorizationRevoke: byId(
+    'children',
+    'POST',
+    `/children/{id}/medication-authorizations/${SOME_ID}/revoke`,
+    { reason: 'x' },
+  ),
+  childMedicationAdministrationList: byId(
+    'children',
+    'GET',
+    '/children/{id}/medication-administrations',
+  ),
+  medicationAdministrationCreate: byId(
+    'medication_authorizations',
+    'POST',
+    '/medication-administrations',
+    { client_event_id: SOME_ID, authorization_id: '{id}' },
+  ),
   childDocumentList: byId('children', 'GET', '/children/{id}/documents'),
   childDocumentCreate: byId('children', 'POST', '/children/{id}/documents', {
     type: 'OTHER',
@@ -562,14 +605,6 @@ export const NOT_SERVED = Object.freeze([
   'authMfaEnroll',
   'authMfaVerify',
   'childFeedList',
-  'childMedicationAdministrationList',
-  'childMedicationAuthorizationApprove',
-  'childMedicationAuthorizationCreate',
-  'childMedicationAuthorizationList',
-  'childMedicationAuthorizationRevoke',
-  'classroomCareDueGet',
-  'medicationAdministrationCreate',
-  'medicationAuthorizationList',
   'notificationList',
   'notificationMarkRead',
 ]);
@@ -605,6 +640,8 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   activityEntryBatchCreate: 'a foreign child is REJECTED on its own; activities.integration.mjs',
   activityEntrySync: 'one path with activityEntryBatchCreate; activities.integration.mjs',
   dailyReportList: 'a foreign classroom in the filter gives an empty list; reports.integration.mjs',
+  medicationAuthorizationList:
+    'a foreign branch in the filter gives an empty list; medication.integration.mjs',
   attendanceReviewList: 'a foreign branch in the filter gives an empty list; sync.integration.mjs',
   syncStateGet: 'a foreign branch in the query is 403 SCOPE_DENIED; sync.integration.mjs',
   attendanceAmendmentList:
