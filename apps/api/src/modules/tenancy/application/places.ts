@@ -33,6 +33,15 @@ export class Places {
     );
   }
 
+  /** Inside a unit of work: the open branches, each with its classrooms, closed ones included. */
+  all() {
+    return this.prisma.client.branch.findMany({
+      where: { status: { not: 'ARCHIVED' }, deletedAt: null },
+      include: { classrooms: { where: { deletedAt: null }, orderBy: { id: 'asc' } } },
+      orderBy: { id: 'asc' },
+    });
+  }
+
   /**
    * Inside a unit of work: the branch, which cannot be archived until the transaction
    * ends. Lock the branch before one of its classrooms.

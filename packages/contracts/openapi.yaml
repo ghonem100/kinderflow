@@ -146,6 +146,8 @@ paths:
 
   /children:
     $ref: './paths/children.yaml#/children'
+  /children/import:
+    $ref: './paths/imports.yaml#/childImport'
   /children/{id}:
     $ref: './paths/children.yaml#/child'
   /children/{id}/withdraw:
@@ -336,6 +338,10 @@ paths:
     $ref: './paths/platform.yaml#/tenants'
   /platform/tenants/{id}:
     $ref: './paths/platform.yaml#/tenant'
+  /platform/tenants/{id}/setup:
+    $ref: './paths/platform.yaml#/tenantSetup'
+  /platform/tenants/{id}/import-check:
+    $ref: './paths/imports.yaml#/tenantImportCheck'
   /platform/tenants/{id}/suspend:
     $ref: './paths/platform.yaml#/tenantSuspend'
   /platform/tenants/{id}/reactivate:

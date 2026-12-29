@@ -1669,6 +1669,7 @@ export const ar = {
       'SETTINGS-UPDATED': 'تعديل الإعدادات',
       'TENANT-ACTIVATED': 'تفعيل الحضانة',
       'TENANT-PROVISIONED': 'إنشاء الحضانة',
+      'DATA-IMPORTED': 'استيراد بيانات من ملف',
       'USER-ACTIVATED': 'تفعيل حساب',
       'USER-DEACTIVATED': 'إيقاف حساب',
       'USER-INVITED': 'دعوة موظف',

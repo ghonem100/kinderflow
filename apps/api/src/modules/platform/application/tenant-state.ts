@@ -21,6 +21,13 @@ interface Counts {
   readonly active_users_7d: number;
   readonly last_active_at: Date | null;
   readonly waiting: number;
+  readonly owners: number;
+  readonly other_staff: number;
+  readonly classrooms: number;
+  readonly fee_plans: number;
+  /** Children in care with a fee plan that runs or is still to start. */
+  readonly with_plan: number;
+  readonly first_invoice_at: Date | null;
 }
 export interface TenantState extends Counts {
   readonly plan: PlanCode | null;
@@ -58,7 +65,23 @@ export class TenantStates {
              (SELECT max(rotated_at) FROM refresh_token_families) AS last_active_at,
              (SELECT count(*)::int FROM outbox_events WHERE processed_at IS NULL)
              + (SELECT count(*)::int FROM notifications
-                 WHERE status = 'PENDING' AND (send_at IS NULL OR send_at <= now())) AS waiting`;
+                 WHERE status = 'PENDING' AND (send_at IS NULL OR send_at <= now())) AS waiting,
+             (SELECT count(DISTINCT u.id)::int
+                FROM users u JOIN user_roles g ON g.user_id = u.id JOIN roles r ON r.id = g.role_id
+               WHERE u.status = 'ACTIVE' AND u.deleted_at IS NULL AND r.code = 'OWNER') AS owners,
+             (SELECT count(DISTINCT u.id)::int
+                FROM users u JOIN user_roles g ON g.user_id = u.id JOIN roles r ON r.id = g.role_id
+               WHERE u.status IN ('ACTIVE', 'INVITED') AND u.deleted_at IS NULL
+                 AND r.code NOT IN ('OWNER', 'PARENT')) AS other_staff,
+             (SELECT count(*)::int FROM classrooms
+               WHERE status = 'ACTIVE' AND deleted_at IS NULL) AS classrooms,
+             (SELECT count(*)::int FROM fee_plans WHERE archived_at IS NULL) AS fee_plans,
+             (SELECT count(*)::int FROM children c
+               WHERE c.withdrawn_on IS NULL AND c.deleted_at IS NULL
+                 AND EXISTS (SELECT 1 FROM fee_assignments a
+                              WHERE a.tenant_id = c.tenant_id AND a.child_id = c.id
+                                AND (a.ends_on IS NULL OR a.ends_on >= current_date))) AS with_plan,
+             (SELECT min(issued_at) FROM invoices) AS first_invoice_at`;
     const active = await this.plans.active();
     return { ...counts!, plan: active?.plan ?? null, limits: active?.limits ?? null };
   }

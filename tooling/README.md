@@ -4,14 +4,15 @@ Repository-internal tooling that backs the CI gates. Not shipped, not imported b
 
 Per Blueprint §1 and Sprint 0 Guide §1.2, this directory holds:
 
-| Package             | Purpose                                                                                               | Gate  | Status                 |
-| ------------------- | ----------------------------------------------------------------------------------------------------- | ----- | ---------------------- |
-| `migration-lint/`   | RLS-class annotation checker — fails when a new tenant table lands without a policy class             | TR-01 | `KF-S0-CI-003` — live  |
-| `tenancy-manifest/` | Generates the model manifest that the Prisma tenancy extension and the migration linter both consume  | TR-10 | `KF-S0-RLS-001` — live |
-| `depcruise/`        | Module-boundary rules — forbids cross-module deep imports and `domain → nest` imports (Blueprint §3)  | TR-02 | `KF-S0-CI-002` — live  |
-| `security/`         | Self-test proving gitleaks and `pnpm audit` still fail on a planted secret and a known advisory       | —     | `KF-S0-CI-004` — live  |
-| `mutation/`         | Changes the built money and discount code one thing at a time; fails when the tests notice too little | DR-05 | `KF-S6-QA-001` — live  |
-| `generators/`       | OpenAPI → TS types, Postman collection, design-token build pipeline                                   | —     | not created yet        |
+| Package             | Purpose                                                                                               | Gate  | Status                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------- | ----- | ----------------------- |
+| `migration-lint/`   | RLS-class annotation checker — fails when a new tenant table lands without a policy class             | TR-01 | `KF-S0-CI-003` — live   |
+| `tenancy-manifest/` | Generates the model manifest that the Prisma tenancy extension and the migration linter both consume  | TR-10 | `KF-S0-RLS-001` — live  |
+| `depcruise/`        | Module-boundary rules — forbids cross-module deep imports and `domain → nest` imports (Blueprint §3)  | TR-02 | `KF-S0-CI-002` — live   |
+| `security/`         | Self-test proving gitleaks and `pnpm audit` still fail on a planted secret and a known advisory       | —     | `KF-S0-CI-004` — live   |
+| `mutation/`         | Changes the built money and discount code one thing at a time; fails when the tests notice too little | DR-05 | `KF-S6-QA-001` — live   |
+| `import-template/`  | Writes the workbooks that a nursery fills in for the data import, in Arabic and English               | —     | `KF-S8-PLAT-001` — live |
+| `generators/`       | OpenAPI → TS types, Postman collection, design-token build pipeline                                   | —     | not created yet         |
 
 Members are plain script directories, not workspace packages. `pnpm-workspace.yaml` globs `tooling/*`, but pnpm skips a directory with no `package.json`, and none of these need one — each is a self-contained `node` script invoked by a root script, which is the precedent set by `pnpm lint:rules` in `KF-S0-INFRA-003`.
 

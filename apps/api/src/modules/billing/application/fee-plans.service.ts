@@ -72,16 +72,33 @@ export class FeePlansService {
   }
 
   create(tenantId: string, input: PlanInput): Promise<SeenPlan> {
-    return this.prisma.unitOfWork(tenantId, async () => {
-      if (input.components.some(({ id }) => id !== undefined)) requireValid(unknownComponent);
-      const { id } = await this.prisma.client.feePlan.create({
-        data: { tenantId, nameAr: input.name.ar, nameEn: input.name.en, currency: CURRENCY },
-      });
-      await this.writeComponents(id, [], input.components);
-      const plan = await this.find(id);
-      await this.outbox.publish('FeePlanChanged', { fee_plan_id: plan.id, change: 'created' });
-      await this.audited('FEE-PLAN-CREATED', null, plan);
-      return plan;
+    return this.prisma.unitOfWork(tenantId, () => this.createHere(input));
+  }
+
+  /** Inside a unit of work. */
+  async createHere(input: PlanInput): Promise<SeenPlan> {
+    if (input.components.some(({ id }) => id !== undefined)) requireValid(unknownComponent);
+    const { id } = await this.prisma.client.feePlan.create({
+      data: {
+        tenantId: getTenantStore()!.tenantId!,
+        nameAr: input.name.ar,
+        nameEn: input.name.en,
+        currency: CURRENCY,
+      },
+    });
+    await this.writeComponents(id, [], input.components);
+    const plan = await this.find(id);
+    await this.outbox.publish('FeePlanChanged', { fee_plan_id: plan.id, change: 'created' });
+    await this.audited('FEE-PLAN-CREATED', null, plan);
+    return plan;
+  }
+
+  /** Inside a unit of work: those that a child can still be given. */
+  open(): Promise<{ id: string; nameAr: string; nameEn: string }[]> {
+    return this.prisma.client.feePlan.findMany({
+      where: { archivedAt: null },
+      select: { id: true, nameAr: true, nameEn: true },
+      orderBy: { id: 'asc' },
     });
   }
 

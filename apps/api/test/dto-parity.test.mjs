@@ -13,11 +13,13 @@ import {
   branchCreateRequestSchema,
   branchUpdateRequestSchema,
   childCreateRequestSchema,
+  childImportRequestSchema,
   childUpdateRequestSchema,
   childWithdrawRequestSchema,
   classroomCreateRequestSchema,
   classroomUpdateRequestSchema,
   consentUpdateRequestSchema,
+  importCheckRequestSchema,
   conversationCreateRequestSchema,
   conversationEscalateRequestSchema,
   conversationReadRequestSchema,
@@ -202,6 +204,10 @@ import {
   OrganizationUpdateDto,
   SettingsUpdateDto,
 } from '../dist/modules/tenancy/presentation/tenancy.dto.js';
+import {
+  ChildImportDto,
+  ImportCheckDto,
+} from '../dist/modules/onboarding/presentation/import.dto.js';
 import { createValidationPipe } from '../dist/shared-kernel/http/validation.pipe.js';
 
 const EMAILS = {
@@ -217,6 +223,10 @@ const integer = (min, max) => ({
   valid: [min, max],
   invalid: [min - 1, max + 1, min + 0.5, String(min), null],
 });
+const BASE64 = {
+  valid: ['A', 'UEsDBBQ+/w=='],
+  invalid: ['', 'a b', 'data:x;base64,AA==', 'A===', 'A'.repeat(2_800_001), 5, null],
+};
 const nullable = ({ valid, invalid }) => ({
   valid: [...valid, null],
   invalid: invalid.filter((value) => value !== null),
@@ -570,6 +580,20 @@ const CASES = [
     body: { reason: REASON.valid[0] },
     fields: { reason: REASON },
     optional: [],
+  },
+  {
+    dto: ImportCheckDto,
+    schema: importCheckRequestSchema,
+    body: { file: 'UEsDBA==' },
+    fields: { file: BASE64 },
+    optional: [],
+  },
+  {
+    dto: ChildImportDto,
+    schema: childImportRequestSchema,
+    body: { file: 'UEsDBA==' },
+    fields: { file: BASE64, confirm: { valid: [true, false], invalid: ['true', 1, null] } },
+    optional: ['confirm'],
   },
   {
     dto: FlagUpdateDto,

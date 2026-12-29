@@ -128,6 +128,41 @@ tenant:
       '429':
         $ref: '../components/responses.yaml#/responses/TooManyRequests'
 
+tenantSetup:
+  get:
+    tags: [platform]
+    operationId: platformTenantSetupGet
+    summary: How far a nursery is set up
+    description: >-
+      The steps from an empty nursery to its first invoice, in order. They are worked out from what
+      the nursery has, so everybody of the platform sees the same. Counts only.
+    x-permission-code: platform:tenant:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The steps.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/TenantSetup'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
 tenantSuspend:
   post:
     tags: [platform]

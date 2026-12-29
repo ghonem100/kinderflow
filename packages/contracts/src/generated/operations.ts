@@ -624,6 +624,15 @@ export const OPERATIONS: readonly OperationContract[] = [
     idempotency: 'optional',
   },
   {
+    operationId: 'childImport',
+    method: 'post',
+    path: '/children/import',
+    permissionCode: 'child:create',
+    rateLimitTier: 'RL-B',
+    auditEvents: ['DATA-IMPORTED', 'SEC-DATA-003', 'FEE-PLAN-CREATED', 'FEE-ASSIGNMENT-CREATED'],
+    idempotency: 'optional',
+  },
+  {
     operationId: 'childList',
     method: 'get',
     path: '/children',
@@ -1650,6 +1659,15 @@ export const OPERATIONS: readonly OperationContract[] = [
     idempotency: 'optional',
   },
   {
+    operationId: 'platformTenantImportCheck',
+    method: 'post',
+    path: '/platform/tenants/{id}/import-check',
+    permissionCode: 'platform:tenant:update',
+    rateLimitTier: 'RL-B',
+    auditEvents: [],
+    idempotency: 'optional',
+  },
+  {
     operationId: 'platformTenantList',
     method: 'get',
     path: '/platform/tenants',
@@ -1674,6 +1692,15 @@ export const OPERATIONS: readonly OperationContract[] = [
     permissionCode: 'platform:tenant:update',
     rateLimitTier: 'RL-B',
     auditEvents: ['SEC-PLAT-002'],
+    idempotency: 'optional',
+  },
+  {
+    operationId: 'platformTenantSetupGet',
+    method: 'get',
+    path: '/platform/tenants/{id}/setup',
+    permissionCode: 'platform:tenant:read',
+    rateLimitTier: 'RL-B',
+    auditEvents: [],
     idempotency: 'optional',
   },
   {

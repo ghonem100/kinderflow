@@ -32,6 +32,8 @@ export interface GuardianProfile {
 }
 
 export interface GuardianLink {
+  /** Of the guardian that `profile` makes, when they must not be registered twice. */
+  readonly new_id?: string;
   readonly guardian_id?: string;
   readonly profile?: GuardianProfile;
   readonly relationship: GuardianRelationship;
@@ -177,7 +179,7 @@ export class GuardianService {
    */
   async link(access: Access, child: Child, link: GuardianLink, pointer = ''): Promise<LinkRow> {
     const guardianId = link.profile
-      ? (await this.create(child.tenantId, link.profile)).id
+      ? (await this.create(child.tenantId, link.profile, link.new_id)).id
       : (await this.registered(access, link.guardian_id!, pointer)).id;
     const linked = await this.prisma.client.childGuardian.count({
       where: { childId: child.id, guardianId },
@@ -400,9 +402,10 @@ export class GuardianService {
     );
   }
 
-  private create(tenantId: string, profile: GuardianProfile): Promise<Guardian> {
+  private create(tenantId: string, profile: GuardianProfile, id?: string): Promise<Guardian> {
     return this.prisma.client.guardian.create({
       data: {
+        ...present({ id }),
         tenantId,
         fullName: profile.full_name,
         phone: profile.phone,

@@ -9,6 +9,7 @@ import type { TenantHealth } from '../application/health.service.ts';
 import type { TenantDetail } from '../application/lifecycle.service.ts';
 import type { TenantState } from '../application/tenant-state.ts';
 import { statusOf } from '../domain/grant.ts';
+import { setupSteps } from '../domain/setup.ts';
 
 type Schemas = components['schemas'];
 
@@ -59,6 +60,17 @@ export const detailView = ({ tenant, state }: TenantDetail): Schemas['PlatformTe
         },
 });
 
+export const setupView = ({ tenant, state }: TenantDetail): Schemas['TenantSetup'] => ({
+  started_at: tenant.createdAt.toISOString(),
+  first_invoice_at: iso(state.first_invoice_at),
+  steps: setupSteps(state),
+});
+
+const progressOf = (state: TenantState): Schemas['TenantHealth']['setup'] => {
+  const steps = setupSteps(state);
+  return { done: steps.filter(({ done }) => done).length, steps: steps.length };
+};
+
 export const healthView = ({ tenant, state, traffic }: TenantHealth): Schemas['TenantHealth'] => ({
   tenant_id: tenant.id,
   name: nameOf(tenant),
@@ -70,6 +82,7 @@ export const healthView = ({ tenant, state, traffic }: TenantHealth): Schemas['T
   errors_24h: traffic.errors,
   usage: usageView(state),
   limits: state.limits,
+  setup: progressOf(state),
 });
 
 export const flagView = (flag: AdminFlag): Schemas['PlatformFlag'] => ({

@@ -67,6 +67,7 @@ import {
     PaymentsService,
     UserNames,
   ],
+  exports: [FeeAssignmentsService, FeePlansService],
 })
 export class BillingModule {}
 

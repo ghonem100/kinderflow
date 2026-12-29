@@ -1693,6 +1693,7 @@ export const en: Messages = {
       'SETTINGS-UPDATED': 'Settings changed',
       'TENANT-ACTIVATED': 'Nursery activated',
       'TENANT-PROVISIONED': 'Nursery created',
+      'DATA-IMPORTED': 'Data imported from a file',
       'USER-ACTIVATED': 'Account activated',
       'USER-DEACTIVATED': 'Account deactivated',
       'USER-INVITED': 'Member of staff invited',
