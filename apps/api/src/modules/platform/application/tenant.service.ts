@@ -42,12 +42,6 @@ export class TenantService {
     return this.prisma.unitOfWork(null, () => this.registry.list(status, keyset));
   }
 
-  async get(id: string): Promise<Tenant> {
-    const tenant = await this.prisma.unitOfWork(null, () => this.registry.find(id));
-    if (!tenant) throw new AppError('RESOURCE_NOT_FOUND');
-    return tenant;
-  }
-
   /** `fingerprint` names the caller, the key and the body (`fingerprintOf`). */
   async provision(fingerprint: string, request: ProvisionRequest): Promise<Provisioned> {
     const id = requestUuid('tenant', fingerprint);

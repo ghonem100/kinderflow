@@ -235,6 +235,7 @@ test('kf_resolver reads the named columns and nothing else, and nobody can becom
       'organizations.deleted_at:SELECT',
       'organizations.id:SELECT',
       'organizations.slug:SELECT',
+      'organizations.status:SELECT',
       'outbox_events.processed_at:SELECT',
       'outbox_events.tenant_id:SELECT',
       'payments.id:SELECT',

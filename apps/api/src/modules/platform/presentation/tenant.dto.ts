@@ -1,7 +1,20 @@
 /** Bodies and queries of §2.17; `test/dto-parity.test.mjs` holds them to `@kf/contracts`. */
 import { LIFECYCLE_STATUS, PLAN_CODE } from '@kf/contracts';
 import type { LifecycleStatus, PlanCode } from '@kf/contracts';
-import { IsEmail, IsIn, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { applyDecorators } from '@nestjs/common';
 
 import { PageQueryDto } from '../../../shared-kernel/http/pagination.ts';
 import { IfPresent, IsNested, IsPhone, NameDto } from '../../../shared-kernel/http/validators.ts';
@@ -40,4 +53,40 @@ export class TenantListQueryDto extends PageQueryDto {
   @IsOptional()
   @IsIn(LIFECYCLE_STATUS)
   readonly 'filter[status]'?: LifecycleStatus;
+}
+
+const IsReason = () => applyDecorators(IsString(), Length(10, 500), Matches(/\S/));
+
+export class TenantSuspendDto {
+  @IsReason()
+  readonly reason!: string;
+
+  @IfPresent()
+  @IsInt()
+  @Min(0)
+  @Max(90)
+  readonly parent_read_only_days?: number;
+}
+
+export class TenantReactivateDto {
+  @IfPresent()
+  @IsReason()
+  readonly reason?: string;
+}
+
+export class TenantDeletionDto {
+  @IsReason()
+  readonly reason!: string;
+
+  @IsString()
+  @Length(1, 63)
+  readonly confirm_slug!: string;
+}
+
+export class FlagUpdateDto {
+  @IsBoolean()
+  readonly enabled!: boolean;
+
+  @IsReason()
+  readonly reason!: string;
 }

@@ -65,7 +65,7 @@ mediaUploads:
       '429':
         $ref: '../components/responses.yaml#/responses/TooManyRequests'
       '503':
-        description: STORAGE_UNAVAILABLE.
+        description: STORAGE_UNAVAILABLE, or SERVICE_UNAVAILABLE while uploading is switched off.
         content:
           application/problem+json:
             schema:

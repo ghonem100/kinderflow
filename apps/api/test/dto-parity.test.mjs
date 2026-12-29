@@ -73,7 +73,11 @@ import {
   organizationUpdateRequestSchema,
   passwordForgotRequestSchema,
   passwordResetRequestSchema,
+  platformFlagUpdateRequestSchema,
   platformTenantCreateRequestSchema,
+  tenantDeletionRequestSchema,
+  tenantReactivateRequestSchema,
+  tenantSuspendRequestSchema,
   roleGrantRequestSchema,
   tenantSettingsUpdateRequestSchema,
   userInviteRequestSchema,
@@ -171,7 +175,13 @@ import {
   UserInviteDto,
   UserUpdateDto,
 } from '../dist/modules/iam/presentation/users.dto.js';
-import { TenantCreateDto } from '../dist/modules/platform/presentation/tenant.dto.js';
+import {
+  FlagUpdateDto,
+  TenantCreateDto,
+  TenantDeletionDto,
+  TenantReactivateDto,
+  TenantSuspendDto,
+} from '../dist/modules/platform/presentation/tenant.dto.js';
 import {
   BranchCreateDto,
   BranchUpdateDto,
@@ -201,6 +211,10 @@ const nullable = ({ valid, invalid }) => ({
 });
 const TIMES = ['00:00', '23:59'];
 const NOT_TIMES = ['24:00', '9:00', '09:60', '09:00:00', '', 900, null];
+const REASON = {
+  valid: ['The contract ended', 'م'.repeat(500)],
+  invalid: ['too short', ' '.repeat(12), 'a'.repeat(501), null, 5],
+};
 const NAME = {
   valid: [{ ar: 'ف', en: 'x'.repeat(200) }],
   invalid: [
@@ -484,6 +498,40 @@ const CASES = [
     schema: classroomUpdateRequestSchema,
     body: {},
     fields: { ...CLASSROOM, status: { valid: ['ACTIVE'], invalid: ['DRAFT', 'ARCHIVED', null] } },
+    optional: [],
+  },
+  {
+    dto: TenantSuspendDto,
+    schema: tenantSuspendRequestSchema,
+    body: { reason: REASON.valid[0] },
+    fields: {
+      reason: REASON,
+      parent_read_only_days: { valid: [0, 90], invalid: [-1, 91, 1.5, '1', null] },
+    },
+    optional: [],
+  },
+  {
+    dto: TenantReactivateDto,
+    schema: tenantReactivateRequestSchema,
+    body: {},
+    fields: { reason: REASON },
+    optional: [],
+  },
+  {
+    dto: TenantDeletionDto,
+    schema: tenantDeletionRequestSchema,
+    body: { reason: REASON.valid[0], confirm_slug: 'al-nour' },
+    fields: {
+      reason: REASON,
+      confirm_slug: { valid: ['a', 'a'.repeat(63)], invalid: ['', 'a'.repeat(64), null] },
+    },
+    optional: [],
+  },
+  {
+    dto: FlagUpdateDto,
+    schema: platformFlagUpdateRequestSchema,
+    body: { enabled: true, reason: REASON.valid[0] },
+    fields: { reason: REASON, enabled: { valid: [false], invalid: ['true', 1, null] } },
     optional: [],
   },
   {

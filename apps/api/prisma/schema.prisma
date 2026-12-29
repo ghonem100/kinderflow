@@ -605,18 +605,26 @@ model PromptVersion {
 /// repository therefore always runs inside `withTenant`.
 /// @kf-tenancy global
 model Organization {
-  id           String          @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  id                  String          @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
   /// Login's tenant selector and the only globally unique tenant name.
-  slug         String          @unique @db.VarChar(63)
-  nameAr       String          @map("name_ar") @db.VarChar(200)
-  nameEn       String          @map("name_en") @db.VarChar(200)
-  status       LifecycleStatus @default(PROVISIONING)
-  contactEmail String?         @map("contact_email") @db.VarChar(320)
-  contactPhone String?         @map("contact_phone") @db.VarChar(20)
-  version      Int             @default(1)
-  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  slug                String          @unique @db.VarChar(63)
+  nameAr              String          @map("name_ar") @db.VarChar(200)
+  nameEn              String          @map("name_en") @db.VarChar(200)
+  status              LifecycleStatus @default(PROVISIONING)
+  contactEmail        String?         @map("contact_email") @db.VarChar(320)
+  contactPhone        String?         @map("contact_phone") @db.VarChar(20)
+  suspendedAt         DateTime?       @map("suspended_at") @db.Timestamptz(6)
+  suspensionReason    String?         @map("suspension_reason") @db.VarChar(500)
+  /// Until when guardians of a suspended nursery may still sign in and read.
+  parentsReadUntil    DateTime?       @map("parents_read_until") @db.Timestamptz(6)
+  deletionRequestedAt DateTime?       @map("deletion_requested_at") @db.Timestamptz(6)
+  deletionReason      String?         @map("deletion_reason") @db.VarChar(500)
+  /// Nothing deletes anything yet.
+  purgeAfter          DateTime?       @map("purge_after") @db.Timestamptz(6)
+  version             Int             @default(1)
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?       @map("deleted_at") @db.Timestamptz(6)
 
   branches      Branch[]
   subscriptions Subscription[]

@@ -991,22 +991,14 @@ export const NOT_SERVED = Object.freeze([
   'platformBreakGlassCreate',
   'platformBreakGlassGet',
   'platformBreakGlassList',
-  'platformFlagList',
-  'platformFlagOverrideRemove',
-  'platformFlagOverrideSet',
-  'platformFlagUpdate',
-  'platformHealthGet',
   'platformTenantExportCreate',
   'platformTenantExportDownload',
   'platformTenantExportList',
-  'platformTenantReactivate',
-  'platformTenantRequestDeletion',
-  'platformTenantSuspend',
 ]);
 
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
 const PLATFORM =
-  'platform plane: no tenant role holds the permission, and it shows the registry only';
+  'platform plane: no tenant role holds the permission, and it shows the registry and counts only';
 
 /** Operations with a permission code that cannot name another tenant's resource. */
 export const ENDPOINT_EXEMPTIONS = Object.freeze({
@@ -1071,4 +1063,12 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   platformTenantList: PLATFORM,
   platformTenantGet: PLATFORM,
   platformTenantCreate: PLATFORM,
+  platformFlagList: PLATFORM,
+  platformFlagOverrideRemove: PLATFORM,
+  platformFlagOverrideSet: PLATFORM,
+  platformFlagUpdate: PLATFORM,
+  platformHealthGet: PLATFORM,
+  platformTenantReactivate: PLATFORM,
+  platformTenantRequestDeletion: PLATFORM,
+  platformTenantSuspend: PLATFORM,
 });

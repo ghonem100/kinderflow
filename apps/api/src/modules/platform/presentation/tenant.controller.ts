@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { OPERATIONS, type components } from '@kf/contracts';
 import type { Request, Response } from 'express';
 
@@ -11,30 +11,27 @@ import {
 } from '../../../shared-kernel/http/idempotency.ts';
 import { IdParamPipe } from '../../../shared-kernel/http/id-param.pipe.ts';
 import { Paginator } from '../../../shared-kernel/http/pagination.ts';
-import type { Tenant } from '../../tenancy/index.ts';
+import { versionOf } from '../../../shared-kernel/http/if-match.ts';
+import { LifecycleService } from '../application/lifecycle.service.ts';
 import { TenantService } from '../application/tenant.service.ts';
-import { TenantCreateDto, TenantListQueryDto } from './tenant.dto.ts';
+import {
+  TenantCreateDto,
+  TenantDeletionDto,
+  TenantListQueryDto,
+  TenantReactivateDto,
+  TenantSuspendDto,
+} from './tenant.dto.ts';
+import { detailView, tenantView } from './views.ts';
 
 type Schemas = components['schemas'];
 
 const scope = 'platform';
 
-const tenantView = (row: Tenant): Schemas['PlatformTenant'] => ({
-  id: row.id,
-  slug: row.slug,
-  name: { ar: row.nameAr, en: row.nameEn },
-  status: row.status,
-  contact_email: row.contactEmail,
-  contact_phone: row.contactPhone,
-  version: row.version,
-  created_at: row.createdAt.toISOString(),
-  updated_at: row.updatedAt.toISOString(),
-});
-
 @Controller('platform/tenants')
 export class TenantController {
   constructor(
     private readonly tenants: TenantService,
+    private readonly lifecycle: LifecycleService,
     private readonly paginator: Paginator,
     private readonly idempotency: Idempotency,
   ) {}
@@ -82,6 +79,39 @@ export class TenantController {
   @Get(':id')
   @ApiContract(fromContract(OPERATIONS, 'platformTenantGet', { scope }))
   async get(@Param('id', IdParamPipe) id: string) {
-    return { data: tenantView(await this.tenants.get(id)) };
+    return { data: detailView(await this.lifecycle.get(id)) };
+  }
+
+  @Post(':id/suspend')
+  @HttpCode(200)
+  @ApiContract(fromContract(OPERATIONS, 'platformTenantSuspend', { scope }))
+  async suspend(
+    @Req() req: Request,
+    @Param('id', IdParamPipe) id: string,
+    @Body() body: TenantSuspendDto,
+  ) {
+    return { data: detailView(await this.lifecycle.suspend(id, versionOf(req), body)) };
+  }
+
+  @Post(':id/reactivate')
+  @HttpCode(200)
+  @ApiContract(fromContract(OPERATIONS, 'platformTenantReactivate', { scope }))
+  async reactivate(
+    @Req() req: Request,
+    @Param('id', IdParamPipe) id: string,
+    @Body() body: TenantReactivateDto,
+  ) {
+    return { data: detailView(await this.lifecycle.reactivate(id, versionOf(req), body.reason)) };
+  }
+
+  @Post(':id/request-deletion')
+  @HttpCode(200)
+  @ApiContract(fromContract(OPERATIONS, 'platformTenantRequestDeletion', { scope }))
+  async requestDeletion(
+    @Req() req: Request,
+    @Param('id', IdParamPipe) id: string,
+    @Body() body: TenantDeletionDto,
+  ) {
+    return { data: detailView(await this.lifecycle.requestDeletion(id, versionOf(req), body)) };
   }
 }

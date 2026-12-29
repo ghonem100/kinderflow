@@ -56,6 +56,16 @@ export interface MailParams {
     /** For the manager, who has to approve it, and not for a guardian. */
     readonly isStaff: boolean;
   };
+  /** To the owners. The reason is in the words of the platform's staff. */
+  readonly 'nursery-suspended': NurseryClosed & {
+    /** An ISO time, or null when guardians cannot read either. */
+    readonly parentsReadUntil: string | null;
+  };
+  readonly 'nursery-reactivated': { readonly name: string; readonly nursery: Bilingual };
+  readonly 'nursery-deletion-requested': NurseryClosed & {
+    /** An ISO time. */
+    readonly purgeAfter: string;
+  };
   /** Anything but SAFETY, whose emails say more. It names no child. */
   readonly notification: {
     readonly name: string;
@@ -63,6 +73,12 @@ export interface MailParams {
     readonly about: Exclude<NotificationCategory, 'SAFETY'>;
     readonly link: string;
   };
+}
+interface NurseryClosed {
+  readonly name: string;
+  readonly nursery: Bilingual;
+  readonly reason: string;
+  readonly timezone: string;
 }
 export type MailTemplate = keyof MailParams;
 
@@ -245,6 +261,68 @@ const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
       ],
     }),
   },
+  'nursery-suspended': {
+    ar: ({ name, nursery, reason, parentsReadUntil, timezone }) => ({
+      subject: `تم إيقاف حساب ${nursery.ar} مؤقتًا`,
+      paragraphs: [
+        `مرحبًا ${name}،`,
+        `أوقفنا حساب ${nursery.ar} على KinderFlow مؤقتًا، وتم تسجيل خروج الجميع. بيانات الحضانة محفوظة كما هي.`,
+        `السبب: ${reason}`,
+        parentsReadUntil === null
+          ? 'لا يمكن لأحد تسجيل الدخول حتى إعادة التفعيل.'
+          : `يمكن لأولياء الأمور تسجيل الدخول للقراءة فقط حتى ${dateOf('ar-EG-u-nu-latn', parentsReadUntil, timezone)}.`,
+        'للاستفسار تواصل مع فريق KinderFlow.',
+      ],
+    }),
+    en: ({ name, nursery, reason, parentsReadUntil, timezone }) => ({
+      subject: `The account of ${nursery.en} is suspended`,
+      paragraphs: [
+        `Hello ${name},`,
+        `We suspended the KinderFlow account of ${nursery.en}, and everyone was signed out. All data of the nursery is kept.`,
+        `Reason: ${reason}`,
+        parentsReadUntil === null
+          ? 'Nobody can sign in until the account is active again.'
+          : `Guardians can sign in and read until ${dateOf('en-GB', parentsReadUntil, timezone)}.`,
+        'If you have questions, contact the KinderFlow team.',
+      ],
+    }),
+  },
+  'nursery-reactivated': {
+    ar: ({ name, nursery }) => ({
+      subject: `عاد حساب ${nursery.ar} للعمل`,
+      paragraphs: [
+        `مرحبًا ${name}،`,
+        `أعدنا تفعيل حساب ${nursery.ar} على KinderFlow. يمكن للجميع تسجيل الدخول من جديد.`,
+      ],
+    }),
+    en: ({ name, nursery }) => ({
+      subject: `The account of ${nursery.en} is active again`,
+      paragraphs: [
+        `Hello ${name},`,
+        `The KinderFlow account of ${nursery.en} is active again. Everyone can sign in.`,
+      ],
+    }),
+  },
+  'nursery-deletion-requested': {
+    ar: ({ name, nursery, reason, purgeAfter, timezone }) => ({
+      subject: `سُجّل طلب حذف حساب ${nursery.ar}`,
+      paragraphs: [
+        `مرحبًا ${name}،`,
+        `سجّلنا طلب حذف حساب ${nursery.ar} على KinderFlow وأغلقنا الحساب. لم نحذف أي بيانات.`,
+        `السبب: ${reason}`,
+        `يمكن التراجع عن الطلب حتى ${dateOf('ar-EG-u-nu-latn', purgeAfter, timezone)}. إذا لم تطلب ذلك فتواصل مع فريق KinderFlow فورًا.`,
+      ],
+    }),
+    en: ({ name, nursery, reason, purgeAfter, timezone }) => ({
+      subject: `Deletion of the account of ${nursery.en} was requested`,
+      paragraphs: [
+        `Hello ${name},`,
+        `We recorded a request to delete the KinderFlow account of ${nursery.en}, and closed the account. Nothing was deleted.`,
+        `Reason: ${reason}`,
+        `The request can be taken back until ${dateOf('en-GB', purgeAfter, timezone)}. If you did not ask for this, contact the KinderFlow team right away.`,
+      ],
+    }),
+  },
   notification: {
     ar: ({ name, nursery, about, link }) => ({
       subject: {
@@ -288,6 +366,9 @@ function timeOf(locale: string, { at, timezone }: { at: string; timezone: string
     timeStyle: 'short',
   }).format(new Date(at));
 }
+
+const dateOf = (locale: string, at: string, timeZone: string): string =>
+  new Intl.DateTimeFormat(locale, { timeZone, dateStyle: 'long' }).format(new Date(at));
 
 const escape = (text: string): string =>
   text.replace(

@@ -86,3 +86,23 @@ export function sessionWindow(input: {
  */
 const OPEN_TENANT = new Set(['PROVISIONING', 'ACTIVE', 'PAST_DUE']);
 export const tenantIsOpen = (status: string): boolean => OPEN_TENANT.has(status);
+
+export type Entry = 'open' | 'read_only' | 'closed';
+
+/**
+ * How somebody comes in now (KF-S7-PLAT-001). A suspension can leave guardians some time to
+ * read; an account that is also staff has none of it.
+ */
+export function entryOf(
+  account: {
+    readonly tenant: { readonly status: string; readonly parentsReadUntil: Date | null } | null;
+    readonly grants: readonly RoleGrant[];
+  },
+  now: Date,
+): Entry {
+  const { tenant, grants } = account;
+  if (tenant === null || tenantIsOpen(tenant.status)) return 'open';
+  const onlyParent = grants.length > 0 && grants.every(({ role }) => role === 'PARENT');
+  const inTime = tenant.parentsReadUntil !== null && tenant.parentsReadUntil > now;
+  return tenant.status === 'SUSPENDED' && onlyParent && inTime ? 'read_only' : 'closed';
+}
