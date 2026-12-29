@@ -14,8 +14,9 @@ import type { JobsOptions } from 'bullmq';
 
 import type { AppConfig } from '../config/config.schema.ts';
 
-/** SAD §10.2: 5 attempts (notifications: 8 — set per queue when it exists). */
+/** SAD §10.2. What goes out through a provider has its own, `toProviderOptions`. */
 export const DEFAULT_ATTEMPTS = 5;
+export const PROVIDER_ATTEMPTS = 8;
 
 /** ± fraction of each backoff delay that is randomised, so retries do not stampede. */
 export const BACKOFF_JITTER = 0.5;
@@ -38,6 +39,18 @@ export function defaultJobOptions(config: Pick<AppConfig, 'queue'>): JobsOptions
     removeOnComplete: { age: 24 * 3600, count: 1_000 },
     // The DLQ holds the triage copy, so the failed set only needs a short tail.
     removeOnFail: { age: 7 * 24 * 3600, count: 5_000 },
+  };
+}
+
+/** For what has to survive an outage of a provider: with a base of 1 s, about ten minutes. */
+export function toProviderOptions(config: Pick<AppConfig, 'queue'>): JobsOptions {
+  return {
+    attempts: PROVIDER_ATTEMPTS,
+    backoff: {
+      type: 'exponential',
+      delay: config.queue.backoffMs * 5,
+      jitter: BACKOFF_JITTER,
+    },
   };
 }
 

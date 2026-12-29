@@ -14,6 +14,11 @@ import { QueueRegistry } from '../queue/queue.registry.ts';
 import type { MailLocale, MailParams, MailTemplate } from './mail-templates.ts';
 
 export const MAIL_QUEUE = 'mail';
+/** Tried for longer, and operations hear of it when they stay undelivered (KF-S5-NOTIF-004). */
+export const SAFETY_TEMPLATES: ReadonlySet<MailTemplate> = new Set([
+  'pickup-refused',
+  'serious-incident',
+]);
 
 export interface Mail<T extends MailTemplate = MailTemplate> {
   readonly template: T;
@@ -38,7 +43,11 @@ export class Mailer {
   send<T extends MailTemplate>(mail: Mail<T>): Promise<boolean> {
     return this.queues
       .queue<Mail>(MAIL_QUEUE)
-      .add(mail.template, mail, { removeOnComplete: true, removeOnFail: true })
+      .add(mail.template, mail, {
+        ...(SAFETY_TEMPLATES.has(mail.template) && this.queues.toProvider()),
+        removeOnComplete: true,
+        removeOnFail: true,
+      })
       .then(
         () => true,
         (err: unknown) => {

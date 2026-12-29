@@ -74,9 +74,10 @@ const call = (person, incident, guardianId, more = {}) =>
 const close = (person, incident, version = versionOf(incident)) =>
   person.post(path(incident, '/close'), { note: 'Talked to the mother' }, version);
 const told = (user) =>
-  kf.sql(`SELECT * FROM notifications WHERE user_id = $1 AND type LIKE 'Incident%' ORDER BY id`, [
-    user.id,
-  ]);
+  kf.sql(
+    `SELECT * FROM notifications WHERE user_id = $1 AND channel = 'IN_APP' AND type LIKE 'Incident%' ORDER BY id`,
+    [user.id],
+  );
 async function notices(user, count) {
   for (let i = 0; i < 150 && (await told(user)).length < count; i++) await delay(100);
   const rows = await told(user);

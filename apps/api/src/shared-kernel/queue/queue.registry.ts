@@ -28,7 +28,7 @@ import { hostname } from 'node:os';
 import process from 'node:process';
 
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
-import { Queue, Worker, type Job } from 'bullmq';
+import { Queue, Worker, type Job, type JobsOptions } from 'bullmq';
 import { Redis } from 'ioredis';
 import { PinoLogger } from 'nestjs-pino';
 
@@ -39,11 +39,13 @@ import {
   type Processor,
   type Redact,
 } from './dead-letter.ts';
-import { deadLetterQueueName, defaultJobOptions } from './queue-policy.ts';
+import { deadLetterQueueName, defaultJobOptions, toProviderOptions } from './queue-policy.ts';
 
 export interface RegisterWorkerOptions {
   /** Overrides `KF_WORKER_CONCURRENCY` for this queue. */
   concurrency?: number;
+  /** Jobs started a second, over all worker processes: what a provider allows. */
+  perSecond?: number;
   /** Removes secrets from the payload before a failed job is kept in the DLQ. */
   redact?: (data: never) => unknown;
 }
@@ -105,6 +107,11 @@ export class QueueRegistry implements OnModuleDestroy {
     return queue as Queue<D>;
   }
 
+  /** Job options for what goes out through a provider. */
+  toProvider(): JobsOptions {
+    return toProviderOptions(this.config);
+  }
+
   deadLetterQueue(name: string): Queue {
     return this.queue(deadLetterQueueName(name));
   }
@@ -125,6 +132,7 @@ export class QueueRegistry implements OnModuleDestroy {
       prefix: this.config.queue.prefix,
       name: this.workerName,
       concurrency: options.concurrency ?? this.config.worker.concurrency,
+      ...(options.perSecond && { limiter: { max: options.perSecond, duration: 1_000 } }),
       lockDuration: this.config.worker.lockDurationMs,
       stalledInterval: this.config.worker.stalledIntervalMs,
       maxStalledCount: 1,

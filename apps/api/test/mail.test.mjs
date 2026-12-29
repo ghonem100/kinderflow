@@ -34,6 +34,12 @@ const PARAMS = {
     blocked: false,
     isStaff: true,
   },
+  notification: {
+    name: 'Mona',
+    nursery: { ar: 'حضانة النور', en: 'Al Nour' },
+    about: 'ANNOUNCEMENTS',
+    link: LINK,
+  },
   'serious-incident': {
     name: 'Mona',
     nursery: { ar: 'حضانة النور', en: 'Al Nour' },
@@ -66,7 +72,12 @@ test('a name cannot inject HTML', () => {
 test('a dead-lettered email keeps no link', async () => {
   let redact;
   const registry = { registerWorker: (...args) => (redact = args[2].redact) };
-  new MailWorker(loadConfig(OFFLINE_ENV), registry).onApplicationBootstrap();
+  new MailWorker(
+    loadConfig(OFFLINE_ENV),
+    registry,
+    {},
+    { setContext() {} },
+  ).onApplicationBootstrap();
 
   const added = [];
   const dlq = { add: async (...args) => void added.push(args[1]) };

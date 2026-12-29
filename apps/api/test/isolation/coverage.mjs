@@ -329,6 +329,16 @@ export const TABLE_FIXTURES = Object.freeze([
     }),
   },
   {
+    table: 'push_subscriptions',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      user_id: refs.users.id,
+      endpoint: `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`,
+      p256dh: 'x'.repeat(87),
+      auth: 'x'.repeat(22),
+    }),
+  },
+  {
     table: 'activity_entries',
     row: (tenantId, refs) => ({
       tenant_id: tenantId,
@@ -652,6 +662,8 @@ export const ENDPOINT_PROBES = Object.freeze({
   }),
   announcementRemove: byId('announcements', 'DELETE', '/announcements/{id}'),
   announcementPublish: byId('announcements', 'POST', '/announcements/{id}/publish'),
+  notificationAcknowledge: byId('notifications', 'POST', '/notifications/{id}/acknowledge'),
+  pushSubscriptionRemove: byId('push_subscriptions', 'DELETE', '/push-subscriptions/{id}'),
   childFeedList: byId('children', 'GET', '/children/{id}/feed'),
   childDailyReportList: byId('children', 'GET', '/children/{id}/daily-reports'),
   childDailyReportGet: byId('children', 'GET', '/children/{id}/daily-reports/2026-09-01'),
@@ -732,15 +744,7 @@ export const ENDPOINT_PROBES = Object.freeze({
  * endpoints are. The task that serves an operation takes it out of this list and gives
  * it a probe or an exemption. rbac-matrix.integration.mjs reads the list too.
  */
-export const NOT_SERVED = Object.freeze([
-  'authMfaEnroll',
-  'authMfaVerify',
-  'notificationAcknowledge',
-  'notificationPreferencesGet',
-  'notificationPreferencesUpdate',
-  'pushSubscriptionCreate',
-  'pushSubscriptionRemove',
-]);
+export const NOT_SERVED = Object.freeze(['authMfaEnroll', 'authMfaVerify']);
 
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
 const PLATFORM =
@@ -792,6 +796,9 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   notificationList: 'only what the caller was told; notifications.integration.mjs',
   notificationMarkRead:
     'an id that is not the caller’s is passed over; notifications.integration.mjs',
+  notificationPreferencesGet: 'only the choices of the caller',
+  notificationPreferencesUpdate: 'only the choices of the caller',
+  pushSubscriptionCreate: 'the browser of the caller; the request carries no identifier',
   pickupList: OWN_TENANT,
   roleList: 'reference data',
   auditLogList: 'a foreign user in the filter gives an empty list; audit-log.integration.mjs',

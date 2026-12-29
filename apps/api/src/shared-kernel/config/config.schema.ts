@@ -170,6 +170,18 @@ export const configSchema = z.object({
   KF_SMTP_USER: optional(z.string().min(1)),
   KF_SMTP_PASSWORD: optional(z.string().min(1)),
   KF_SMTP_FROM: z.email().default('no-reply@kinderflow.local'),
+  /** What the provider allows. Both mail queues keep to it, each by itself. */
+  KF_SMTP_PER_SECOND: z.coerce.number().int().min(1).max(1_000).default(10),
+
+  // --- Notifications (KF-S5-NOTIF-001) ---------------------------------------
+  /** The key pair that push services know this installation by. Without it there is no push. */
+  KF_VAPID_PUBLIC_KEY: optional(z.string().regex(/^[A-Za-z0-9_-]{87}$/)),
+  KF_VAPID_PRIVATE_KEY: optional(z.string().regex(/^[A-Za-z0-9_-]{43}$/)),
+  /** Whom a push service writes to when something is wrong: `mailto:` or `https:`. */
+  KF_VAPID_SUBJECT: optional(z.string().regex(/^(mailto:|https:\/\/)\S+$/)),
+  KF_PUSH_PER_SECOND: z.coerce.number().int().min(1).max(10_000).default(50),
+  /** Days until a notification is deleted. A safety alert waits for its acknowledgment. */
+  KF_NOTIFICATION_RETENTION_DAYS: z.coerce.number().int().min(1).max(3_650).default(90),
 
   // --- Queues (KF-S0-API-002; SAD §10.2) -----------------------------------
   /**
@@ -244,7 +256,16 @@ export interface AppConfig {
     readonly user: string | undefined;
     readonly password: string | undefined;
     readonly from: string;
+    readonly perSecond: number;
   };
+  readonly notifications: { readonly retentionDays: number };
+  /** Null without a key pair: there is no push then. */
+  readonly push: {
+    readonly publicKey: string;
+    readonly privateKey: string;
+    readonly subject: string;
+    readonly perSecond: number;
+  } | null;
   readonly jwt: {
     /** Undefined only in development and test, where a throwaway key is generated. */
     readonly privateKeyPem: string | undefined;
@@ -291,6 +312,19 @@ export class ConfigError extends Error {
     this.name = 'ConfigError';
     this.problems = problems;
   }
+}
+
+type Push = NonNullable<AppConfig['push']>;
+
+function pushOf(e: Env): Push | null {
+  const names = ['KF_VAPID_PUBLIC_KEY', 'KF_VAPID_PRIVATE_KEY', 'KF_VAPID_SUBJECT'] as const;
+  const [publicKey, privateKey, subject] = names.map((name) => e[name]);
+  if (publicKey && privateKey && subject)
+    return Object.freeze({ publicKey, privateKey, subject, perSecond: e.KF_PUSH_PER_SECOND });
+  const missing = names.filter((name) => !e[name]);
+  if (missing.length < names.length)
+    throw new ConfigError(missing.map((name) => `${name}: is required with the other KF_VAPID_*`));
+  return null;
 }
 
 /** In every environment: a laptop with real data is no exception. */
@@ -360,7 +394,10 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
       user: e.KF_SMTP_USER,
       password: e.KF_SMTP_PASSWORD,
       from: e.KF_SMTP_FROM,
+      perSecond: e.KF_SMTP_PER_SECOND,
     }),
+    notifications: Object.freeze({ retentionDays: e.KF_NOTIFICATION_RETENTION_DAYS }),
+    push: pushOf(e),
     health: Object.freeze({ timeoutMs: e.KF_HEALTH_TIMEOUT_MS }),
     jwt: Object.freeze({
       privateKeyPem: e.KF_JWT_PRIVATE_KEY,

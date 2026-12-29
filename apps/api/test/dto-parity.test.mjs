@@ -29,6 +29,8 @@ import {
   exportRequestSchema,
   loginRequestSchema,
   notificationMarkReadRequestSchema,
+  notificationPreferencesUpdateRequestSchema,
+  pushSubscriptionCreateRequestSchema,
   incidentCloseRequestSchema,
   incidentContactCreateRequestSchema,
   incidentCreateRequestSchema,
@@ -87,7 +89,11 @@ import {
   IncidentCreateDto,
   IncidentUpdateDto,
 } from '../dist/modules/communication/presentation/incidents.dto.js';
-import { MarkReadDto } from '../dist/modules/communication/presentation/notifications.dto.js';
+import {
+  MarkReadDto,
+  PreferencesUpdateDto,
+  PushSubscriptionDto,
+} from '../dist/modules/communication/presentation/notifications.dto.js';
 import {
   AuthorizationCreateDto,
   AuthorizationRevokeDto,
@@ -971,6 +977,50 @@ CASES.push(
     body: {},
     fields: ANNOUNCEMENT,
     optional: [],
+  },
+);
+
+const CHOICE = { category: 'MESSAGES', channel: 'PUSH', enabled: false };
+const KEYS = { p256dh: 'x'.repeat(87), auth: 'x'.repeat(22) };
+CASES.push(
+  {
+    dto: PreferencesUpdateDto,
+    schema: notificationPreferencesUpdateRequestSchema,
+    body: { preferences: [CHOICE] },
+    fields: {
+      preferences: {
+        valid: [Array(50).fill(CHOICE)],
+        invalid: [
+          [],
+          Array(51).fill(CHOICE),
+          [{ ...CHOICE, category: 'OTHER' }],
+          [{ ...CHOICE, channel: 'FAX' }],
+          [{ ...CHOICE, enabled: 'false' }],
+          [{ category: 'MESSAGES', channel: 'PUSH' }],
+          [null],
+          CHOICE,
+          null,
+        ],
+      },
+    },
+    optional: [],
+  },
+  {
+    dto: PushSubscriptionDto,
+    schema: pushSubscriptionCreateRequestSchema,
+    body: { endpoint: 'https://fcm.googleapis.com/fcm/send/x:y', keys: KEYS },
+    fields: {
+      endpoint: {
+        valid: ['https://web.push.apple.com/QGh?x=1'],
+        invalid: ['http://fcm.googleapis.com/x', 'x', `https://a.co/${'x'.repeat(1000)}`, 1, null],
+      },
+      expirationTime: { valid: [null, 1_800_000_000_000], invalid: ['1'] },
+      keys: {
+        valid: [KEYS],
+        invalid: [{ ...KEYS, auth: 'x' }, { ...KEYS, p256dh: 'x' }, { auth: KEYS.auth }, 'x', null],
+      },
+    },
+    optional: ['expirationTime'],
   },
 );
 

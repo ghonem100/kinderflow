@@ -32,23 +32,21 @@ export class AttendanceNotices {
     events.on('AttendanceAmended', (event) => this.tellGuardians(event));
     events.on('LatePickupFlagged', (event) => this.tellLeads(event));
     events.on('AttendanceDayClosed', async (event) => {
-      if (event.data.needs_review_count > 0) await this.tellLeads(event);
+      if (event.data.needs_review_count > 0) return this.tellLeads(event);
     });
     events.on('UnauthorizedPickupAttempted', (event) => this.alarm(event));
   }
 
-  private async tellGuardians(event: DomainEvent<AboutChild>): Promise<void> {
+  private async tellGuardians(event: DomainEvent<AboutChild>) {
     const { guardians } = await this.contacts.of(event.tenantId, event.data.child_id);
     const users = guardians.map(({ userId }) => userId);
-    await this.notifier.tell('ATTENDANCE', event, users);
+    return this.notifier.tell('ATTENDANCE', event, users);
   }
 
-  private async tellLeads(
-    event: DomainEvent<'LatePickupFlagged' | 'AttendanceDayClosed'>,
-  ): Promise<void> {
+  private async tellLeads(event: DomainEvent<'LatePickupFlagged' | 'AttendanceDayClosed'>) {
     const leads = await this.leads.of(event.data.branch_id);
     const users = leads.map(({ userId }) => userId);
-    await this.notifier.tell('ATTENDANCE', event, users);
+    return this.notifier.tell('ATTENDANCE', event, users);
   }
 
   private async alarm(event: DomainEvent<'UnauthorizedPickupAttempted'>) {
@@ -56,7 +54,7 @@ export class AttendanceNotices {
     const { child, nursery, locale, guardians } = await this.contacts.of(tenantId, data.child_id);
     const primary = guardians.filter(({ isPrimary }) => isPrimary);
     const leads = await this.leads.of(data.branch_id);
-    await this.notifier.tell(
+    const notify = await this.notifier.tell(
       'SAFETY',
       event,
       [...primary, ...leads].map(({ userId }) => userId),
@@ -99,6 +97,7 @@ export class AttendanceNotices {
       ),
     );
     return async () => {
+      await notify();
       const queued = await Promise.all([...mails.values()].map((mail) => this.mailer.send(mail)));
       // The event comes again. Better the same alarm twice than none.
       if (queued.includes(false)) throw new Error('a safety alert could not be queued');

@@ -20,12 +20,12 @@ export class ReportNotices {
     events.on('ReportPublished', async (event) => {
       const { guardians } = await contacts.of(event.tenantId, event.data.child_id);
       const users = guardians.map(({ userId }) => userId);
-      await notifier.tell('REPORTS', event, users);
+      return notifier.tell('REPORTS', event, users);
     });
     events.on('ReportsExported', async (event) => {
       const owners = await leads.owners();
       const users = owners.map(({ userId }) => userId);
-      await notifier.tell('REPORTS', event, [event.data.requested_by, ...users]);
+      return notifier.tell('REPORTS', event, [event.data.requested_by, ...users]);
     });
   }
 }
