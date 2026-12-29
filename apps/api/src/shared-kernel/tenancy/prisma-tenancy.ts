@@ -86,7 +86,7 @@ type TxLike = Record<string, unknown> & {
 interface PrismaLike {
   $transaction: <T>(
     fn: (tx: TxLike) => Promise<T>,
-    options?: { timeout?: number; maxWait?: number },
+    options?: { timeout?: number; maxWait?: number; isolationLevel?: 'RepeatableRead' },
   ) => Promise<T>;
 }
 
@@ -190,6 +190,8 @@ export interface WithTenantOptions {
   /** Interactive transaction ceiling, ms. */
   timeout?: number;
   maxWait?: number;
+  /** Everything is read as it was at one moment, however long it takes. */
+  snapshot?: boolean;
   /** The caller is platform staff. It opens only while this grant of theirs does. */
   grant?: { readonly id: string; readonly userId: string };
 }
@@ -244,7 +246,11 @@ export async function withTenant<T>(
         fn(),
       );
     },
-    { timeout: options.timeout ?? 15_000, maxWait: options.maxWait ?? 5_000 },
+    {
+      timeout: options.timeout ?? 15_000,
+      maxWait: options.maxWait ?? 5_000,
+      ...(options.snapshot && { isolationLevel: 'RepeatableRead' }),
+    },
   );
 }
 

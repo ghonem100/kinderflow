@@ -61,3 +61,23 @@ Only the platform context can write `feature_flags`.
 `TenantStates` opens a context for one nursery after the other, and reads counts only. Whoever adds
 a field there adds something that platform staff see without a grant, so it may name no person and no
 amount. Requests and errors are counted in Redis (`TenantTraffic`) and are gone after a day.
+
+## Full export (`KF-S7-PLAT-005`)
+
+For a nursery that leaves or asks for its data. `ArchiveWorker` reads every tenant table in one
+transaction, as it was at one moment, and writes one encrypted file. It is there for 7 days.
+
+- A new tenant table is in the file by itself. What is left out is in `LEFT_OUT`, with the reason,
+  and the manifest repeats it. Hashes of passwords and tokens are never in it.
+- National ids and medical notes are decrypted, because the nursery has no key for them. So whoever
+  has the file and its key can read them.
+- Photos and documents are not in the file. `media.jsonl` lists them with their keys in the storage
+  (`tenants/<id>/media/`), from where they are copied.
+- Anybody of the platform can have an archive made. The link and the key come only with an open
+  break-glass grant for that nursery. Send them by two different ways.
+- The owners hear of it, and `SEC-DATA-001` is in their audit log for the request, the file and
+  every download.
+
+`KF_ARCHIVE_KEY=... node tooling/archive/open.mjs export.kfx folder` opens a file and checks it
+against its manifest. It needs nothing but Node. The whole file is held in memory while it is made,
+which limits it to 4 GB packed.

@@ -93,6 +93,11 @@ export class FlagUpdateDto {
   readonly reason!: string;
 }
 
+export class TenantExportDto {
+  @IsReason()
+  readonly reason!: string;
+}
+
 export class BreakGlassRequestDto {
   @IsUUID()
   readonly tenant_id!: string;

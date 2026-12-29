@@ -23,6 +23,7 @@ const ar = {
   InvoiceOverdue: 'فاتورة تجاوزت موعد سدادها',
   PaymentRecorded: 'سُجّلت دفعتك في الحضانة',
   CreditIssued: 'خُصم مبلغ من فاتورة',
+  TenantExportCompleted: 'صُدّرت نسخة كاملة من بيانات الحضانة',
   BreakGlassAccessed: 'فريق KinderFlow فتح بيانات الحضانة للقراءة',
   general: 'لديك إشعار جديد من الحضانة',
 };
@@ -43,6 +44,7 @@ const en: typeof ar = {
   InvoiceOverdue: 'An invoice is past its due date',
   PaymentRecorded: 'Your payment was recorded',
   CreditIssued: 'Something was taken off an invoice',
+  TenantExportCompleted: 'All data of the nursery was exported',
   BreakGlassAccessed: 'KinderFlow staff opened the data of the nursery',
   general: 'A new notification from the nursery',
 };

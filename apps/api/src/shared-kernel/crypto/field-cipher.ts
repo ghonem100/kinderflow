@@ -18,7 +18,10 @@ const IV_BYTES = 12;
 const TAG_BYTES = 16;
 
 export type EncryptedField =
-  'guardians.national_id' | 'authorized_pickups.national_id' | 'medical_records.notes';
+  | 'guardians.national_id'
+  | 'authorized_pickups.national_id'
+  | 'medical_records.notes'
+  | 'tenant_archives.key';
 
 @Injectable()
 export class FieldCipher {

@@ -2,7 +2,7 @@
  * What the owners hear whatever they chose. Worker process only.
  *
  * Platform staff opened their nursery (BR-17; SEC-PLAT-001; KF-S7-PLAT-002 AC2): in the app and
- * by email. Somebody exported data (RBAC §6; SEC-DATA-001; KF-S7-ANLY-005 AC1): in the app.
+ * by email. A full copy of its data was made (SEC-DATA-001; KF-S7-PLAT-005): in the app. Somebody exported data (RBAC §6; SEC-DATA-001; KF-S7-ANLY-005 AC1): in the app.
  */
 import { Injectable } from '@nestjs/common';
 
@@ -55,6 +55,14 @@ export class SecurityNotices {
         // The event comes again. Better the same email twice than none.
         if (queued.includes(false)) throw new Error('a security notice could not be queued');
       };
+    });
+    events.on('TenantExportCompleted', async (event) => {
+      const owners = await leads.owners();
+      return notifier.tell(
+        'SECURITY',
+        event,
+        owners.map(({ userId }) => userId),
+      );
     });
     events.on('DataExported', async (event) => {
       const owners = (await leads.owners()).map(({ userId }) => userId);

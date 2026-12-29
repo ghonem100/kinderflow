@@ -20,6 +20,8 @@ import { createPrivateKey, createPublicKey } from 'node:crypto';
 
 import { z } from 'zod';
 
+import type { S3Target } from '../storage/presign.ts';
+
 /** Roles that must never be the runtime connection (Blueprint §4 M-000). */
 const FORBIDDEN_RUNTIME_DB_ROLES = new Set(['kf_migrator', 'postgres']);
 
@@ -155,6 +157,23 @@ export const configSchema = z.object({
   /** Days until the storage of a deleted file is freed. Until then it can be restored. */
   KF_MEDIA_PURGE_AFTER_DAYS: z.coerce.number().int().min(0).max(3_650).default(30),
 
+  // --- Anchors of the audit log (KF-S7-PLAT-006; RBAC §6) ----------------------
+  /**
+   * Where the heads of the audit chains are kept, outside the database and its backups. All
+   * six together or none; required in staging and production. Give it credentials and a
+   * provider of its own, and versions or an object lock.
+   */
+  KF_ANCHOR_S3_ENDPOINT: optional(z.url({ protocol: /^https?$/ })),
+  KF_ANCHOR_S3_REGION: optional(z.string().min(1)),
+  KF_ANCHOR_S3_ACCESS_KEY_ID: optional(z.string().min(1)),
+  KF_ANCHOR_S3_SECRET_ACCESS_KEY: optional(z.string().min(1)),
+  KF_ANCHOR_S3_BUCKET: optional(z.string().min(1)),
+  KF_ANCHOR_S3_FORCE_PATH_STYLE: booleanString.default(false),
+  /** Known here only to refuse it as the place of the anchors. */
+  KF_S3_BUCKET_BACKUPS: optional(z.string().min(1)),
+  /** Who is woken when the audit log was tampered with. */
+  KF_ONCALL_EMAIL: optional(z.email()),
+
   // --- Email (KF-S1-AUTH-009) ------------------------------------------------
   /** Where the web app is served. Emailed links start with it. */
   KF_WEB_ORIGIN: z
@@ -226,6 +245,8 @@ const REQUIRED_WHEN_DEPLOYED = [
   'KF_WEB_ORIGIN',
   'KF_SMTP_HOST',
   'KF_SMTP_FROM',
+  'KF_ANCHOR_S3_ENDPOINT',
+  'KF_ONCALL_EMAIL',
 ] as const;
 
 type Env = z.infer<typeof configSchema>;
@@ -245,6 +266,9 @@ export interface AppConfig {
     readonly bucketMedia: string;
     readonly forcePathStyle: boolean;
   };
+  /** Null only in development and test. */
+  readonly anchors: S3Target | null;
+  readonly oncallEmail: string | undefined;
   readonly health: { readonly timeoutMs: number };
   /** Staging or production, as opposed to a developer's machine or a test. */
   readonly isDeployed: boolean;
@@ -312,6 +336,37 @@ export class ConfigError extends Error {
     this.name = 'ConfigError';
     this.problems = problems;
   }
+}
+
+function anchorsOf(e: Env): S3Target | null {
+  const names = [
+    'KF_ANCHOR_S3_ENDPOINT',
+    'KF_ANCHOR_S3_REGION',
+    'KF_ANCHOR_S3_ACCESS_KEY_ID',
+    'KF_ANCHOR_S3_SECRET_ACCESS_KEY',
+    'KF_ANCHOR_S3_BUCKET',
+  ] as const;
+  const [endpoint, region, accessKeyId, secretAccessKey, bucket] = names.map((name) => e[name]);
+  if (endpoint && region && accessKeyId && secretAccessKey && bucket) {
+    // Whoever can change the backups must not find the anchors beside them.
+    if (bucket === e.KF_S3_BUCKET_MEDIA || bucket === e.KF_S3_BUCKET_BACKUPS)
+      throw new ConfigError(['KF_ANCHOR_S3_BUCKET: must not be the bucket of media or backups']);
+    const forcePathStyle = e.KF_ANCHOR_S3_FORCE_PATH_STYLE;
+    return Object.freeze({
+      endpoint,
+      region,
+      accessKeyId,
+      secretAccessKey,
+      bucket,
+      forcePathStyle,
+    });
+  }
+  const missing = names.filter((name) => !e[name]);
+  if (missing.length < names.length)
+    throw new ConfigError(
+      missing.map((name) => `${name}: is required with the other KF_ANCHOR_S3_*`),
+    );
+  return null;
 }
 
 type Push = NonNullable<AppConfig['push']>;
@@ -385,6 +440,8 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
       bucketMedia: e.KF_S3_BUCKET_MEDIA,
       forcePathStyle: e.KF_S3_FORCE_PATH_STYLE,
     }),
+    anchors: anchorsOf(e),
+    oncallEmail: e.KF_ONCALL_EMAIL,
     isDeployed,
     web: Object.freeze({ origin: e.KF_WEB_ORIGIN }),
     smtp: Object.freeze({

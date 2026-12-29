@@ -116,12 +116,13 @@ services:
       - -admin.port=9001
       - -admin.user=${KF_MINIO_ROOT_USER}
       - -admin.password=${KF_MINIO_ROOT_PASSWORD}
-      - -bucket=${KF_S3_BUCKET_MEDIA:-kf-media},${KF_S3_BUCKET_BACKUPS:-kf-backups}
+      - -bucket=${KF_S3_BUCKET_MEDIA:-kf-media},${KF_S3_BUCKET_BACKUPS:-kf-backups},${KF_ANCHOR_S3_BUCKET:-kf-anchors}
     environment:
       AWS_ACCESS_KEY_ID: ${KF_MINIO_ROOT_USER:?KF_MINIO_ROOT_USER is required}
       AWS_SECRET_ACCESS_KEY: ${KF_MINIO_ROOT_PASSWORD:?KF_MINIO_ROOT_PASSWORD is required}
       KF_S3_BUCKET_MEDIA: ${KF_S3_BUCKET_MEDIA:-kf-media}
       KF_S3_BUCKET_BACKUPS: ${KF_S3_BUCKET_BACKUPS:-kf-backups}
+      KF_ANCHOR_S3_BUCKET: ${KF_ANCHOR_S3_BUCKET:-kf-anchors}
     ports:
       - '${KF_MINIO_API_PORT:-9000}:9000'
       - '${KF_MINIO_CONSOLE_PORT:-9001}:9001'
@@ -138,7 +139,7 @@ services:
       test:
         - CMD-SHELL
         - >-
-          for b in "$$KF_S3_BUCKET_MEDIA" "$$KF_S3_BUCKET_BACKUPS"; do
+          for b in "$$KF_S3_BUCKET_MEDIA" "$$KF_S3_BUCKET_BACKUPS" "$$KF_ANCHOR_S3_BUCKET"; do
           printf 'user = "%s:%s"\n' "$$AWS_ACCESS_KEY_ID" "$$AWS_SECRET_ACCESS_KEY" |
           curl -fsS -o /dev/null -I -K - --aws-sigv4 aws:amz:us-east-1:s3
           "http://127.0.0.1:9000/$$b" || exit 1; done

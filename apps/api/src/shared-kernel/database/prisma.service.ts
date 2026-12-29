@@ -27,6 +27,8 @@ import { AppError } from '../errors/app-error.ts';
 import { BreakGlassEndedError } from '../tenancy/tenancy-errors.ts';
 import { withPlatform, withTenancy, withTenant } from '../tenancy/prisma-tenancy.ts';
 
+const SNAPSHOT_MS = 10 * 60_000;
+
 @Injectable()
 export class PrismaService implements OnModuleDestroy {
   /** Unwrapped client — for `withTenant`, health and global reference data. */
@@ -66,6 +68,15 @@ export class PrismaService implements OnModuleDestroy {
       if (error instanceof BreakGlassEndedError) throw new AppError('RESOURCE_NOT_FOUND');
       throw error;
     });
+  }
+
+  /** For the worker: a long look at a tenant or the platform, as it was at one moment. */
+  snapshot<T>(tenantId: string | null, fn: () => Promise<T>): Promise<T> {
+    const base = this.base as unknown as Parameters<typeof withTenant>[0];
+    const options = { origin: 'worker', snapshot: true, timeout: SNAPSHOT_MS } as const;
+    return tenantId === null
+      ? withPlatform(base, fn, options)
+      : withTenant(base, tenantId, fn, options);
   }
 
   /** Readiness: one round trip as `kf_api`. */

@@ -27,6 +27,7 @@ import { BillingWorkerModule } from './modules/billing/index.ts';
 import { ChildrenWorkerModule } from './modules/children/index.ts';
 import { CommunicationWorkerModule } from './modules/communication/index.ts';
 import { MediaWorkerModule } from './modules/media/index.ts';
+import { PlatformWorkerModule } from './modules/platform/index.ts';
 import { AuditModule, AuditWorkerModule } from './shared-kernel/audit/audit.module.ts';
 import { ConfigModule } from './shared-kernel/config/config.module.ts';
 import { ConfigError, loadConfig, type AppConfig } from './shared-kernel/config/config.schema.ts';
@@ -73,6 +74,7 @@ try {
     ChildrenWorkerModule,
     CommunicationWorkerModule,
     MediaWorkerModule,
+    PlatformWorkerModule,
   ],
 })
 class WorkerModule {}
