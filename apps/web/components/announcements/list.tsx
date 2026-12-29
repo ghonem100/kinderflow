@@ -10,6 +10,7 @@ import { Card } from '@/components/children/section';
 import { PagedList } from '@/components/paged-list';
 import { useViewer } from '@/components/roles';
 import { Tabs } from '@/components/tabs';
+import { Waited } from '@/components/waited';
 import { isolate } from '@/lib/isolate';
 import { recordHref } from '@/lib/surfaces';
 import { directionOf, useAnnouncements, useAudience, useShown, type Announcement } from './data';
@@ -64,7 +65,7 @@ function List({ status }: { status: Announcement['status'] }) {
   );
 }
 
-function AnnouncementCard({ announcement }: { announcement: Announcement }) {
+export function AnnouncementCard({ announcement }: { announcement: Announcement }) {
   const t = useTranslations('announcements');
   const locale = useLocale();
   const { surface } = useViewer();
@@ -83,9 +84,12 @@ function AnnouncementCard({ announcement }: { announcement: Announcement }) {
           </Link>
         </h2>
         {status === 'DRAFT' ? (
-          <Badge tone="warning" icon={PencilLine}>
-            {t('draft')}
-          </Badge>
+          <span className="flex flex-wrap gap-2">
+            <Badge tone="warning" icon={PencilLine}>
+              {t('draft')}
+            </Badge>
+            <Waited since={created_at} />
+          </span>
         ) : null}
         {follows_id ? <p className="text-body-sm font-medium">{t('corrects')}</p> : null}
         <p lang={language} dir={directionOf(language)} className="line-clamp-2 w-full">
@@ -100,21 +104,5 @@ function AnnouncementCard({ announcement }: { announcement: Announcement }) {
         </p>
       </div>
     </Card>
-  );
-}
-
-/** Drafts among the things that wait for a decision (Design §06). Nothing when there are none. */
-export function AnnouncementRequests() {
-  const t = useTranslations('announcements');
-  const query = useAnnouncements('DRAFT');
-  if (query.data?.pages[0]?.data.length === 0) return null;
-  return (
-    <section className="mb-8">
-      <h2 className="text-h2 font-semibold">{t('tabs.drafts')}</h2>
-      <p className="mt-1 mb-4 text-secondary">{t('approveIntro')}</p>
-      <PagedList query={query} empty={null}>
-        {(announcement) => <AnnouncementCard key={announcement.id} announcement={announcement} />}
-      </PagedList>
-    </section>
   );
 }

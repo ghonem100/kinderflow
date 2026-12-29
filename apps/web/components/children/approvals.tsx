@@ -1,97 +1,42 @@
 'use client';
 
 import { formatDate } from '@kf/i18n';
-import { Button, Skeleton } from '@kf/ui';
+import { Button } from '@kf/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { components } from '@kf/contracts';
-import { AnnouncementRequests } from '@/components/announcements/list';
-import { ApiErrorCard } from '@/components/api-error-card';
 import { Failure } from '@/components/forms/parts';
 import { useViewer } from '@/components/roles';
+import { Waited } from '@/components/waited';
 import { useApi } from '@/lib/api/provider';
 import { queryKey } from '@/lib/api/query';
 import { recordHref } from '@/lib/surfaces';
 import { usePlaces } from './data';
-import { MedicationRequests } from './medications';
 import { PickupCard, RemovePickup, useApprove } from './pickups';
 
-type Item = components['schemas']['PickupListItem'];
-
-/** Medicines and people that parents ask for, oldest first (Design §07). */
-export function Approvals() {
-  const t = useTranslations();
+/** People whom parents added to collect a child, oldest first (Design §07). */
+export function usePickupRequests() {
   const api = useApi();
   const { surface } = useViewer();
-  const title = useRef<HTMLHeadingElement>(null);
-  const { data, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery(
-    {
-      queryKey: queryKey(surface, 'approvals', { status: 'pending_approval' }),
-      queryFn: ({ signal, pageParam }) =>
-        api.request('get', '/authorized-pickups', {
-          signal,
-          query: { 'filter[status]': 'pending_approval', cursor: pageParam },
-        }),
-      initialPageParam: null as string | null,
-      getNextPageParam: ({ meta }) => meta.next_cursor,
-    },
-  );
-  const items = data?.pages.flatMap((page) => page.data);
-
-  // A decided entry leaves the list, and takes the focused button with it.
-  const count = items?.length ?? 0;
-  const before = useRef(count);
-  useEffect(() => {
-    if (count < before.current && document.activeElement === document.body) title.current?.focus();
-    before.current = count;
-  }, [count]);
-
-  return (
-    <>
-      <h1 ref={title} tabIndex={-1} className="text-h1 font-semibold outline-none">
-        {t('sections.approvals')}
-      </h1>
-      <div className="mt-6">
-        <MedicationRequests />
-      </div>
-      <AnnouncementRequests />
-      <h2 className="text-h2 font-semibold">{t('approvals.pickups')}</h2>
-      <p className="mt-1 mb-4 text-secondary">{t('approvals.intro')}</p>
-      {error ? (
-        <div className="mb-4">
-          <ApiErrorCard error={error} onRetry={() => void refetch()} />
-        </div>
-      ) : null}
-      {items ? (
-        items.length === 0 ? (
-          <p className="text-secondary">{t('approvals.empty')}</p>
-        ) : (
-          <ul className="grid gap-4 lg:grid-cols-2">
-            {items.map((item) => (
-              <Request key={item.pickup.id} item={item} />
-            ))}
-          </ul>
-        )
-      ) : error ? null : (
-        <Skeleton className="h-kiosk-action w-full" />
-      )}
-      {hasNextPage ? (
-        <Button
-          variant="secondary"
-          className="mt-4"
-          loading={isFetchingNextPage}
-          onClick={() => void fetchNextPage()}
-        >
-          {t('common.more')}
-        </Button>
-      ) : null}
-    </>
-  );
+  return useInfiniteQuery({
+    queryKey: queryKey(surface, 'approvals', { status: 'pending_approval' }),
+    queryFn: ({ signal, pageParam }) =>
+      api.request('get', '/authorized-pickups', {
+        signal,
+        query: { 'filter[status]': 'pending_approval', cursor: pageParam },
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: ({ meta }) => meta.next_cursor,
+  });
 }
 
-function Request({ item: { pickup, child, branch_id } }: { item: Item }) {
+export function PickupRequest({
+  item: { pickup, child, branch_id },
+}: {
+  item: components['schemas']['PickupListItem'];
+}) {
   const t = useTranslations();
   const locale = useLocale();
   const { surface } = useViewer();
@@ -103,7 +48,8 @@ function Request({ item: { pickup, child, branch_id } }: { item: Item }) {
     <PickupCard
       pickup={pickup}
       heading={
-        <div>
+        <div className="flex flex-col items-start gap-1">
+          <Waited since={pickup.updated_at} />
           <p>
             {t.rich('approvals.for', {
               name,

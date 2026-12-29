@@ -3,17 +3,18 @@
 import { attendanceRejectRequestSchema, type RequestBodyOf } from '@kf/contracts';
 import { formatDateTime } from '@kf/i18n';
 import { Button, StatusBadge, toast } from '@kf/ui';
-import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Card } from '@/components/children/section';
 import { Failure } from '@/components/forms/parts';
 import { PagedList } from '@/components/paged-list';
 import { Sheet } from '@/components/sheet';
+import { Waited } from '@/components/waited';
 import { useApi } from '@/lib/api/provider';
 import { useForm } from '@/lib/use-form';
 import {
-  attendanceKey,
+  useAmendmentRequests,
   useBranchZone,
   useMoments,
   useRefreshAttendance,
@@ -22,31 +23,19 @@ import {
 import { DayHeading, Entries, Movement } from './entries';
 import { ReasonField } from './entry-form';
 
-/** Corrections that other staff asked for. None of them counts before it is approved. */
 export function Requests() {
   const t = useTranslations('attendanceAdmin');
-  const api = useApi();
-  const query = useInfiniteQuery({
-    queryKey: attendanceKey('amendments'),
-    queryFn: ({ signal, pageParam }) =>
-      api.request('get', '/attendance-amendments', {
-        signal,
-        query: { 'filter[status]': 'PENDING', cursor: pageParam },
-      }),
-    initialPageParam: null as string | null,
-    getNextPageParam: ({ meta }) => meta.next_cursor,
-  });
   return (
     <>
       <p className="mb-6 text-secondary">{t('requestsIntro')}</p>
-      <PagedList query={query} empty={t('requestsEmpty')}>
-        {(item) => <Request key={item.amendment.id} item={item} />}
+      <PagedList query={useAmendmentRequests()} empty={t('requestsEmpty')}>
+        {(item) => <AmendmentRequest key={item.amendment.id} item={item} />}
       </PagedList>
     </>
   );
 }
 
-function Request({ item: { amendment, day } }: { item: AmendmentItem }) {
+export function AmendmentRequest({ item: { amendment, day } }: { item: AmendmentItem }) {
   const t = useTranslations('attendanceAdmin');
   const locale = useLocale();
   const api = useApi();
@@ -64,7 +53,10 @@ function Request({ item: { amendment, day } }: { item: AmendmentItem }) {
   return (
     <Card>
       <DayHeading day={day}>
-        <StatusBadge of="AttendanceAmendmentKind" value={amendment.kind} locale={locale} />
+        <span className="flex flex-wrap gap-2">
+          <StatusBadge of="AttendanceAmendmentKind" value={amendment.kind} locale={locale} />
+          <Waited since={amendment.created_at} />
+        </span>
       </DayHeading>
       {target ? (
         <p className="flex flex-wrap items-center gap-2">

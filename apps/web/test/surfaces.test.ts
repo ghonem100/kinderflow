@@ -37,6 +37,7 @@ test('a role cannot open a surface or a section outside Design §06', () => {
     ['BRANCH_MANAGER', '/console/billing'],
     ['BRANCH_MANAGER', '/console/settings'],
     ['ACCOUNTANT', '/console/staff'],
+    ['RECEPTIONIST', '/console/audit'],
     ['RECEPTIONIST', '/console/invoices'],
     ['OWNER', '/console/nope'],
     ['OWNER', '/console/staff/extra'],

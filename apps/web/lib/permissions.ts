@@ -31,6 +31,8 @@ export const COVERED = [
   'payment',
   'credit-note',
   'analytics',
+  'audit',
+  'user',
 ] as const;
 type Covered = Extract<PermissionCode, `${(typeof COVERED)[number]}:${string}`>;
 
@@ -84,6 +86,13 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'payment:read',
     'analytics:export',
     'analytics:read',
+    'audit:export',
+    'audit:read',
+    'user:create',
+    'user:delete',
+    'user:read',
+    'user:restore',
+    'user:update',
   ],
   BRANCH_MANAGER: [
     'branch:read',
@@ -132,6 +141,10 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'invoice:read',
     'payment:read',
     'analytics:read',
+    'audit:read',
+    'user:create',
+    'user:read',
+    'user:update',
   ],
   RECEPTIONIST: [
     'branch:read',
@@ -165,6 +178,7 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'invoice:read',
     'payment:create',
     'payment:read',
+    'user:read',
   ],
   TEACHER: [
     'child:read',
@@ -187,6 +201,7 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'message:read',
     'notification:read',
     'notification:update',
+    'user:read',
   ],
   ACCOUNTANT: [
     'branch:read',
@@ -209,6 +224,8 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'payment:read',
     'credit-note:create',
     'analytics:read',
+    'audit:read',
+    'user:read',
   ],
   PARENT: [
     'child:read',
@@ -239,6 +256,7 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'fee-assignment:read',
     'invoice:read',
     'payment:read',
+    'user:read',
   ],
   SUPER_ADMIN: ['ai:configure', 'ai:read'],
 };
