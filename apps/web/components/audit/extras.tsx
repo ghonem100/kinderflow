@@ -94,7 +94,7 @@ export function SupportAccess() {
   const t = useTranslations('audit');
   const { is } = useViewer();
   return is('OWNER') ? (
-    <details className="mb-6 rounded-md border border-default bg-surface px-4 shadow-1">
+    <details className="my-6 rounded-md border border-default bg-surface px-4 shadow-1">
       <summary className="focus-ring min-h-touch cursor-pointer content-center rounded-sm font-medium">
         {t('supportAccess')}
       </summary>

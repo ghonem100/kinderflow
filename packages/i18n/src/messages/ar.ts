@@ -989,7 +989,7 @@ export const ar = {
     toConfirm: 'بانتظار تأكيدك',
     readAndConfirm: 'قراءة التفاصيل وتأكيد الاطلاع',
     ageMinutes:
-      '{count, plural, =0 {وصل الآن} one {منذ دقيقة} two {منذ دقيقتين} few {منذ # دقائق} many {منذ # دقيقة} other {منذ # دقيقة}}',
+      '{count, plural, =0 {الآن} one {منذ دقيقة} two {منذ دقيقتين} few {منذ # دقائق} many {منذ # دقيقة} other {منذ # دقيقة}}',
     ageHours:
       '{count, plural, one {منذ ساعة} two {منذ ساعتين} few {منذ # ساعات} many {منذ # ساعة} other {منذ # ساعة}}',
     ageDays:
@@ -1576,6 +1576,7 @@ export const ar = {
       'BRANCH-ARCHIVED': 'أرشفة فرع',
       'BRANCH-CREATED': 'إضافة فرع',
       'BRANCH-UPDATED': 'تعديل فرع',
+      'BREAK-GLASS-READ': 'اطلاع فريق المنصة على بيانات',
       'CHILD-DOCUMENT-ADDED': 'إضافة مستند لطفل',
       'CHILD-DOCUMENT-REMOVED': 'حذف مستند لطفل',
       'CHILD-WITHDRAWN': 'سحب طفل من الحضانة',
@@ -1591,6 +1592,7 @@ export const ar = {
       'FEE-PLAN-ARCHIVED': 'أرشفة خطة رسوم',
       'FEE-PLAN-CREATED': 'إضافة خطة رسوم',
       'FEE-PLAN-UPDATED': 'تعديل خطة رسوم',
+      'FLAG-CHANGED': 'تغيير خاصية تشغيل من المنصة',
       'GUARDIAN-INVITED': 'دعوة ولي أمر',
       'INCIDENT-CLOSED': 'إغلاق حادث',
       'INCIDENT-CONTACT-RECORDED': 'تسجيل اتصال بولي الأمر بشأن حادث',
@@ -1655,6 +1657,7 @@ export const ar = {
       attendance_events: 'أحداث الحضور',
       authorized_pickups: 'المصرح لهم بالاستلام',
       branches: 'الفروع',
+      break_glass_grants: 'وصول الدعم الفني',
       child_documents: 'مستندات الأطفال',
       child_guardians: 'صلة الأطفال بأولياء الأمور',
       children: 'الأطفال',
@@ -1662,6 +1665,7 @@ export const ar = {
       consents: 'الموافقات الأبوية',
       conversations: 'المحادثات',
       daily_reports: 'التقارير اليومية',
+      feature_flags: 'خصائص التشغيل',
       guardians: 'أولياء الأمور',
       incidents: 'الحوادث',
       media_assets: 'الصور والملفات',
@@ -1700,7 +1704,7 @@ export const ar = {
     asChart: 'عرض كرسم',
     under: 'أقل من {share}%',
     from: 'من {share}%',
-    closed: 'مغلق',
+    closed: 'مغلق أو بلا أرقام',
   },
   analytics: {
     figures: 'المؤشرات',
@@ -1773,7 +1777,7 @@ export const ar = {
     attendance: {
       title: 'الحضور يومًا بيوم',
       note: 'الرقم في كل خانة هو نسبة الحاضرين. عمود لكل أسبوع.',
-      closed: 'مغلق',
+      closed: 'مغلق أو بلا أرقام',
       detail: '{share}: حضر {present} من {expected}',
       present: 'حضروا',
       expected: 'المقيّدون',
