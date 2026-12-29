@@ -90,6 +90,7 @@ test('AC1: a teacher sees no financial tab, no documents and no medical notes', 
     'الصحة',
     'الأدوية',
     'الموافقات',
+    'الحوادث',
   ]);
   await tab(page, 'الصحة').click();
   await expect(page.getByRole('tabpanel')).toContainText('حساسية من الفول السوداني');

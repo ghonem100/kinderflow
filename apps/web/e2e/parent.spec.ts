@@ -48,6 +48,7 @@ test('AC1: a parent moves between two children and sees nobody else', async ({ p
     'الصحة',
     'الأدوية',
     'الموافقات',
+    'الحوادث',
     'المستندات',
   ]);
   await expect(panel(page)).toContainText('مدينة نصر');
