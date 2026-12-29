@@ -3014,8 +3014,7 @@ export interface components {
             retention_years: number;
             /** @description A daily report is approved only by someone who opened it (UXD-04). True unless changed. */
             require_report_open: boolean;
-            /** @description Missing until the server serves it. */
-            billing?: components["schemas"]["BillingSettings"];
+            billing: components["schemas"]["BillingSettings"];
             version: number;
             /** Format: date-time */
             updated_at: string;

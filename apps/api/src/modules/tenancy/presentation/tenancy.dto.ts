@@ -19,6 +19,7 @@ import {
   Min,
 } from 'class-validator';
 
+import { BillingSettingsDto } from './billing-settings.dto.ts';
 import { PageQueryDto } from '../../../shared-kernel/http/pagination.ts';
 import {
   IfPresent,
@@ -75,6 +76,10 @@ export class SettingsUpdateDto {
   @IfPresent()
   @IsBoolean()
   readonly require_report_open?: boolean;
+
+  @IfPresent()
+  @IsNested(() => BillingSettingsDto)
+  readonly billing?: BillingSettingsDto;
 }
 
 export class GeoPointDto {

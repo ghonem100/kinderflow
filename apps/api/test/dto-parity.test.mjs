@@ -26,6 +26,12 @@ import {
   guardianLinkUpdateRequestSchema,
   guardianUpdateRequestSchema,
   invitationAcceptRequestSchema,
+  discountRuleCreateRequestSchema,
+  discountRuleUpdateRequestSchema,
+  feeAssignmentCreateRequestSchema,
+  feeAssignmentUpdateRequestSchema,
+  feePlanCreateRequestSchema,
+  feePlanUpdateRequestSchema,
   exportRequestSchema,
   loginRequestSchema,
   notificationMarkReadRequestSchema,
@@ -125,6 +131,14 @@ import {
   PickupCreateDto,
   PickupUpdateDto,
 } from '../dist/modules/children/presentation/children.dto.js';
+import {
+  DiscountRuleCreateDto,
+  DiscountRuleUpdateDto,
+  FeeAssignmentCreateDto,
+  FeeAssignmentUpdateDto,
+  FeePlanCreateDto,
+  FeePlanUpdateDto,
+} from '../dist/modules/billing/presentation/plans.dto.js';
 import { MediaUploadRequestDto } from '../dist/modules/media/presentation/media.dto.js';
 import {
   InvitationAcceptDto,
@@ -282,6 +296,37 @@ const CHILD = {
   placement_override: OVERRIDE,
 };
 
+const FLAT = { type: 'FLAT', amount_minor: 5000, rate_bp: null, grace_days: 0 };
+const BILLING = {
+  valid: [
+    {},
+    { due_days: 0, reminder_days: [], late_fee: null, payment_instructions: null },
+    { due_days: 90, reminder_days: [1, 180], late_fee: FLAT },
+    { late_fee: { type: 'PERCENTAGE', amount_minor: null, rate_bp: 10_000, grace_days: 90 } },
+    { payment_instructions: { ar: 'x', en: 'x'.repeat(1000) } },
+  ],
+  invalid: [
+    { due_days: 91 },
+    { due_days: null },
+    { reminder_days: [0] },
+    { reminder_days: [181] },
+    { reminder_days: [3, 3] },
+    { reminder_days: [1.5] },
+    { reminder_days: Array.from({ length: 11 }, (_, i) => i + 1) },
+    { reminder_days: null },
+    { late_fee: { ...FLAT, rate_bp: 5 } },
+    { late_fee: { ...FLAT, amount_minor: null } },
+    { late_fee: { ...FLAT, amount_minor: 0 } },
+    { late_fee: { ...FLAT, type: 'PERCENTAGE' } },
+    { late_fee: { ...FLAT, grace_days: 91 } },
+    { late_fee: { type: 'FLAT', amount_minor: 5000, grace_days: 1 } },
+    { late_fee: { ...FLAT, type: 'DAILY' } },
+    { payment_instructions: { ar: 'x' } },
+    { payment_instructions: { ar: ' ', en: 'x' } },
+    null,
+  ],
+};
+
 /** One valid body per DTO; each field is then replaced by each of its values. */
 const CASES = [
   {
@@ -357,6 +402,7 @@ const CASES = [
       },
       billing_cycle_day: integer(1, 28),
       require_report_open: FLAG,
+      billing: BILLING,
     },
     optional: [],
   },
@@ -1021,6 +1067,109 @@ CASES.push(
       },
     },
     optional: ['expirationTime'],
+  },
+);
+
+const BILLED_NAME = {
+  valid: [{ ar: 'ف', en: 'x'.repeat(200) }],
+  invalid: [{ ar: 'ف' }, { ar: ' ', en: 'x' }, { ar: 'ف', en: 'x'.repeat(201) }, 'x', null],
+};
+const FEE = { name: NAME.valid[0], type: 'MEALS', amount_minor: 100, period: 'ONCE' };
+const COMPONENTS = {
+  valid: [Array(20).fill(FEE), [{ ...FEE, id: BRANCH_ID, discountable: false }]],
+  invalid: [
+    [],
+    Array(21).fill(FEE),
+    [{ ...FEE, amount_minor: 0 }],
+    [{ ...FEE, amount_minor: 1.5 }],
+    [{ ...FEE, amount_minor: '100' }],
+    [{ ...FEE, amount_minor: 100_000_001 }],
+    [{ ...FEE, type: 'PENALTY' }],
+    [{ ...FEE, period: 'WEEKLY' }],
+    [{ ...FEE, id: 'x' }],
+    [{ ...FEE, discountable: null }],
+    [{ ...FEE, name: 'x' }],
+    [null],
+    FEE,
+    null,
+  ],
+};
+const AMOUNT = integer(1, 100_000_000);
+const TIERS = {
+  valid: [[{ from_child: 2, rate_bp: 1 }], [{ from_child: 20, rate_bp: 10_000 }]],
+  invalid: [
+    [],
+    [
+      { from_child: 2, rate_bp: 1 },
+      { from_child: 2, rate_bp: 2 },
+    ],
+    [{ from_child: 0, rate_bp: 1 }],
+    [{ from_child: 21, rate_bp: 1 }],
+    [{ from_child: 2, rate_bp: 10_001 }],
+    [{ from_child: 2 }],
+    [null],
+    'x',
+    null,
+  ],
+};
+/** Not with this type of rule. */
+const never = ({ valid, invalid }) => ({ valid: [], invalid: [...valid, ...invalid] });
+const RULE = { name: BILLED_NAME, position: integer(1, 1000), fee_plan_id: ID_OR_NULL };
+const ruleOf = (type, terms, fields) => ({
+  dto: DiscountRuleCreateDto,
+  schema: discountRuleCreateRequestSchema,
+  body: { name: NAME.valid[0], position: 1, type, ...terms },
+  fields: {
+    ...RULE,
+    type: {
+      valid: [type],
+      invalid: ['OTHER', 'SIBLING', 'PERCENTAGE', '', null].filter((it) => it !== type),
+    },
+    ...fields,
+  },
+  optional: [],
+});
+CASES.push(
+  ...[
+    [FeePlanCreateDto, feePlanCreateRequestSchema, { name: NAME.valid[0], components: [FEE] }],
+    [FeePlanUpdateDto, feePlanUpdateRequestSchema, {}],
+  ].map(([dto, schema, body]) => ({
+    dto,
+    schema,
+    body,
+    fields: { name: BILLED_NAME, components: COMPONENTS },
+    optional: [],
+  })),
+  ruleOf(
+    'FIXED',
+    { amount_minor: 1 },
+    { amount_minor: AMOUNT, rate_bp: never(integer(1, 10_000)), tiers: never(TIERS) },
+  ),
+  ruleOf(
+    'SIBLING',
+    { tiers: TIERS.valid[0] },
+    { amount_minor: never(AMOUNT), rate_bp: never(integer(1, 10_000)), tiers: TIERS },
+  ),
+  {
+    dto: DiscountRuleUpdateDto,
+    schema: discountRuleUpdateRequestSchema,
+    body: {},
+    fields: { ...RULE, amount_minor: AMOUNT, rate_bp: integer(1, 10_000), tiers: TIERS },
+    optional: [],
+  },
+  {
+    dto: FeeAssignmentCreateDto,
+    schema: feeAssignmentCreateRequestSchema,
+    body: { fee_plan_id: BRANCH_ID, starts_on: '2024-01-01' },
+    fields: { fee_plan_id: ID, starts_on: DAY, ends_on: nullable(DAY) },
+    optional: [],
+  },
+  {
+    dto: FeeAssignmentUpdateDto,
+    schema: feeAssignmentUpdateRequestSchema,
+    body: {},
+    fields: { starts_on: DAY, ends_on: nullable(DAY) },
+    optional: [],
   },
 );
 
