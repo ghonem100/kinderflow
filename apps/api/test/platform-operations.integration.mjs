@@ -305,7 +305,7 @@ test('PLAT-004 — counts of each nursery, and nothing that is in them', async (
     { name: 'storage', up: true },
     { name: 'worker', up: false },
   ]);
-  assert.equal(queues.length, 16);
+  assert.equal(queues.length, 18);
   assert.deepEqual([mine.usage.children, mine.usage.branches], [1, 1]);
   assert.ok(mine.usage.staff >= 2 && mine.active_users_7d >= 2 && mine.waiting >= 1);
   assert.ok(mine.requests_24h >= 1 && mine.errors_24h === 0);

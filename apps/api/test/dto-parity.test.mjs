@@ -78,6 +78,7 @@ import {
   platformFlagUpdateRequestSchema,
   platformTenantCreateRequestSchema,
   tenantDeletionRequestSchema,
+  tenantExportRequestSchema,
   tenantReactivateRequestSchema,
   tenantSuspendRequestSchema,
   roleGrantRequestSchema,
@@ -185,6 +186,7 @@ import {
   FlagUpdateDto,
   TenantCreateDto,
   TenantDeletionDto,
+  TenantExportDto,
   TenantReactivateDto,
   TenantSuspendDto,
 } from '../dist/modules/platform/presentation/tenant.dto.js';
@@ -542,6 +544,13 @@ const CASES = [
       tenant_id: ID,
       duration_minutes: { valid: [15, 240], invalid: [14, 241, 15.5, '30', null] },
     },
+    optional: [],
+  },
+  {
+    dto: TenantExportDto,
+    schema: tenantExportRequestSchema,
+    body: { reason: REASON.valid[0] },
+    fields: { reason: REASON },
     optional: [],
   },
   {

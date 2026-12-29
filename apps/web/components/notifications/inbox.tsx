@@ -53,6 +53,7 @@ const ABOUT_CHILD = {
 const ABOUT_WORK = {
   DataExported: Download,
   BreakGlassAccessed: ShieldAlert,
+  TenantExportCompleted: ShieldAlert,
   AnnouncementPublished: Megaphone,
   PaymentRecorded: Banknote,
 } as const satisfies Record<string, LucideIcon>;

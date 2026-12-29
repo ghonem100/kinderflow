@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 
 import { AuditWriter } from './audit-writer.ts';
+import { ChainCheck } from './chain-check.ts';
 import { AuditPartitions } from './audit-partitions.ts';
 import { PrismaAuditWriter } from './prisma-audit-writer.ts';
 
@@ -13,5 +14,5 @@ import { PrismaAuditWriter } from './prisma-audit-writer.ts';
 export class AuditModule {}
 
 /** The upkeep of the log. Worker process only. */
-@Module({ providers: [AuditPartitions] })
+@Module({ providers: [AuditPartitions, ChainCheck] })
 export class AuditWorkerModule {}

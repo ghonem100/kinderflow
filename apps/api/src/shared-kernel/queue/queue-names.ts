@@ -2,6 +2,7 @@
 export const QUEUE_NAMES = [
   'ai-cost-report',
   'attendance',
+  'audit-chain',
   'audit-partitions',
   'daily-reports',
   'domain-events',
@@ -16,4 +17,5 @@ export const QUEUE_NAMES = [
   'projections',
   'reminders',
   'system-heartbeat',
+  'tenant-archives',
 ] as const;

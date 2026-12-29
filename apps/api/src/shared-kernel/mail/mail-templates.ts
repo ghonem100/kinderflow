@@ -76,6 +76,13 @@ export interface MailParams {
     readonly at: string;
     readonly timezone: string;
   };
+  /** To whoever is on call for the platform (SEC-PLAT-003). It names no person and no text. */
+  readonly 'audit-chain-broken': {
+    /** The id of the nursery, or `platform`. */
+    readonly chain: string;
+    readonly position: string;
+    readonly problem: string;
+  };
   /** Anything but SAFETY and SECURITY, whose emails say more. It names no child. */
   readonly notification: {
     readonly name: string;
@@ -352,6 +359,28 @@ const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
         `Reason: ${reason}`,
         'Everything they look at is recorded in the audit log of the nursery, and they cannot change anything.',
         'If you did not know about this, contact the KinderFlow team.',
+      ],
+    }),
+  },
+  'audit-chain-broken': {
+    ar: ({ chain, position, problem }) => ({
+      subject: 'عاجل: سجل التدقيق لم يعد سليمًا',
+      paragraphs: [
+        `فشل التحقق الليلي من سجل التدقيق (SEC-PLAT-003).`,
+        `السلسلة: ${chain}`,
+        `الموضع: ${position}`,
+        `المشكلة: ${problem}`,
+        'لا تغيّر شيئًا في قاعدة البيانات. جمّد الوضع وابدأ التحقيق.',
+      ],
+    }),
+    en: ({ chain, position, problem }) => ({
+      subject: 'Urgent: the audit log is not intact',
+      paragraphs: [
+        'The nightly check of the audit log failed (SEC-PLAT-003).',
+        `Chain: ${chain}`,
+        `Position: ${position}`,
+        `Problem: ${problem}`,
+        'Change nothing in the database. Freeze it and start the investigation.',
       ],
     }),
   },

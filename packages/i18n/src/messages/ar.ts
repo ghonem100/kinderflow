@@ -422,6 +422,8 @@ export const ar = {
       InvoiceReminder: 'تذكير بفاتورة لم تُسدد: {name}',
       PaymentRecorded: 'سُجّلت دفعة، والإيصال جاهز.',
       CreditIssued: 'خُصم مبلغ من فاتورة: {name}',
+      TenantExportCompleted:
+        'أعدّ فريق KinderFlow نسخة كاملة مشفّرة من بيانات الحضانة. السبب في سجل التدقيق.',
       BreakGlassAccessed:
         'فتح فريق KinderFlow بيانات الحضانة للقراءة فقط. السبب والمدة في سجل التدقيق.',
       DataExported: 'صُدّرت بيانات من الحضانة إلى ملف. التفاصيل في صفحة التصدير.',
@@ -1666,6 +1668,7 @@ export const ar = {
       consents: 'الموافقات الأبوية',
       conversations: 'المحادثات',
       daily_reports: 'التقارير اليومية',
+      data_exports: 'ملفات التصدير',
       feature_flags: 'خصائص التشغيل',
       guardians: 'أولياء الأمور',
       incidents: 'الحوادث',
@@ -1675,6 +1678,7 @@ export const ar = {
       medication_authorizations: 'أذون الأدوية',
       organizations: 'بيانات الحضانة',
       refresh_token_families: 'الجلسات',
+      tenant_archives: 'النسخ الكاملة لبيانات الحضانة',
       tenant_settings: 'الإعدادات',
       user_roles: 'أدوار المستخدمين',
       users: 'المستخدمون',

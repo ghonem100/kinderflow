@@ -634,6 +634,7 @@ model Organization {
   users         User[]
   aiUsage       AiUsageDaily[]
   breakGlass    BreakGlassGrant[]
+  archives      TenantArchive[]
 
   @@map("organizations")
 }
@@ -862,6 +863,7 @@ model User {
   payments             Payment[]
   creditNotes          CreditNote[]               @relation("CreditNoteCreator")
   breakGlass           BreakGlassGrant[]
+  tenantArchives       TenantArchive[]
   dataExports          DataExport[]
   decidedCreditNotes   CreditNote[]               @relation("CreditNoteDecider")
 
@@ -1431,6 +1433,34 @@ model BreakGlassGrant {
   @@index([tenantId, id])
   @@index([requestedBy, expiresAt])
   @@map("break_glass_grants")
+}
+
+/// KF-S7-PLAT-005 — everything a nursery has, as one encrypted file, for a while.
+/// @kf-tenancy tenant-scoped
+model TenantArchive {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  /// Platform staff, whom the nursery cannot look up.
+  requestedBy String    @map("requested_by") @db.Uuid
+  reason      String    @db.VarChar(500)
+  status      String    @default("pending") @db.VarChar(8)
+  requestedAt DateTime  @default(now()) @map("requested_at") @db.Timestamptz(3)
+  finishedAt  DateTime? @map("finished_at") @db.Timestamptz(3)
+  expiresAt   DateTime? @map("expires_at") @db.Timestamptz(3)
+  sizeBytes   BigInt?   @map("size_bytes")
+  /// SHA-256 of the file as it is stored.
+  checksum    String?   @db.Char(64)
+  /// What opens the file, encrypted by the application. Gone with the file.
+  sealedKey   String?   @map("sealed_key") @db.VarChar(512)
+  requestKey  String    @map("request_key") @db.Char(64)
+
+  organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requester    User         @relation(fields: [requestedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, requestKey])
+  @@index([tenantId, id])
+  @@index([expiresAt])
+  @@map("tenant_archives")
 }
 
 /// KF-S7-ANLY-005 — a file somebody took along, and how far it is. The file goes after a

@@ -1,5 +1,5 @@
 /**
- * The media bucket (SAD §5.3). Nothing in it is public: people get links that expire, and
+ * `ObjectStore`: the media bucket (SAD §5.3). Nothing in it is public: people get links that expire, and
  * a link opens one object.
  *
  * Do not call it inside a unit of work without need: it would hold a database connection
@@ -9,7 +9,7 @@ import { Global, Inject, Injectable, Module } from '@nestjs/common';
 
 import { APP_CONFIG, type AppConfig } from '../config/config.schema.ts';
 import { AppError } from '../errors/app-error.ts';
-import { presign, type LinkOptions } from './presign.ts';
+import { presign, type LinkOptions, type S3Target } from './presign.ts';
 
 export interface Link {
   readonly url: string;
@@ -28,9 +28,9 @@ const UPLOAD_SECONDS = 600;
 const OWN_SECONDS = 60;
 const TIMEOUT_MS = 30_000;
 
-@Injectable()
-export class ObjectStore {
-  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
+/** One bucket. */
+export class Bucket {
+  constructor(private readonly target: S3Target) {}
 
   /** Storage refuses a file of another type or length. */
   uploadLink(key: string, file: { readonly mime: string; readonly bytes: number }): UploadLink {
@@ -95,8 +95,7 @@ export class ObjectStore {
   }
 
   private sign(method: string, key: string, options: LinkOptions): string {
-    const { bucketMedia: bucket, ...s3 } = this.config.s3;
-    return presign({ ...s3, bucket }, method, key, options);
+    return presign(this.target, method, key, options);
   }
 
   /** Null for 404. */
@@ -125,6 +124,14 @@ export class ObjectStore {
       status: 503,
       cause: new Error(`storage answered ${method} with ${res.status}`),
     });
+  }
+}
+
+@Injectable()
+export class ObjectStore extends Bucket {
+  constructor(@Inject(APP_CONFIG) { s3 }: AppConfig) {
+    const { bucketMedia: bucket, ...target } = s3;
+    super({ ...target, bucket });
   }
 }
 

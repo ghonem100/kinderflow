@@ -12,12 +12,15 @@ const DEFLATE = 8;
 /** 1 January 1980, midnight: the first day the format knows. Two equal files are equal bytes. */
 const DATE = 0x0021;
 const LIMIT = 0xffff_ffff;
+const TOO_MUCH = 'too much for one ZIP file';
 
-export function zipOf(entries: readonly ZipEntry[]): Buffer {
-  const parts: Buffer[] = [];
-  const directory: Buffer[] = [];
-  let offset = 0;
-  for (const { name, bytes } of entries) {
+export class ZipWriter {
+  private readonly parts: Buffer[] = [];
+  private readonly directory: Buffer[] = [];
+  private offset = 0;
+
+  /** Packed at once, so the caller can let go of the bytes. */
+  add({ name, bytes }: ZipEntry): void {
     const packed = deflateRawSync(bytes);
     const path = Buffer.from(name);
     // The fields that both headers have.
@@ -33,8 +36,8 @@ export function zipOf(entries: readonly ZipEntry[]): Buffer {
     shared.writeUInt16LE(path.length, 22);
     const local = Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), shared, path, packed]);
     const tail = Buffer.alloc(14);
-    tail.writeUInt32LE(offset, 10);
-    directory.push(
+    tail.writeUInt32LE(this.offset, 10);
+    this.directory.push(
       Buffer.concat([
         Buffer.from('PK\x01\x02', 'latin1'),
         Buffer.from([VERSION, 0]),
@@ -43,16 +46,26 @@ export function zipOf(entries: readonly ZipEntry[]): Buffer {
         path,
       ]),
     );
-    parts.push(local);
-    offset += local.length;
+    this.parts.push(local);
+    this.offset += local.length;
+    if (this.offset > LIMIT) throw new Error(TOO_MUCH);
   }
-  const index = Buffer.concat(directory);
-  if (offset + index.length > LIMIT || entries.length > 0xffff)
-    throw new Error('too much for one ZIP file');
-  const end = Buffer.alloc(18);
-  end.writeUInt16LE(entries.length, 4);
-  end.writeUInt16LE(entries.length, 6);
-  end.writeUInt32LE(index.length, 8);
-  end.writeUInt32LE(offset, 12);
-  return Buffer.concat([...parts, index, Buffer.from('PK\x05\x06', 'latin1'), end]);
+
+  finish(): Buffer {
+    const { directory, offset, parts } = this;
+    const index = Buffer.concat(directory);
+    if (offset + index.length > LIMIT || directory.length > 0xffff) throw new Error(TOO_MUCH);
+    const end = Buffer.alloc(18);
+    end.writeUInt16LE(directory.length, 4);
+    end.writeUInt16LE(directory.length, 6);
+    end.writeUInt32LE(index.length, 8);
+    end.writeUInt32LE(offset, 12);
+    return Buffer.concat([...parts, index, Buffer.from('PK\x05\x06', 'latin1'), end]);
+  }
+}
+
+export function zipOf(entries: readonly ZipEntry[]): Buffer {
+  const zip = new ZipWriter();
+  for (const entry of entries) zip.add(entry);
+  return zip.finish();
 }

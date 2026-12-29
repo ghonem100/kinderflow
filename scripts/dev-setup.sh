@@ -218,8 +218,8 @@ done
 
 # --- buckets ---------------------------------------------------------------
 # The storage service creates its buckets on startup, and its healthcheck
-# fails until both exist, so "storage is healthy" above already proves them.
-ok "Buckets '${KF_S3_BUCKET_MEDIA:-kf-media}' and '${KF_S3_BUCKET_BACKUPS:-kf-backups}' are present"
+# fails until all exist, so "storage is healthy" above already proves them.
+ok "Buckets '${KF_S3_BUCKET_MEDIA:-kf-media}', '${KF_S3_BUCKET_BACKUPS:-kf-backups}' and '${KF_ANCHOR_S3_BUCKET:-kf-anchors}' are present"
 
 # --- migrate and seed (KF-S0-OPS-002a) --------------------------------------
 # Both steps run on the host, against the stack that just went healthy, as

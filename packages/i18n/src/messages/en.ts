@@ -439,6 +439,8 @@ export const en: Messages = {
       InvoiceReminder: 'Reminder, an invoice is still open: {name}',
       PaymentRecorded: 'A payment was recorded. The receipt is ready.',
       CreditIssued: 'Something was taken off an invoice: {name}',
+      TenantExportCompleted:
+        'KinderFlow staff made a full, encrypted copy of the data of the nursery. The audit log says why.',
       BreakGlassAccessed:
         'KinderFlow staff opened the data of the nursery, to read only. The audit log says why and until when.',
       DataExported: 'Data of the nursery was exported to a file. The exports page says what.',
@@ -1690,6 +1692,7 @@ export const en: Messages = {
       consents: 'Consents',
       conversations: 'Conversations',
       daily_reports: 'Daily reports',
+      data_exports: 'Exports',
       feature_flags: 'Feature flags',
       guardians: 'Guardians',
       incidents: 'Incidents',
@@ -1699,6 +1702,7 @@ export const en: Messages = {
       medication_authorizations: 'Medicine permissions',
       organizations: 'Nursery details',
       refresh_token_families: 'Sessions',
+      tenant_archives: 'Full copies of the nursery',
       tenant_settings: 'Settings',
       user_roles: 'Roles of users',
       users: 'Users',

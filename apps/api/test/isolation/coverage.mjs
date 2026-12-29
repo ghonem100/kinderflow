@@ -152,6 +152,16 @@ export const TABLE_FIXTURES = Object.freeze([
     }),
   },
   {
+    table: 'tenant_archives',
+    platformRegistry: true,
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      requested_by: refs.users.id,
+      reason: 'the nursery asks for its data',
+      request_key: uniq('archive').padEnd(64, '0').slice(0, 64),
+    }),
+  },
+  {
     table: 'mfa_enrollments',
     row: (tenantId, refs) => ({
       tenant_id: tenantId,
@@ -1004,13 +1014,7 @@ export const ENDPOINT_PROBES = Object.freeze({
  * endpoints are. The task that serves an operation takes it out of this list and gives
  * it a probe or an exemption. rbac-matrix.integration.mjs reads the list too.
  */
-export const NOT_SERVED = Object.freeze([
-  'authMfaEnroll',
-  'authMfaVerify',
-  'platformTenantExportCreate',
-  'platformTenantExportDownload',
-  'platformTenantExportList',
-]);
+export const NOT_SERVED = Object.freeze(['authMfaEnroll', 'authMfaVerify']);
 
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
 const PLATFORM =
@@ -1079,6 +1083,9 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   auditLogExportCreate: 'a foreign user in the filter gives an empty file; exports.integration.mjs',
   auditLogList: 'a foreign user in the filter gives an empty list; audit-log.integration.mjs',
   breakGlassGrantList: OWN_TENANT,
+  platformTenantExportCreate: PLATFORM,
+  platformTenantExportDownload: PLATFORM,
+  platformTenantExportList: PLATFORM,
   platformBreakGlassClose: PLATFORM,
   platformBreakGlassCreate: PLATFORM,
   platformBreakGlassGet: PLATFORM,
