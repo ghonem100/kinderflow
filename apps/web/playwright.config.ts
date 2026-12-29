@@ -17,6 +17,8 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    // `KF_COLOR_SCHEME=dark` puts every page through axe in the dark theme.
+    colorScheme: process.env.KF_COLOR_SCHEME === 'dark' ? 'dark' : 'light',
     ...(executablePath ? { launchOptions: { executablePath } } : {}),
   },
   webServer: {

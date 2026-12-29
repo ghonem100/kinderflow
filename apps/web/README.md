@@ -172,4 +172,4 @@ A draft says what wrote it (`content_source`), from which activities (`drafting.
 
 ## Tests
 
-`pnpm test` runs the route rules. `pnpm build && pnpm test:e2e` runs the browser suite with axe. Set `KF_CHROMIUM_PATH` to use an already installed Chromium.
+`pnpm test` runs the route rules. `pnpm build && pnpm test:e2e` runs the browser suite with axe. `accessibility.spec.ts` finishes the four critical flows with a keyboard alone and puts every page of the navigation through axe. `KF_COLOR_SCHEME=dark` runs the whole suite in the dark theme (the two reference images are light, so `i18n.spec.ts` fails there). Results: `docs/09_Execution/18_Accessibility_Audit.md`. Set `KF_CHROMIUM_PATH` to use an already installed Chromium.
