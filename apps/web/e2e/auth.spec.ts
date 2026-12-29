@@ -55,7 +55,8 @@ const NAVIGATION: readonly (readonly [Role, string, readonly string[]])[] = [
     'en',
     [
       ...['Dashboard', 'Classrooms', 'Children', 'Attendance', 'Incidents', 'Staff', 'Messages'],
-      'Approvals',
+      // Not in §06: KF-S4-RPT-003 lets the manager approve a report for the teacher.
+      ...['Reports', 'Approvals'],
     ],
   ],
   [

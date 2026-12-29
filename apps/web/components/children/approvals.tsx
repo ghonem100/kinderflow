@@ -14,11 +14,12 @@ import { useApi } from '@/lib/api/provider';
 import { queryKey } from '@/lib/api/query';
 import { recordHref } from '@/lib/surfaces';
 import { usePlaces } from './data';
+import { MedicationRequests } from './medications';
 import { PickupCard, RemovePickup, useApprove } from './pickups';
 
 type Item = components['schemas']['PickupListItem'];
 
-/** People whom parents want to collect a child, oldest first (Design §07). */
+/** Medicines and people that parents ask for, oldest first (Design §07). */
 export function Approvals() {
   const t = useTranslations();
   const api = useApi();
@@ -51,7 +52,11 @@ export function Approvals() {
       <h1 ref={title} tabIndex={-1} className="text-h1 font-semibold outline-none">
         {t('sections.approvals')}
       </h1>
-      <p className="mt-2 mb-6 text-secondary">{t('approvals.intro')}</p>
+      <div className="mt-6">
+        <MedicationRequests />
+      </div>
+      <h2 className="text-h2 font-semibold">{t('approvals.pickups')}</h2>
+      <p className="mt-1 mb-4 text-secondary">{t('approvals.intro')}</p>
       {error ? (
         <div className="mb-4">
           <ApiErrorCard error={error} onRetry={() => void refetch()} />

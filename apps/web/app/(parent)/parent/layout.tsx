@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell';
+import { NotificationBell } from '@/components/notifications/bell';
 import { ServiceWorkerSetup } from '@/components/service-worker';
 import { DataProvider } from '@/lib/api/provider';
 import { installableMetadata } from '@/lib/manifest';
@@ -13,7 +14,9 @@ export default async function ParentLayout({ children }: { children: ReactNode }
   return (
     <DataProvider surface="parent">
       <ServiceWorkerSetup pages={pagesOf(access)} />
-      <AppShell access={access}>{children}</AppShell>
+      <AppShell access={access} status={<NotificationBell />}>
+        {children}
+      </AppShell>
     </DataProvider>
   );
 }

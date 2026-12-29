@@ -1,0 +1,50 @@
+'use client';
+
+import type { components } from '@kf/contracts';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useApi } from '@/lib/api/provider';
+import { queryKey, resourceKey } from '@/lib/api/query';
+
+export type Notification = components['schemas']['Notification'];
+
+const REFRESH_MS = 60_000;
+
+/**
+ * How many are unread. Asked for every minute and when the app comes back to the
+ * front: an iPhone shows no push for a page, so this is what a parent relies on (TD-02).
+ */
+export function useUnreadCount(): number {
+  const api = useApi();
+  const { data } = useQuery({
+    queryKey: queryKey('parent', 'notifications', { count: true }),
+    queryFn: ({ signal }) =>
+      api.request('get', '/notifications', {
+        query: { 'filter[unread]': true, limit: 1 },
+        signal,
+      }),
+    select: ({ meta }) => meta.unread_count,
+    refetchInterval: REFRESH_MS,
+  });
+  return data ?? 0;
+}
+
+export function useInbox() {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: queryKey('parent', 'notifications', { list: true }),
+    queryFn: ({ signal, pageParam }) =>
+      api.request('get', '/notifications', { query: { cursor: pageParam }, signal }),
+    initialPageParam: null as string | null,
+    getNextPageParam: ({ meta }) => meta.next_cursor,
+    refetchInterval: REFRESH_MS,
+  });
+}
+
+export function useMarkRead() {
+  const api = useApi();
+  const queries = useQueryClient();
+  return async (ids: string[]) => {
+    await api.request('post', '/notifications/mark-read', { body: { ids } });
+    await queries.invalidateQueries({ queryKey: resourceKey('parent', 'notifications') });
+  };
+}

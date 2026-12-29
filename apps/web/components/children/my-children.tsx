@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { useApi } from '@/lib/api/provider';
 import { queryKey } from '@/lib/api/query';
 import { recordHref } from '@/lib/surfaces';
@@ -15,7 +16,7 @@ import { Avatar } from './media';
 import { Loaded } from './section';
 
 /** The API answers a parent with their own children only. */
-function useMyChildren() {
+export function useMyChildren() {
   const api = useApi();
   return useQuery({
     queryKey: queryKey('parent', 'children', {}),
@@ -81,9 +82,55 @@ function ChildCard({ child }: { child: Child }) {
 
 /** Moves between brothers and sisters, and stays on the open tab (Design §09, multi-child). */
 export function ChildSwitcher({ current }: { current: string }) {
+  const tab = useSearchParams().get('tab');
+  return (
+    <Siblings current={current}>
+      {(id, className, face) => (
+        <Link
+          href={`${recordHref('parent', 'children', id)}${tab ? `?tab=${encodeURIComponent(tab)}` : ''}`}
+          aria-current={id === current ? 'page' : undefined}
+          className={className}
+        >
+          {face}
+        </Link>
+      )}
+    </Siblings>
+  );
+}
+
+/** The same choice on a page that has no address of its own for each child. */
+export function ChildChoice({
+  current,
+  onChoose,
+}: {
+  current: string;
+  onChoose: (id: string) => void;
+}) {
+  return (
+    <Siblings current={current}>
+      {(id, className, face) => (
+        <button
+          type="button"
+          aria-pressed={id === current}
+          onClick={() => onChoose(id)}
+          className={className}
+        >
+          {face}
+        </button>
+      )}
+    </Siblings>
+  );
+}
+
+function Siblings({
+  current,
+  children,
+}: {
+  current: string;
+  children: (id: string, className: string, face: ReactNode) => ReactNode;
+}) {
   const t = useTranslations('children');
   const locale = useLocale();
-  const tab = useSearchParams().get('tab');
   const { data } = useMyChildren();
   if (!data || data.length < 2) return null;
   return (
@@ -91,22 +138,22 @@ export function ChildSwitcher({ current }: { current: string }) {
       <ul className="flex gap-2 p-1">
         {data.map(({ id, name, ...child }) => (
           <li key={id}>
-            <Link
-              href={`${recordHref('parent', 'children', id)}${tab ? `?tab=${encodeURIComponent(tab)}` : ''}`}
-              aria-current={id === current ? 'page' : undefined}
-              className={cn(
+            {children(
+              id,
+              cn(
                 'focus-ring flex min-h-touch items-center gap-2 rounded-full border py-1 ps-1 pe-4 whitespace-nowrap',
                 id === current
                   ? 'border-primary-600 bg-primary-100 font-semibold'
                   : 'border-default bg-surface',
-              )}
-            >
-              <Avatar
-                name={name[locale]}
-                thumb={'photo_thumb_url' in child ? child.photo_thumb_url : null}
-              />
-              <bdi>{name[locale]}</bdi>
-            </Link>
+              ),
+              <>
+                <Avatar
+                  name={name[locale]}
+                  thumb={'photo_thumb_url' in child ? child.photo_thumb_url : null}
+                />
+                <bdi>{name[locale]}</bdi>
+              </>,
+            )}
           </li>
         ))}
       </ul>
