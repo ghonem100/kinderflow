@@ -44,3 +44,17 @@ The rules of the alerts are pure functions in `domain/alerts.ts`. Their threshol
 of the KPIs are in the settings of the nursery (`analytics`), and each rule can be turned off.
 Unanswered incidents are counted when the overview is asked for, not from the daily figures. The
 filter of an alert's link has the names of the list that it opens.
+
+## Exports
+
+`POST /analytics/exports` and `POST /audit-log/exports` write a row in `data_exports`; the queue
+`exports` makes the file, CSV or XLSX, and `MadeFiles` in `modules/media` keeps it for a day.
+
+- `domain/exports.ts` says which kinds a role gets, and `ExportsService.limits` in which branches.
+  Both are stored with the request. Today the OWNER alone may export at all (DISC-049).
+- `ExportTables` has one query for each kind. Reports are published ones only (BR-13), invoices
+  issued ones only. Money is in pounds, not piastres.
+- Only the person who asked can download the file. The list shows the others that it exists.
+- The request and the finished file are in the audit log as SEC-DATA-001, and `DataExported` tells
+  the owners in the category `SECURITY`, which cannot be switched off.
+- A file that could not be made after the last attempt is `failed`; the person asks again.

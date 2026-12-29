@@ -424,7 +424,7 @@ export const ar = {
       CreditIssued: 'خُصم مبلغ من فاتورة: {name}',
       BreakGlassAccessed:
         'فتح فريق KinderFlow بيانات الحضانة للقراءة فقط. السبب والمدة في سجل التدقيق.',
-      ReportsExported: 'صُدّرت تقارير يومية إلى ملف.',
+      DataExported: 'صُدّرت بيانات من الحضانة إلى ملف. التفاصيل في صفحة التصدير.',
       MessageSent: 'رسالة جديدة بخصوص: {name}',
       IncidentFiled: 'سُجّل حادث وينتظر المراجعة: {name}',
       IncidentApproved: 'تفاصيل حادث في الحضانة: {name}',
@@ -869,7 +869,7 @@ export const ar = {
       MESSAGES: 'الرسائل بين الأهل والحضانة.',
       ANNOUNCEMENTS: 'ما تنشره الحضانة لكل الأهالي.',
       BILLING: 'الفواتير الجديدة والمتأخرة وتأكيد المدفوعات.',
-      SECURITY: 'دخول فريق KinderFlow إلى بيانات الحضانة.',
+      SECURITY: 'دخول فريق KinderFlow إلى بيانات الحضانة، وكل تصدير لها.',
     },
     channel: {
       IN_APP: 'داخل التطبيق',
