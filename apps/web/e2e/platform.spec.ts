@@ -362,11 +362,12 @@ test('an archive is downloaded only under a grant, and the key comes apart from 
       requested_at: '2026-12-20T08:00:00Z',
       finished_at: '2026-12-20T08:05:00Z',
       expires_at: '2026-12-27T08:05:00Z',
-      size_bytes: 48_000_000,
+      size_bytes: 18_006,
       checksum: 'ab'.repeat(32),
     },
   ];
   await page.goto(`/platform/exports?tenant=${SUNRISE}`);
+  await expect(page.getByRole('main')).toContainText('ك.ب');
   await expect(page.getByText('تحتاج إلى وصول مفتوح')).toBeVisible();
   state.grants = [grant(30)];
   await page.reload();
