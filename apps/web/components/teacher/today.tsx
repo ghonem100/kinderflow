@@ -1,8 +1,8 @@
 'use client';
 
 import { formatDate, formatNumber } from '@kf/i18n';
-import { Badge, Select, cn } from '@kf/ui';
-import { CircleCheck, CloudUpload, X } from 'lucide-react';
+import { Badge, buttonVariants, cn } from '@kf/ui';
+import { CircleCheck, ClipboardList, CloudUpload, X } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -10,7 +10,11 @@ import { CheckInCard } from '@/components/attendance/check-in-card';
 import { PresenceBadge, RosterReady, useClock, useNow } from '@/components/attendance/parts';
 import { RosterPhoto } from '@/components/attendance/photo';
 import { AlertBadge, AlertChips } from '@/components/children/alerts';
+import { Medications, useGaps, useMissing } from '@/components/teacher/care';
+import { RoomPicker } from '@/components/teacher/room-picker';
+import { logFor } from '@/lib/activity/preselect';
 import { usePresence, useRoster, useTimeZone } from '@/lib/attendance/provider';
+import { useRoom } from '@/lib/attendance/room';
 import type { RosterChild } from '@/lib/attendance/types';
 import { useQueueState } from '@/lib/offline/provider';
 import { pendingCount } from '@/lib/offline/queue';
@@ -33,19 +37,12 @@ export function Today() {
 function Classroom() {
   const t = useTranslations('today');
   const locale = useLocale();
-  const classrooms = useRoster(({ header }) => header?.classrooms) ?? [];
-  const everyone = useRoster((state) => state.children);
-  const [asked, setAsked] = useState<string | null>(null);
+  const { room, children } = useRoom();
+  const gaps = useGaps(room?.id);
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<{ name: string; waiting: boolean } | null>(null);
   const grid = useRef<HTMLUListElement>(null);
 
-  // A classroom may be taken from the teacher while this page is open.
-  const room = classrooms.find(({ id }) => id === asked) ?? classrooms[0];
-  const children = [...everyone.values()]
-    .filter(({ classroom_id }) => !room || classroom_id === room.id)
-    // By name only: a child who arrives must not move under the teacher's thumb.
-    .sort((a, b) => a.name[locale].localeCompare(b.name[locale], locale));
   const child = children.find(({ id }) => id === open);
 
   const close = () => {
@@ -56,28 +53,9 @@ function Classroom() {
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-4 md:flex-row md:items-start md:gap-6">
       <section className="flex min-w-0 flex-1 flex-col gap-4">
-        {classrooms.length > 1 ? (
-          <Select
-            label={t('classroom')}
-            value={room?.id}
-            onChange={({ target }) => {
-              setAsked(target.value);
-              setOpen(null);
-            }}
-            className="[&_select]:min-h-touch-lg"
-          >
-            {classrooms.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name[locale]}
-              </option>
-            ))}
-          </Select>
-        ) : room ? (
-          <h2 className="text-h1 font-semibold">
-            <bdi>{room.name[locale]}</bdi>
-          </h2>
-        ) : null}
+        <RoomPicker onChange={() => setOpen(null)} />
         <Summary roster={children} />
+        {room ? <Medications key={room.id} roomId={room.id} /> : null}
         <p role="status" className={done ? 'flex flex-wrap items-center gap-2 font-medium' : ''}>
           {done ? (
             <>
@@ -103,6 +81,7 @@ function Classroom() {
               <li key={entry.id} className="flex">
                 <Tile
                   child={entry}
+                  missing={gaps(entry.id)}
                   open={entry.id === open}
                   onOpen={() => {
                     setDone(null);
@@ -171,7 +150,18 @@ function Summary({ roster }: { roster: readonly RosterChild[] }) {
   );
 }
 
-function Tile({ child, open, onOpen }: { child: RosterChild; open: boolean; onOpen: () => void }) {
+function Tile({
+  child,
+  missing,
+  open,
+  onOpen,
+}: {
+  child: RosterChild;
+  missing: ReturnType<ReturnType<typeof useGaps>>;
+  open: boolean;
+  onOpen: () => void;
+}) {
+  const describeMissing = useMissing();
   const locale = useLocale();
   const presence = usePresence()(child);
   const name = child.name[locale];
@@ -193,6 +183,7 @@ function Tile({ child, open, onOpen }: { child: RosterChild; open: boolean; onOp
         {child.alerts.map((alert) => (
           <AlertBadge key={alert.id} alert={alert} />
         ))}
+        {missing.length > 0 ? <Badge icon={ClipboardList}>{describeMissing(missing)}</Badge> : null}
       </span>
     </button>
   );
@@ -264,6 +255,13 @@ function Detail({
               </div>
             </div>
             <AlertChips alerts={child.alerts} />
+            <Link
+              href="/teacher/log"
+              onClick={() => logFor(child.id)}
+              className={cn(buttonVariants({ variant: 'primary' }), 'min-h-touch-lg')}
+            >
+              {t('logActivity')}
+            </Link>
             <p className="text-secondary">{t('pickupAtGate')}</p>
           </>
         )}

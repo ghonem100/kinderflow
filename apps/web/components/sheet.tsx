@@ -8,6 +8,8 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 interface SheetProps {
   readonly title: ReactNode;
   readonly onClose: () => void;
+  /** Off while nothing in the sheet is being typed, so that closing asks nothing. */
+  readonly guarded?: boolean;
   readonly children: ReactNode;
 }
 
@@ -15,7 +17,7 @@ interface SheetProps {
  * A side sheet for one form (Design §4.2): the inline end on a desktop, the whole
  * screen on a phone. Render it to open it. It asks before it drops typed text.
  */
-export function Sheet({ title, onClose, children }: SheetProps) {
+export function Sheet({ title, onClose, guarded = true, children }: SheetProps) {
   const t = useTranslations('common');
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -29,7 +31,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
     return () => node?.close();
   }, []);
 
-  const requestClose = () => (dirty.current ? setAsking(true) : onClose());
+  const requestClose = () => (guarded && dirty.current ? setAsking(true) : onClose());
 
   return (
     <dialog

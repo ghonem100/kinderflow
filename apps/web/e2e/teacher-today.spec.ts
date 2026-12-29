@@ -1,6 +1,7 @@
 /** KF-S3-FE-TCH-001 and 002: the classroom roster, and check-in from it. */
 import { expect, test, type Page } from '@playwright/test';
 import { LOCALE_COOKIE } from '../lib/locale-cookie';
+import { fakeActivities } from './activity-api';
 import {
   LAYLA,
   MOON_ROOM,
@@ -19,6 +20,7 @@ const confirm = (page: Page) => page.getByRole('button', { name: 'تسجيل ا�
 
 test.beforeEach(async ({ context, page }) => {
   await signIn(context, 'TEACHER');
+  await fakeActivities(context, []);
   await page.setViewportSize(PHONE);
 });
 

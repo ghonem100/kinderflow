@@ -20,6 +20,8 @@ export const MAX_WAIT_MS = 24 * 60 * 60 * 1_000;
 
 /** The resources with a `/sync` endpoint. */
 export type SyncEndpoint = 'attendance-events' | 'activity-entries';
+/** Who is in the building goes first. One that fails does not hold up the other. */
+const ENDPOINTS: readonly SyncEndpoint[] = ['attendance-events', 'activity-entries'];
 
 /** Fixed when a batch is first sent, so that every retry repeats it exactly. */
 interface Batch {
@@ -52,13 +54,21 @@ export interface Subject {
   readonly name: { readonly ar: string; readonly en: string };
 }
 
-export interface EnqueueOptions {
-  readonly subject?: Subject;
+export interface HoldOptions {
   /**
-   * Saves the event and leaves sending to the caller, who calls `settle` or
-   * `release`. If the page dies first, the event joins a batch after this time.
+   * Saves the event and leaves sending to the caller, who calls `settle`,
+   * `release` or `withdraw`. After this time the event joins a batch by itself.
    */
   readonly holdMs?: number;
+}
+
+export interface EnqueueOptions extends HoldOptions {
+  readonly subject?: Subject;
+}
+
+export interface NewEvent {
+  readonly payload: Readonly<Record<string, unknown>>;
+  readonly subject?: Subject;
 }
 
 export interface SyncRequest {
@@ -100,10 +110,18 @@ export interface WriteQueue {
     payload: Readonly<Record<string, unknown>>,
     options?: EnqueueOptions,
   ): Promise<QueuedEvent>;
+  /** Several events at once: all of them are on disk, or none is. */
+  enqueueAll(
+    endpoint: SyncEndpoint,
+    items: readonly NewEvent[],
+    options?: HoldOptions,
+  ): Promise<readonly QueuedEvent[]>;
   /** The server answered a direct call for this event, so it leaves the queue. */
   settle(clientEventId: string): Promise<void>;
   /** The direct call failed: the event goes the usual way. */
   release(clientEventId: string): Promise<void>;
+  /** Takes back events that were never sent. Returns how many: one that was sent stays. */
+  withdraw(clientEventIds: readonly string[]): Promise<number>;
   /** Sends a rejected event once more. */
   retry(clientEventId: string): Promise<void>;
   /** Removes an answered event from the device. An event without an answer stays. */
@@ -177,14 +195,15 @@ export function createWriteQueue({
 
   const list = async () => (await db()).getAll('events');
 
-  async function enqueue(
+  async function enqueueAll(
     endpoint: SyncEndpoint,
-    payload: Readonly<Record<string, unknown>>,
-    { subject, holdMs }: EnqueueOptions = {},
-  ): Promise<QueuedEvent> {
-    const event: Omit<QueuedEvent, 'seq'> = {
+    items: readonly NewEvent[],
+    { holdMs }: HoldOptions = {},
+  ): Promise<readonly QueuedEvent[]> {
+    const deviceRecordedAt = new Date().toISOString();
+    const events = items.map(({ payload, subject }): Omit<QueuedEvent, 'seq'> => ({
       clientEventId: uuidv7(),
-      deviceRecordedAt: new Date().toISOString(),
+      deviceRecordedAt,
       userId: currentUser(),
       endpoint,
       payload,
@@ -193,14 +212,30 @@ export function createWriteQueue({
       code: null,
       subject: subject ?? null,
       heldUntil: holdMs === undefined ? null : Date.now() + holdMs,
-    };
+    }));
     const tx = await write();
     // IndexedDB fills in `seq`, which the store's type cannot express.
-    const [seq] = await Promise.all([tx.store.add(event as QueuedEvent), tx.done]);
+    const [seqs] = await Promise.all([
+      Promise.all(events.map((event) => tx.store.add(event as QueuedEvent))),
+      tx.done,
+    ]);
     await changed();
     if (holdMs === undefined) drainUnlessWaiting();
     else watchHeld();
-    return { ...event, seq };
+    return events.map((event, index) => ({ ...event, seq: seqs[index]! }));
+  }
+
+  async function enqueue(
+    endpoint: SyncEndpoint,
+    payload: Readonly<Record<string, unknown>>,
+    { subject, ...options }: EnqueueOptions = {},
+  ): Promise<QueuedEvent> {
+    const [event] = await enqueueAll(
+      endpoint,
+      [{ payload, ...(subject ? { subject } : {}) }],
+      options,
+    );
+    return event!;
   }
 
   /** A scheduled retry keeps its delay; a burst of writes must not cut it short. */
@@ -225,6 +260,17 @@ export function createWriteQueue({
   async function release(id: string) {
     await edit(id, (event) => ({ ...event, heldUntil: null }));
     drainUnlessWaiting();
+  }
+
+  async function withdraw(ids: readonly string[]): Promise<number> {
+    const tx = await write();
+    const unsent = (await tx.store.getAll()).filter(
+      ({ clientEventId, status, batch }) =>
+        ids.includes(clientEventId) && status === 'queued' && batch === null,
+    );
+    await Promise.all([...unsent.map(({ seq }) => tx.store.delete(seq)), tx.done]);
+    await changed();
+    return unsent.length;
   }
 
   async function retry(id: string) {
@@ -255,12 +301,15 @@ export function createWriteQueue({
   }
 
   /** The batch to send next: an unanswered one unchanged, else a new one. */
-  async function claim(): Promise<SyncRequest | null> {
+  async function claim(endpoint: SyncEndpoint): Promise<SyncRequest | null> {
     if (currentUser() === null) return null;
     const tx = await write();
     const now = Date.now();
     const queued = (await tx.store.getAll()).filter(
-      ({ status, heldUntil }) => status === 'queued' && !(heldUntil && heldUntil > now),
+      (event) =>
+        event.endpoint === endpoint &&
+        event.status === 'queued' &&
+        !(event.heldUntil && event.heldUntil > now),
     );
     const head = queued.find(({ batch }) => batch) ?? queued[0];
     if (!head) return null;
@@ -268,12 +317,12 @@ export function createWriteQueue({
     const batch = head.batch ?? { key: crypto.randomUUID(), deviceTime: new Date().toISOString() };
     const members = head.batch
       ? queued.filter((event) => event.batch?.key === batch.key)
-      : queued.filter(({ endpoint }) => endpoint === head.endpoint).slice(0, MAX_BATCH);
+      : queued.slice(0, MAX_BATCH);
     if (!head.batch) await Promise.all(members.map((event) => tx.store.put({ ...event, batch })));
     await tx.done;
 
     return {
-      endpoint: head.endpoint,
+      endpoint,
       idempotencyKey: batch.key,
       deviceTime: batch.deviceTime,
       events: members.map(({ payload, clientEventId, deviceRecordedAt, userId }) => ({
@@ -331,12 +380,20 @@ export function createWriteQueue({
     await ('locks' in navigator ? navigator.locks.request(id, work) : work());
   };
 
-  async function sendAll(): Promise<void> {
-    for (let request = await claim(); request; request = await claim()) {
+  async function sendEvery(endpoint: SyncEndpoint): Promise<void> {
+    for (let request = await claim(endpoint); request; request = await claim(endpoint)) {
       const settled = await reconcile(request.idempotencyKey, await send(request));
       // Asking again at once would loop on a server that answers nothing useful.
       if (settled === 0) throw new Error('The sync response settled no event');
     }
+  }
+
+  async function sendAll(): Promise<void> {
+    const failed: unknown[] = [];
+    for (const endpoint of ENDPOINTS) {
+      await sendEvery(endpoint).catch((error: unknown) => failed.push(error));
+    }
+    if (failed.length > 0) throw failed[0];
   }
 
   let failures = 0;
@@ -405,5 +462,18 @@ export function createWriteQueue({
     };
   }
 
-  return { store, enqueue, settle, release, retry, dismiss, list, drain, reconcile, start };
+  return {
+    store,
+    enqueue,
+    enqueueAll,
+    settle,
+    release,
+    withdraw,
+    retry,
+    dismiss,
+    list,
+    drain,
+    reconcile,
+    start,
+  };
 }

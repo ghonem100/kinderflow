@@ -61,6 +61,16 @@ Teacher, parent and gate pages open without a network. Teacher and gate also rec
 - `components/attendance/manager` is the branch manager's side: events that wait for a decision, the days and their corrections, and correction requests. It is online only. Times are typed on the clock of the branch (`toLocalInput`, `fromLocalInput`).
 - `e2e/sync-matrix.spec.ts` holds the nine offline scenarios. Extend it with every change to the queue or to recording.
 
+## Activities
+
+The teacher's quick log is `components/teacher/log`. Entries travel through the same queue as attendance, to their own endpoint, and one endpoint that fails does not hold back the other.
+
+- `lib/activity/entry.ts` builds the payload of each type. `useDescribe` turns an entry into words, for the teacher and the family alike.
+- One save makes one event per child. The events wait on the device for six seconds, and "Undo" takes them back before they are sent.
+- A running nap is kept in `localStorage` and becomes an entry when the child wakes, with both times.
+- The medicines and gaps of the day (`GET /classrooms/{id}/care-due`) are health data. They are never kept on the device, and offline the page says so.
+- `e2e/log.spec.ts` counts the taps (BRD O1: five at most). Do not raise the number.
+
 ## Rules
 
 - `lib/surfaces.ts` decides which role sees which page. Someone with two roles gets both. The navigation and the 404 check both read it, so add a section there and nowhere else.

@@ -1,4 +1,4 @@
-/** The three calls behind the gate and the classroom (API Contract §2.6 and §5). */
+/** The calls behind the gate, the classroom and the quick log (API Contract §2.6 and §5). */
 import type { RequestBodyOf } from '@kf/contracts';
 import type { Api } from '../api/client';
 import type { SendBatch } from '../offline/queue';
@@ -19,6 +19,7 @@ function deviceId(): string {
 }
 
 type SyncBody = RequestBodyOf<'/attendance-events/sync', 'post'>;
+type ActivityBody = RequestBodyOf<'/activity-entries/sync', 'post'>;
 type EventBody = RequestBodyOf<'/attendance-events', 'post'>;
 
 /** The queue holds events as they were written, so their type is the endpoint's by promise. */
@@ -36,17 +37,18 @@ export function attendanceApi(api: () => Api): {
       return data;
     },
     sync: async ({ endpoint, idempotencyKey, deviceTime, events }) => {
-      // Sprint 4 adds the second endpoint.
-      if (endpoint !== 'attendance-events') throw new Error(`No sync for ${endpoint} yet`);
-      const { data } = await api().request('post', '/attendance-events/sync', {
-        idempotencyKey,
-        signal: AbortSignal.timeout(BATCH_WITHIN_MS),
-        body: {
-          device_id: deviceId(),
-          device_time: deviceTime,
-          events: events as unknown as SyncBody['events'],
-        },
-      });
+      const options = { idempotencyKey, signal: AbortSignal.timeout(BATCH_WITHIN_MS) };
+      const batch = { device_id: deviceId(), device_time: deviceTime };
+      const { data } =
+        endpoint === 'attendance-events'
+          ? await api().request('post', '/attendance-events/sync', {
+              ...options,
+              body: { ...batch, events: events as unknown as SyncBody['events'] },
+            })
+          : await api().request('post', '/activity-entries/sync', {
+              ...options,
+              body: { ...batch, events: events as unknown as ActivityBody['events'] },
+            });
       return data;
     },
     record: async (body, idempotencyKey, signal) => {
