@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
 
-import { ignores, webRules } from '../index.mjs';
+import { ignores, money, MONEY_LIBRARY, moneyPlugin, webRules } from '../index.mjs';
 import { DIRECTIONAL_UTILITIES } from '../web.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -39,9 +39,10 @@ function makeLinter() {
           parser: tseslint.parser,
           parserOptions: { ecmaVersion: 2022, sourceType: 'module' },
         },
-        plugins: { '@typescript-eslint': tseslint.plugin },
+        plugins: { '@typescript-eslint': tseslint.plugin, kf: moneyPlugin },
         rules: {
           '@typescript-eslint/no-explicit-any': 'error',
+          'kf/no-minor-arithmetic': 'error',
           ...webRules,
         },
       },
@@ -101,6 +102,27 @@ test('clean fixture passes — the rules are not over-broad', async () => {
     `clean fixture must produce no errors, got:\n${messagesOf(result)}`,
   );
   assert.equal(result.warningCount, 0, 'clean fixture must produce no warnings');
+});
+
+test('S6-BILL-001 AC3 — every arithmetic on a minor amount fails, and nothing else does', async () => {
+  const result = await lintFixture('money-arithmetic.fixture.ts');
+  const source = fs
+    .readFileSync(path.join(fixturesDir, 'money-arithmetic.fixture.ts'), 'utf8')
+    .split('\n');
+  const flagged = new Set(result.messages.map(({ line }) => line));
+  source.forEach((text, index) => {
+    if (text.includes('// wrong'))
+      assert.ok(flagged.has(index + 1), `must be flagged: ${text.trim()}`);
+    else assert.ok(!flagged.has(index + 1), `must not be flagged: ${text.trim()}`);
+  });
+  assert.match(messagesOf(result), /use Money from @kf\/shared/);
+});
+
+test('S6-BILL-001 AC3 — only the money library is exempt, and its files exist', () => {
+  assert.equal(money[0].rules['kf/no-minor-arithmetic'], 'error');
+  assert.equal(money[0].files, undefined, 'the rule covers the whole repository');
+  assert.equal(MONEY_LIBRARY.length, 3);
+  for (const file of MONEY_LIBRARY) assert.ok(fs.existsSync(path.join(repoRoot, file)), file);
 });
 
 test('fixtures are excluded from normal lint runs', () => {

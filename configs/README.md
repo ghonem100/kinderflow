@@ -62,11 +62,12 @@ Two clarifications worth keeping:
 
 ### The custom rules
 
-| Rule                          | Scope                     | Enforces                                                                                                                                      |
-| ----------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| no-physical-direction-classes | `apps/web`, `packages/ui` | No directional Tailwind utility that has a logical equivalent — full list below. Each error names **its own** replacement. Design System §2.6 |
-| no-raw-token-values           | `apps/web`, `packages/ui` | No raw hex colors, no raw `px` values. Error message points to `@kf/tokens`. Design System §02, §2.3–§2.5                                     |
-| no `any`                      | repository-wide           | `@typescript-eslint/no-explicit-any` as an **error**. Blueprint §12                                                                           |
+| Rule                          | Scope                     | Enforces                                                                                                                                                |
+| ----------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| no-physical-direction-classes | `apps/web`, `packages/ui` | No directional Tailwind utility that has a logical equivalent — full list below. Each error names **its own** replacement. Design System §2.6           |
+| no-raw-token-values           | `apps/web`, `packages/ui` | No raw hex colors, no raw `px` values. Error message points to `@kf/tokens`. Design System §02, §2.3–§2.5                                               |
+| no `any`                      | repository-wide           | `@typescript-eslint/no-explicit-any` as an **error**. Blueprint §12                                                                                     |
+| kf/no-minor-arithmetic        | repository-wide           | No arithmetic, `Math.*` or number conversion on a name that ends in `minor`, outside the money library: use `Money` from `@kf/shared`. `KF-S6-BILL-001` |
 
 ### The banned directional set (KF-S0-INFRA-003a)
 
