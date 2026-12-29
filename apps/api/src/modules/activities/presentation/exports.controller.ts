@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
-import { EXPORT_KINDS, OPERATIONS, type ExportKind } from '@kf/contracts';
+import { OPERATIONS } from '@kf/contracts';
 import { IsIn, IsUUID } from 'class-validator';
 import type { Request, Response } from 'express';
 
@@ -15,8 +15,13 @@ import { fileView } from '../../media/index.ts';
 import { ReportExports } from '../application/report-exports.ts';
 
 export class ExportRequestDto {
-  @IsIn(EXPORT_KINDS)
-  readonly kind!: ExportKind;
+  /** The other kinds and formats of the contract come with KF-S7-ANLY-005. */
+  @IsIn(['daily_reports'])
+  readonly kind!: 'daily_reports';
+
+  @IfPresent()
+  @IsIn(['csv'])
+  readonly format?: 'csv';
 
   @IsDay()
   readonly from!: string;

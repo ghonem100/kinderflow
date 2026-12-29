@@ -1,14 +1,335 @@
-# API Contract §2.13. The dashboards and the other exports are Sprint 7.
+# API Contract §2.13. Everything but the exports is read from the daily figures (DISC-049).
+
+analyticsOverview:
+  get:
+    tags: [analytics]
+    operationId: analyticsOverviewGet
+    summary: The dashboard
+    description: >-
+      One call for the whole dashboard. A branch manager gets the branches they manage, without anything about money. An accountant gets money only. What a role may not see is left out, or null in `branches`. Kept for up to a minute; `projected_at` says how old the figures are.
+    x-permission-code: analytics:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: >-
+          Only this branch. Left out: every branch that the caller may see.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[from]
+        in: query
+        required: false
+        description: >-
+          The first day. Left out, the first day of the month of `filter[to]`.
+        schema:
+          type: string
+          format: date
+      - name: filter[to]
+        in: query
+        required: false
+        description: >-
+          The last day, included. Left out, today. Not in the future, and at most 92 days from the first.
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: The figures.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/analytics.yaml#/AnalyticsOverview'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+analyticsAttendanceTrends:
+  get:
+    tags: [analytics]
+    operationId: analyticsAttendanceTrendsGet
+    summary: Attendance by day
+    description: >-
+      Not for the accountant. Every day of the range is there.
+    x-permission-code: analytics:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: >-
+          Only this branch. Left out: every branch that the caller may see.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[from]
+        in: query
+        required: false
+        description: >-
+          The first day. Left out, the first day of the month of `filter[to]`.
+        schema:
+          type: string
+          format: date
+      - name: filter[to]
+        in: query
+        required: false
+        description: >-
+          The last day, included. Left out, today. Not in the future, and at most 92 days from the first.
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: One row for each day, the oldest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/analytics.yaml#/AttendanceTrends'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+analyticsEngagement:
+  get:
+    tags: [analytics]
+    operationId: analyticsEngagementGet
+    summary: Daily reports that families opened
+    description: >-
+      Not for the accountant. A report counts when a guardian opened it on the day it is about, by the clock of the branch.
+    x-permission-code: analytics:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: >-
+          Only this branch. Left out: every branch that the caller may see.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[from]
+        in: query
+        required: false
+        description: >-
+          The first day. Left out, the first day of the month of `filter[to]`.
+        schema:
+          type: string
+          format: date
+      - name: filter[to]
+        in: query
+        required: false
+        description: >-
+          The last day, included. Left out, today. Not in the future, and at most 92 days from the first.
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: One row for each day, the oldest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/analytics.yaml#/EngagementTrends'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+analyticsRevenueTrends:
+  get:
+    tags: [analytics]
+    operationId: analyticsRevenueTrendsGet
+    summary: Money by calendar month
+    description: >-
+      For the owner and the accountant.
+    x-permission-code: analytics:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: >-
+          Only this branch. Left out: every branch that the caller may see.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[months]
+        in: query
+        required: false
+        description: >-
+          How many months, the current one included.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 24
+          default: 12
+    responses:
+      '200':
+        description: One row for each month, the oldest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/analytics.yaml#/RevenueTrends'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+analyticsAging:
+  get:
+    tags: [analytics]
+    operationId: analyticsAgingGet
+    summary: Open balances by age
+    description: >-
+      For the owner and the accountant. The same sums as `GET /invoice-aging`, out of the daily figures.
+    x-permission-code: analytics:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: >-
+          Only this branch. Left out: every branch that the caller may see.
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: The balances.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/analytics.yaml#/AnalyticsAging'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
 
 analyticsExports:
+  get:
+    tags: [analytics]
+    operationId: analyticsExportList
+    summary: Exports of the nursery
+    description: >-
+      Newest first, those of the audit log included. Only the person who asked for a file can download it, so `media_id` is null for the others.
+    x-permission-code: analytics:export
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+    responses:
+      '200':
+        description: A page of exports.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/analytics.yaml#/DataExport'
+                meta:
+                  $ref: '../components/schemas/analytics.yaml#/ExportListMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
   post:
     tags: [analytics]
     operationId: analyticsExportCreate
-    summary: Export the published reports of a period
+    summary: Export records of a period
     description: >-
-      Makes a CSV file in the background. Ask `GET /media/{id}` with the returned id until it is READY, and it
-      gives the link to download it, only to the person who asked. The file is gone after a day. Reports that
-      nobody approved are never in it. The owners are told of every export.
+      Makes a file in the background. Ask `GET /analytics/exports` until it is ready, then `GET /media/{id}` with its `media_id` for the link. The file is gone after a day. Daily reports that nobody approved are never in it. The owners are told of every export.
     x-permission-code: analytics:export
     x-rate-limit-tier: RL-C
     x-audit-events: [SEC-DATA-001]
@@ -31,7 +352,7 @@ analyticsExports:
               required: [data]
               properties:
                 data:
-                  $ref: '../components/schemas/media.yaml#/MediaFile'
+                  $ref: '../components/schemas/analytics.yaml#/DataExport'
               additionalProperties: false
       '400':
         $ref: '../components/responses.yaml#/responses/BadRequest'

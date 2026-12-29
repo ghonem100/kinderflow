@@ -3,7 +3,19 @@
 AuditEntry:
   type: object
   required:
-    [id, occurred_at, action, actor, entity_type, entity_id, branch_id, changes, ip, trace_id]
+    [
+      id,
+      occurred_at,
+      action,
+      actor,
+      entity_type,
+      entity_id,
+      branch_id,
+      changes,
+      ip,
+      trace_id,
+      break_glass_id,
+    ]
   properties:
     id:
       $ref: './common.yaml#/Uuid'
@@ -47,6 +59,11 @@ AuditEntry:
       type: [string, 'null']
     trace_id:
       type: string
+    break_glass_id:
+      description: The grant under which platform staff did it. Null for everything else.
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
   additionalProperties: false
 
 AuditFieldChange:
@@ -66,3 +83,25 @@ AuditFieldChange:
           type: boolean
           const: true
       additionalProperties: false
+
+AuditExportRequest:
+  type: object
+  required: [from, to]
+  properties:
+    format:
+      allOf:
+        - $ref: './analytics.yaml#/ExportFormat'
+      default: csv
+    from:
+      type: string
+      format: date
+    to:
+      type: string
+      format: date
+      description: Included. At most 92 days in all.
+    entity_type:
+      type: string
+      pattern: '^[a-z][a-z_]{0,62}$'
+    actor_id:
+      $ref: './common.yaml#/Uuid'
+  additionalProperties: false
