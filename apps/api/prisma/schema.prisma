@@ -763,6 +763,16 @@ model TenantSettings {
   lateFeeGraceDays      Int?         @map("late_fee_grace_days") @db.SmallInt
   paymentInstructionsAr String?      @map("payment_instructions_ar") @db.VarChar(1000)
   paymentInstructionsEn String?      @map("payment_instructions_en") @db.VarChar(1000)
+  /// BRD §8.1. What the nursery wants of its figures, in basis points.
+  occupancyTargetBp     Int          @default(8500) @map("occupancy_target_bp") @db.SmallInt
+  collectionTargetBp    Int          @default(9500) @map("collection_target_bp") @db.SmallInt
+  engagementTargetBp    Int          @default(7000) @map("engagement_target_bp") @db.SmallInt
+  /// When the dashboard warns. `alerts_off` names the rules that never do.
+  alertOccupancyDropBp  Int          @default(500) @map("alert_occupancy_drop_bp") @db.SmallInt
+  alertOverdueDays      Int          @default(30) @map("alert_overdue_days") @db.SmallInt
+  alertOverdueCount     Int          @default(1) @map("alert_overdue_count") @db.SmallInt
+  alertIncidentHours    Int          @default(24) @map("alert_incident_hours") @db.SmallInt
+  alertsOff             String[]     @default([]) @map("alerts_off") @db.VarChar(32)
   version               Int          @default(1)
   createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)

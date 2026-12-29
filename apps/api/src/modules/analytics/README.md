@@ -24,3 +24,23 @@ does no harm.
 - What does change the past: another time zone or billing day in the settings, and a child that is
   deleted because it was entered by mistake.
 - `computed_at` says when a row was last found to be right.
+
+## Dashboard
+
+`GET /analytics/overview` answers with the KPIs, the branches and the alerts of a range; the trends
+and the ages of the balances have endpoints of their own.
+
+- What the dates of a range add up to (attendance, revenue, engagement) is compared with the period
+  before it. What is counted as a day ends (occupancy, collection, balances) comes from the newest
+  day.
+- `null` means that there is nothing to work it out from. It is not zero.
+- `Sight` says who sees what: an OWNER everything, a BRANCH_MANAGER their branches without money,
+  an ACCOUNTANT money only. An endpoint of which nothing is left answers `SCOPE_DENIED`.
+- `projected_at` is the oldest `computed_at` of the rows of the newest day.
+- An answer stays in Redis for 60 seconds, under a key with the person's sight and the version of
+  the settings.
+
+The rules of the alerts are pure functions in `domain/alerts.ts`. Their thresholds and the targets
+of the KPIs are in the settings of the nursery (`analytics`), and each rule can be turned off.
+Unanswered incidents are counted when the overview is asked for, not from the daily figures. The
+filter of an alert's link has the names of the list that it opens.

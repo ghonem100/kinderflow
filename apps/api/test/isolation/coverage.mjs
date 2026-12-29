@@ -841,6 +841,19 @@ export const ENDPOINT_PROBES = Object.freeze({
   childFeedList: byId('children', 'GET', '/children/{id}/feed'),
   childDailyReportList: byId('children', 'GET', '/children/{id}/daily-reports'),
   childDailyReportGet: byId('children', 'GET', '/children/{id}/daily-reports/2026-09-01'),
+  analyticsOverviewGet: byId('branches', 'GET', '/analytics/overview?filter[branch_id]={id}'),
+  analyticsAttendanceTrendsGet: byId(
+    'branches',
+    'GET',
+    '/analytics/attendance-trends?filter[branch_id]={id}',
+  ),
+  analyticsEngagementGet: byId('branches', 'GET', '/analytics/engagement?filter[branch_id]={id}'),
+  analyticsRevenueTrendsGet: byId(
+    'branches',
+    'GET',
+    '/analytics/revenue-trends?filter[branch_id]={id}',
+  ),
+  analyticsAgingGet: byId('branches', 'GET', '/analytics/aging?filter[branch_id]={id}'),
   analyticsExportCreate: byId('branches', 'POST', '/analytics/exports', {
     kind: 'daily_reports',
     from: '2026-09-01',
@@ -971,12 +984,7 @@ export const ENDPOINT_PROBES = Object.freeze({
 export const NOT_SERVED = Object.freeze([
   'authMfaEnroll',
   'authMfaVerify',
-  'analyticsAgingGet',
-  'analyticsAttendanceTrendsGet',
-  'analyticsEngagementGet',
   'analyticsExportList',
-  'analyticsOverviewGet',
-  'analyticsRevenueTrendsGet',
   'auditLogExportCreate',
   'breakGlassGrantList',
   'platformBreakGlassClose',

@@ -34,7 +34,7 @@ export function billingKit(kf) {
       );
       await kf.sql(
         `UPDATE invoices SET status = 'ISSUED', number = 'INV-' || $2::int, sequence = $2::int,
-              issued_at = now() - interval '30 days', issued_by = $3, due_date = current_date + $4::int
+              issued_at = now() - greatest(30, -$4::int) * interval '1 day', issued_by = $3, due_date = current_date + $4::int
         WHERE id = $1`,
         [row.id, made, owner.user.id, due],
       );

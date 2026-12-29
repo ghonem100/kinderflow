@@ -3402,7 +3402,7 @@ export interface components {
             /** @description A daily report is approved only by someone who opened it (UXD-04). True unless changed. */
             require_report_open: boolean;
             billing: components["schemas"]["BillingSettings"];
-            analytics?: components["schemas"]["AnalyticsSettings"];
+            analytics: components["schemas"]["AnalyticsSettings"];
             version: number;
             /** Format: date-time */
             updated_at: string;
