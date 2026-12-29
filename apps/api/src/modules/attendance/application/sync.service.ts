@@ -15,7 +15,7 @@ import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import { ChildAccess, type ChildRow } from '../../children/index.ts';
 import { StaffReach } from '../../iam/index.ts';
-import { clockOf } from '../domain/clock.ts';
+import { clockOf } from '../../../shared-kernel/time/device-clock.ts';
 import { AttendanceRecorder } from './recorder.ts';
 
 export interface Batch {

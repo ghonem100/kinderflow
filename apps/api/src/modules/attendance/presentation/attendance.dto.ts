@@ -17,28 +17,20 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  isUUID,
   Length,
   MaxLength,
-  ValidateBy,
 } from 'class-validator';
 
 import { PageQueryDto } from '../../../shared-kernel/http/pagination.ts';
-import { IfPresent, IsDay, IsInstant } from '../../../shared-kernel/http/validators.ts';
+import {
+  IfPresent,
+  IsDay,
+  IsEventList,
+  IsInstant,
+} from '../../../shared-kernel/http/validators.ts';
 
 const AMENDMENT_KIND = ['ADD', 'CORRECT', 'VOID'] as const;
 const DECISION = ['accept', 'amend', 'reject'] as const;
-
-const isEvent = (it: unknown): boolean =>
-  typeof it === 'object' && it !== null && 'client_event_id' in it && isUUID(it.client_event_id);
-const IsEventList = (): PropertyDecorator =>
-  ValidateBy({
-    name: 'eventList',
-    validator: {
-      validate: (value) => Array.isArray(value) && value.every(isEvent),
-      defaultMessage: () => 'each event needs a client_event_id',
-    },
-  });
 
 export class AttendanceEventCreateDto {
   @IsUUID()

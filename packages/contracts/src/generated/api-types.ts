@@ -1210,7 +1210,7 @@ export interface paths {
         put?: never;
         /**
          * Log an activity
-         * @description For a child of the caller’s classrooms. The same `client_event_id` answers with the first entry. It may have happened today or yesterday, as long as the report of that day is not approved.
+         * @description For a child of the caller’s classrooms. The same `client_event_id` answers with the first entry. It may have happened today or yesterday, as long as the report of that day is not approved. Send it when it is saved, because the device’s clock is told from it. What had to wait goes through `/activity-entries/sync`.
          */
         post: operations["activityEntryCreate"];
         delete?: never;

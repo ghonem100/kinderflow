@@ -30,6 +30,10 @@ import {
   attendanceRejectRequestSchema,
   attendanceReviewRequestSchema,
   attendanceSyncRequestSchema,
+  activityBatchRequestSchema,
+  activityEntryCreateRequestSchema,
+  activityEntryUpdateRequestSchema,
+  activitySyncRequestSchema,
   pickupCreateRequestSchema,
   pickupUpdateRequestSchema,
   organizationUpdateRequestSchema,
@@ -42,6 +46,12 @@ import {
   userUpdateRequestSchema,
 } from '@kf/contracts';
 
+import {
+  ActivityBatchDto,
+  ActivityEntryCreateDto,
+  ActivityEntryUpdateDto,
+  ActivitySyncDto,
+} from '../dist/modules/activities/presentation/activities.dto.js';
 import {
   AttendanceAmendmentCreateDto,
   AttendanceEventCreateDto,
@@ -577,6 +587,61 @@ CASES.push(
     schema: attendanceRejectRequestSchema,
     body: { reason: 'x' },
     fields: { reason: text(1, 500) },
+    optional: [],
+  },
+);
+
+// What a payload holds is checked after the DTO, by the schema of its type.
+const ACTIVITY = {
+  type: 'MEAL',
+  payload: { meal: 'LUNCH', amount_eaten: 'ALL' },
+  device_recorded_at: INSTANT.valid[0],
+};
+const ACTIVITY_FIELDS = {
+  type: { valid: ['MEAL'], invalid: ['MEDICATION_ADMIN', 'x', null] },
+  payload: { valid: [ACTIVITY.payload], invalid: [[], 'x', null] },
+  payload_version: { valid: [1], invalid: [2, '1', null] },
+  device_recorded_at: INSTANT,
+  occurred_at: INSTANT,
+};
+const ITEM = { client_event_id: BRANCH_ID, child_id: BRANCH_ID };
+CASES.push(
+  {
+    dto: ActivityEntryCreateDto,
+    schema: activityEntryCreateRequestSchema,
+    body: { ...ITEM, ...ACTIVITY },
+    fields: { client_event_id: ID, child_id: ID, ...ACTIVITY_FIELDS },
+    optional: [],
+  },
+  {
+    dto: ActivityBatchDto,
+    schema: activityBatchRequestSchema,
+    body: { ...ACTIVITY, items: [ITEM] },
+    fields: {
+      ...ACTIVITY_FIELDS,
+      items: {
+        valid: [Array(60).fill(ITEM)],
+        invalid: [[], Array(61).fill(ITEM), [{}], [null], ['x'], [[ITEM]], {}, null],
+      },
+    },
+    optional: [],
+  },
+  {
+    dto: ActivitySyncDto,
+    schema: activitySyncRequestSchema,
+    body: { device_id: BRANCH_ID, device_time: INSTANT.valid[0], events: [ITEM] },
+    fields: {
+      device_id: ID,
+      device_time: INSTANT,
+      events: { valid: [[ITEM]], invalid: [[], [{}], [null], Array(201).fill(ITEM), {}, null] },
+    },
+    optional: [],
+  },
+  {
+    dto: ActivityEntryUpdateDto,
+    schema: activityEntryUpdateRequestSchema,
+    body: {},
+    fields: { payload: ACTIVITY_FIELDS.payload, occurred_at: INSTANT },
     optional: [],
   },
 );
