@@ -24,6 +24,12 @@ export class BranchLeads {
     return this.holders({ role: { code: 'OWNER' } });
   }
 
+  /** Whoever answers for the office of a branch. */
+  async desk(branchId: string): Promise<readonly string[]> {
+    const people = await this.holders({ role: { code: 'RECEPTIONIST' }, branchId });
+    return people.map(({ userId }) => userId);
+  }
+
   private async holders(where: {
     role: { code: string };
     branchId?: string;

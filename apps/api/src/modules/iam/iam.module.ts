@@ -69,5 +69,8 @@ import { UsersController } from './presentation/users.controller.ts';
 export class IamModule {}
 
 /** For the notices of other modules, in the worker. Needs nothing but the database. */
-@Module({ providers: [BranchLeads], exports: [BranchLeads] })
+@Module({
+  providers: [BranchLeads, ClassroomTeachers],
+  exports: [BranchLeads, ClassroomTeachers],
+})
 export class BranchLeadsModule {}
