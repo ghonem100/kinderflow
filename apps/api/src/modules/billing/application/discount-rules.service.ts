@@ -56,6 +56,14 @@ const dataOf = (input: RuleChanges): Prisma.DiscountRuleUncheckedUpdateManyInput
         .map((tier) => ({ from_child: tier.from_child, rate_bp: tier.rate_bp })),
   });
 
+/**
+ * Inside a unit of work: the rules that count, in the order in which they apply. A function,
+ * because the worker needs it, and the service lives in the API process only.
+ */
+export async function currentRules(prisma: PrismaService): Promise<DiscountRule[]> {
+  return inOrder(await prisma.client.discountRule.findMany({ where: { archivedAt: null } }));
+}
+
 @Injectable()
 export class DiscountRulesService {
   constructor(
@@ -65,12 +73,7 @@ export class DiscountRulesService {
   ) {}
 
   list(tenantId: string): Promise<DiscountRule[]> {
-    return this.prisma.unitOfWork(tenantId, () => this.current());
-  }
-
-  /** Inside a unit of work: the rules that count, in the order in which they apply. */
-  async current(): Promise<DiscountRule[]> {
-    return inOrder(await this.prisma.client.discountRule.findMany({ where: { archivedAt: null } }));
+    return this.prisma.unitOfWork(tenantId, () => currentRules(this.prisma));
   }
 
   create(tenantId: string, input: RuleInput): Promise<DiscountRule> {

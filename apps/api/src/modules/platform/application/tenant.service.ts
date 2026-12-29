@@ -6,8 +6,6 @@
  * request comes again and Redis no longer knows it, the organization is found
  * instead of made twice.
  */
-import { createHash } from 'node:crypto';
-
 import { Injectable } from '@nestjs/common';
 import type { LifecycleStatus } from '@kf/contracts';
 
@@ -15,6 +13,7 @@ import { Prisma } from '../../../generated/prisma/client.ts';
 import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
+import { requestUuid } from '../../../shared-kernel/http/idempotency.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
 import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
 import { FirstAccounts } from '../../iam/index.ts';
@@ -27,14 +26,6 @@ export interface ProvisionRequest extends NewTenant {
 export interface Provisioned {
   readonly tenant: Tenant;
   readonly owner: { readonly userId: string; readonly email: string; readonly expiresAt: Date };
-}
-
-/** The first 16 bytes of the fingerprint as a UUIDv8, the version for home-made ones. */
-function tenantIdFor(fingerprint: string): string {
-  const bytes = createHash('sha256').update(`tenant:${fingerprint}`).digest().subarray(0, 16);
-  bytes[6] = (bytes[6]! & 0x0f) | 0x80;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  return bytes.toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 }
 
 @Injectable()
@@ -59,7 +50,7 @@ export class TenantService {
 
   /** `fingerprint` names the caller, the key and the body (`fingerprintOf`). */
   async provision(fingerprint: string, request: ProvisionRequest): Promise<Provisioned> {
-    const id = tenantIdFor(fingerprint);
+    const id = requestUuid('tenant', fingerprint);
     const { send, ...provisioned } = await this.create(id, request).catch((error: unknown) => {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
         return this.resume(id, request);

@@ -50,6 +50,17 @@ export const fingerprintOf = ({ operation, callerId, key, body }: KeyedRequest):
     )
     .digest('hex');
 
+/**
+ * A UUID that this request always gets: the first 16 bytes of a hash, as a UUIDv8, the
+ * version for home-made ones. A unique column of it stops a repeated request for good.
+ */
+export function requestUuid(kind: string, fingerprint: string): string {
+  const bytes = createHash('sha256').update(`${kind}:${fingerprint}`).digest().subarray(0, 16);
+  bytes[6] = (bytes[6]! & 0x0f) | 0x80;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  return bytes.toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+
 interface Entry {
   readonly fingerprint: string;
   /** Missing while the first request is still running. */

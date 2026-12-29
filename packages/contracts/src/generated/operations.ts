@@ -1223,7 +1223,7 @@ export const OPERATIONS: readonly OperationContract[] = [
     path: '/invoices/generate-cycle',
     permissionCode: 'invoice:create',
     rateLimitTier: 'RL-C',
-    auditEvents: ['SEC-FIN-001'],
+    auditEvents: ['INVOICE-RUN-REQUESTED'],
     idempotency: 'required',
   },
   {

@@ -13,6 +13,7 @@ import {
 } from '../../../shared-kernel/database/versioned.ts';
 import { AppError } from '../../../shared-kernel/errors/app-error.ts';
 import type { Keyset } from '../../../shared-kernel/http/pagination.ts';
+import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
 import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
 import { CURRENCY } from '../domain/terms.ts';
 import { lockPlan } from './locks.ts';
@@ -47,6 +48,7 @@ export class FeePlansService {
     private readonly prisma: PrismaService,
     private readonly clock: NurseryClock,
     private readonly tripwire: CrossTenantTripwire,
+    private readonly outbox: Outbox,
     private readonly audit: AuditWriter,
   ) {}
 
@@ -77,6 +79,7 @@ export class FeePlansService {
       });
       await this.writeComponents(id, [], input.components);
       const plan = await this.find(id);
+      await this.outbox.publish('FeePlanChanged', { fee_plan_id: plan.id, change: 'created' });
       await this.audited('FEE-PLAN-CREATED', null, plan);
       return plan;
     });
@@ -94,6 +97,7 @@ export class FeePlansService {
       if (components) await this.writeComponents(id, before.components, components);
       await this.write(before, name ? { nameAr: name.ar, nameEn: name.en } : {});
       const plan = await this.find(id);
+      await this.outbox.publish('FeePlanChanged', { fee_plan_id: plan.id, change: 'changed' });
       await this.audited('FEE-PLAN-UPDATED', before, plan);
       return plan;
     });
@@ -110,6 +114,7 @@ export class FeePlansService {
         });
       await this.write(before, { archivedAt: new Date() });
       const plan = await this.find(id);
+      await this.outbox.publish('FeePlanChanged', { fee_plan_id: plan.id, change: 'archived' });
       await this.audited('FEE-PLAN-ARCHIVED', before, plan);
       return plan;
     });

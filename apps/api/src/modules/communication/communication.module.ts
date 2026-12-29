@@ -6,6 +6,7 @@ import { MediaModule } from '../media/index.ts';
 import { AnnouncementNotices } from './application/announcement-notices.ts';
 import { AnnouncementsService } from './application/announcements.service.ts';
 import { AttendanceNotices } from './application/attendance-notices.ts';
+import { BillingNotices } from './application/billing-notices.ts';
 import { ConversationAccess } from './application/conversation-access.ts';
 import { ConversationsService } from './application/conversations.service.ts';
 import { NotificationChannels } from './application/channels.ts';
@@ -61,6 +62,7 @@ export class CommunicationModule {}
   providers: [
     AnnouncementNotices,
     AttendanceNotices,
+    BillingNotices,
     EmailChannel,
     IncidentNotices,
     MessageDelivery,
