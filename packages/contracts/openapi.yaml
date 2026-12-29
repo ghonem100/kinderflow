@@ -302,6 +302,16 @@ paths:
   /ai/settings:
     $ref: './paths/ai.yaml#/settings'
 
+  /analytics/overview:
+    $ref: './paths/analytics.yaml#/analyticsOverview'
+  /analytics/attendance-trends:
+    $ref: './paths/analytics.yaml#/analyticsAttendanceTrends'
+  /analytics/engagement:
+    $ref: './paths/analytics.yaml#/analyticsEngagement'
+  /analytics/revenue-trends:
+    $ref: './paths/analytics.yaml#/analyticsRevenueTrends'
+  /analytics/aging:
+    $ref: './paths/analytics.yaml#/analyticsAging'
   /analytics/exports:
     $ref: './paths/analytics.yaml#/analyticsExports'
 
@@ -318,10 +328,38 @@ paths:
     $ref: './paths/organization.yaml#/featureFlags'
   /audit-log:
     $ref: './paths/audit.yaml#/auditLog'
+  /audit-log/exports:
+    $ref: './paths/audit.yaml#/auditLogExports'
+  /break-glass-grants:
+    $ref: './paths/audit.yaml#/breakGlassGrants'
   /platform/tenants:
     $ref: './paths/platform.yaml#/tenants'
   /platform/tenants/{id}:
     $ref: './paths/platform.yaml#/tenant'
+  /platform/tenants/{id}/suspend:
+    $ref: './paths/platform.yaml#/tenantSuspend'
+  /platform/tenants/{id}/reactivate:
+    $ref: './paths/platform.yaml#/tenantReactivate'
+  /platform/tenants/{id}/request-deletion:
+    $ref: './paths/platform.yaml#/tenantRequestDeletion'
+  /platform/tenants/{id}/exports:
+    $ref: './paths/platform.yaml#/tenantExports'
+  /platform/tenant-exports/{id}/download:
+    $ref: './paths/platform.yaml#/tenantExportDownload'
+  /platform/break-glass:
+    $ref: './paths/platform.yaml#/breakGlassGrants'
+  /platform/break-glass/{id}:
+    $ref: './paths/platform.yaml#/breakGlassGrant'
+  /platform/break-glass/{id}/close:
+    $ref: './paths/platform.yaml#/breakGlassClose'
+  /platform/feature-flags:
+    $ref: './paths/platform.yaml#/platformFlags'
+  /platform/feature-flags/{key}:
+    $ref: './paths/platform.yaml#/platformFlag'
+  /platform/feature-flags/{key}/overrides/{tenant_id}:
+    $ref: './paths/platform.yaml#/platformFlagOverride'
+  /platform/health:
+    $ref: './paths/platform.yaml#/platformHealth'
 
   /fee-plans:
     $ref: './paths/billing.yaml#/feePlans'
@@ -550,6 +588,46 @@ components:
       $ref: './components/schemas/platform.yaml#/PlatformTenantCreateRequest'
     PlatformTenantProvisioned:
       $ref: './components/schemas/platform.yaml#/PlatformTenantProvisioned'
+    TenantUsage:
+      $ref: './components/schemas/platform.yaml#/TenantUsage'
+    TenantLimits:
+      $ref: './components/schemas/platform.yaml#/TenantLimits'
+    PlatformTenantDetail:
+      $ref: './components/schemas/platform.yaml#/PlatformTenantDetail'
+    TenantSuspendRequest:
+      $ref: './components/schemas/platform.yaml#/TenantSuspendRequest'
+    TenantReactivateRequest:
+      $ref: './components/schemas/platform.yaml#/TenantReactivateRequest'
+    TenantDeletionRequest:
+      $ref: './components/schemas/platform.yaml#/TenantDeletionRequest'
+    PlatformReason:
+      $ref: './components/schemas/platform.yaml#/PlatformReason'
+    BreakGlassStatus:
+      $ref: './components/schemas/platform.yaml#/BreakGlassStatus'
+    BreakGlassRequest:
+      $ref: './components/schemas/platform.yaml#/BreakGlassRequest'
+    BreakGlassGrant:
+      $ref: './components/schemas/platform.yaml#/BreakGlassGrant'
+    BreakGlassMeta:
+      $ref: './components/schemas/platform.yaml#/BreakGlassMeta'
+    BreakGlassListMeta:
+      $ref: './components/schemas/platform.yaml#/BreakGlassListMeta'
+    NurseryBreakGlassGrant:
+      $ref: './components/schemas/platform.yaml#/NurseryBreakGlassGrant'
+    PlatformFlag:
+      $ref: './components/schemas/platform.yaml#/PlatformFlag'
+    PlatformFlagUpdateRequest:
+      $ref: './components/schemas/platform.yaml#/PlatformFlagUpdateRequest'
+    PlatformHealth:
+      $ref: './components/schemas/platform.yaml#/PlatformHealth'
+    TenantHealth:
+      $ref: './components/schemas/platform.yaml#/TenantHealth'
+    TenantExportRequest:
+      $ref: './components/schemas/platform.yaml#/TenantExportRequest'
+    TenantExport:
+      $ref: './components/schemas/platform.yaml#/TenantExport'
+    TenantExportDownload:
+      $ref: './components/schemas/platform.yaml#/TenantExportDownload'
     ChildStatus:
       $ref: './components/schemas/children.yaml#/ChildStatus'
     GuardianRelationship:
@@ -810,6 +888,44 @@ components:
       $ref: './components/schemas/analytics.yaml#/ExportKind'
     ExportRequest:
       $ref: './components/schemas/analytics.yaml#/ExportRequest'
+    AuditExportRequest:
+      $ref: './components/schemas/audit.yaml#/AuditExportRequest'
+    Share:
+      $ref: './components/schemas/analytics.yaml#/Share'
+    KpiCode:
+      $ref: './components/schemas/analytics.yaml#/KpiCode'
+    Kpi:
+      $ref: './components/schemas/analytics.yaml#/Kpi'
+    BranchFigures:
+      $ref: './components/schemas/analytics.yaml#/BranchFigures'
+    AlertRule:
+      $ref: './components/schemas/analytics.yaml#/AlertRule'
+    Alert:
+      $ref: './components/schemas/analytics.yaml#/Alert'
+    AnalyticsOverview:
+      $ref: './components/schemas/analytics.yaml#/AnalyticsOverview'
+    AttendanceTrends:
+      $ref: './components/schemas/analytics.yaml#/AttendanceTrends'
+    EngagementTrends:
+      $ref: './components/schemas/analytics.yaml#/EngagementTrends'
+    RevenueTrends:
+      $ref: './components/schemas/analytics.yaml#/RevenueTrends'
+    AnalyticsAging:
+      $ref: './components/schemas/analytics.yaml#/AnalyticsAging'
+    AgingBuckets:
+      $ref: './components/schemas/analytics.yaml#/AgingBuckets'
+    AnalyticsSettings:
+      $ref: './components/schemas/analytics.yaml#/AnalyticsSettings'
+    AnalyticsSettingsInput:
+      $ref: './components/schemas/analytics.yaml#/AnalyticsSettingsInput'
+    ExportFormat:
+      $ref: './components/schemas/analytics.yaml#/ExportFormat'
+    ExportStatus:
+      $ref: './components/schemas/analytics.yaml#/ExportStatus'
+    DataExport:
+      $ref: './components/schemas/analytics.yaml#/DataExport'
+    ExportListMeta:
+      $ref: './components/schemas/analytics.yaml#/ExportListMeta'
     NotificationCategory:
       $ref: './components/schemas/communication.yaml#/NotificationCategory'
     Notification:

@@ -2114,6 +2114,106 @@ export interface paths {
         patch: operations["aiSettingsUpdate"];
         trace?: never;
     };
+    "/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The dashboard
+         * @description One call for the whole dashboard. A branch manager gets the branches they manage, without anything about money. An accountant gets money only. What a role may not see is left out, or null in `branches`. Kept for up to a minute; `projected_at` says how old the figures are.
+         */
+        get: operations["analyticsOverviewGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/attendance-trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attendance by day
+         * @description Not for the accountant. Every day of the range is there.
+         */
+        get: operations["analyticsAttendanceTrendsGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/engagement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daily reports that families opened
+         * @description Not for the accountant. A report counts when a guardian opened it on the day it is about, by the clock of the branch.
+         */
+        get: operations["analyticsEngagementGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/revenue-trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Money by calendar month
+         * @description For the owner and the accountant.
+         */
+        get: operations["analyticsRevenueTrendsGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open balances by age
+         * @description For the owner and the accountant. The same sums as `GET /invoice-aging`, out of the daily figures.
+         */
+        get: operations["analyticsAgingGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analytics/exports": {
         parameters: {
             query?: never;
@@ -2121,11 +2221,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Exports of the nursery
+         * @description Newest first, those of the audit log included. Only the person who asked for a file can download it, so `media_id` is null for the others.
+         */
+        get: operations["analyticsExportList"];
         put?: never;
         /**
-         * Export the published reports of a period
-         * @description Makes a CSV file in the background. Ask `GET /media/{id}` with the returned id until it is READY, and it gives the link to download it, only to the person who asked. The file is gone after a day. Reports that nobody approved are never in it. The owners are told of every export.
+         * Export records of a period
+         * @description Makes a file in the background. Ask `GET /analytics/exports` until it is ready, then `GET /media/{id}` with its `media_id` for the link. The file is gone after a day. Daily reports that nobody approved are never in it. The owners are told of every export.
          */
         post: operations["analyticsExportCreate"];
         delete?: never;
@@ -2255,6 +2359,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit-log/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export the audit log
+         * @description For the owner. Makes a file in the background, which `GET /analytics/exports` lists. The owners are told.
+         */
+        post: operations["auditLogExportCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/break-glass-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * When platform staff had access to this nursery
+         * @description For the owner. Newest first, with the running one if there is any (BR-17).
+         */
+        get: operations["breakGlassGrantList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform/tenants": {
         parameters: {
             query?: never;
@@ -2283,8 +2427,251 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One tenant */
+        /**
+         * One tenant
+         * @description Counts and limits only. Nothing here names a child or an amount.
+         */
         get: operations["platformTenantGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/tenants/{id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a tenant
+         * @description Ends every session at once and keeps all data. Signing in and refreshing answer `TENANT_SUSPENDED`. With `parent_read_only_days`, guardians may still sign in and read for that long. The owners are told by email.
+         */
+        post: operations["platformTenantSuspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/tenants/{id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate a tenant
+         * @description Ends a suspension, or takes a deletion request back. Everyone signs in again. The owners are told by email.
+         */
+        post: operations["platformTenantReactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/tenants/{id}/request-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request the deletion of a tenant
+         * @description Records the wish and closes the nursery. Nothing is deleted by this call. The owners are told by email.
+         */
+        post: operations["platformTenantRequestDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/tenants/{id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full exports of a tenant
+         * @description Newest first.
+         */
+        get: operations["platformTenantExportList"];
+        put?: never;
+        /**
+         * Export everything a tenant has
+         * @description For a nursery that leaves or asks for its data. Makes one encrypted archive in the background, with a manifest and a checksum. The owners are told.
+         */
+        post: operations["platformTenantExportCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/tenant-exports/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The link and the key of an archive
+         * @description Needs an active break-glass grant for that tenant, because the archive holds all of its data. Without one the answer is 404.
+         */
+        post: operations["platformTenantExportDownload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/break-glass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Break-glass grants
+         * @description Newest first. `filter[status]=active` finds a grant again after a reload.
+         */
+        get: operations["platformBreakGlassList"];
+        put?: never;
+        /**
+         * Open access to a tenant for a while
+         * @description The owners are told at once. Until it expires or is closed, the caller may read this tenant with the ordinary GET endpoints, by sending the id of the grant in the header `X-Break-Glass`. Nothing can be written. Every such request is in the audit log of the tenant, with the id of the grant. Without an active grant of the caller, they answer 404. One grant for each caller and tenant at a time.
+         */
+        post: operations["platformBreakGlassCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/break-glass/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One grant */
+        get: operations["platformBreakGlassGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/break-glass/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a grant early
+         * @description By the person who has it. One that is over already stays as it is.
+         */
+        post: operations["platformBreakGlassClose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/feature-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feature flags
+         * @description Every flag that the code knows. A change is seen everywhere within half a minute.
+         */
+        get: operations["platformFlagList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/feature-flags/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set the global value */
+        patch: operations["platformFlagUpdate"];
+        trace?: never;
+    };
+    "/platform/feature-flags/{key}/overrides/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the value for one tenant */
+        put: operations["platformFlagOverrideSet"];
+        post?: never;
+        /** Let the global value count again */
+        delete: operations["platformFlagOverrideRemove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the platform is doing
+         * @description Services, queues, and a page of tenants with counts only.
+         */
+        get: operations["platformHealthGet"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3015,6 +3402,7 @@ export interface components {
             /** @description A daily report is approved only by someone who opened it (UXD-04). True unless changed. */
             require_report_open: boolean;
             billing: components["schemas"]["BillingSettings"];
+            analytics?: components["schemas"]["AnalyticsSettings"];
             version: number;
             /** Format: date-time */
             updated_at: string;
@@ -3026,6 +3414,7 @@ export interface components {
             billing_cycle_day?: number;
             require_report_open?: boolean;
             billing?: components["schemas"]["BillingSettingsInput"];
+            analytics?: components["schemas"]["AnalyticsSettingsInput"];
         };
         GeoPoint: {
             latitude: number;
@@ -3271,6 +3660,218 @@ export interface components {
                 /** Format: date-time */
                 invitation_expires_at: string;
             };
+        };
+        TenantUsage: {
+            branches: number;
+            children: number;
+            /** @description Active accounts that are not only a parent's. */
+            staff: number;
+            storage_bytes: number;
+            ai_tokens_today: number;
+        };
+        /** @description Null means that no limit has been set for this plan yet (F1). */
+        TenantLimits: {
+            max_children: number | null;
+            storage_gb: number | null;
+            ai_tokens_daily: number | null;
+        };
+        PlatformTenantDetail: {
+            id: components["schemas"]["Uuid"];
+            slug: string;
+            name: components["schemas"]["LocalizedText"];
+            status: components["schemas"]["LifecycleStatus"];
+            contact_email: string | null;
+            contact_phone: string | null;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            plan: components["schemas"]["PlanCode"] | null;
+            usage: components["schemas"]["TenantUsage"];
+            limits: components["schemas"]["TenantLimits"] | null;
+            /**
+             * Format: date-time
+             * @description When somebody last signed in or refreshed a session.
+             */
+            last_active_at: string | null;
+            /** @description Null unless it is suspended. */
+            suspension: {
+                /** Format: date-time */
+                since: string;
+                reason: string;
+                /** Format: date-time */
+                parents_read_until: string | null;
+            } | null;
+            /** @description Null unless it was requested. */
+            deletion: {
+                /** Format: date-time */
+                requested_at: string;
+                reason: string;
+                /**
+                 * Format: date-time
+                 * @description The end of the 30 days in which it can be taken back.
+                 */
+                purge_after: string;
+            } | null;
+        };
+        TenantSuspendRequest: {
+            reason: components["schemas"]["PlatformReason"];
+            /**
+             * @description For how long guardians may still sign in and read. Zero is not at all.
+             * @default 0
+             */
+            parent_read_only_days: number;
+        };
+        TenantReactivateRequest: {
+            reason?: components["schemas"]["PlatformReason"];
+        };
+        TenantDeletionRequest: {
+            reason: components["schemas"]["PlatformReason"];
+            /** @description The slug of the tenant, typed again. */
+            confirm_slug: string;
+        };
+        /** @description The owners of the nursery can read it. */
+        PlatformReason: string;
+        /** @enum {string} */
+        BreakGlassStatus: "active" | "expired" | "closed";
+        BreakGlassRequest: {
+            tenant_id: components["schemas"]["Uuid"];
+            reason: components["schemas"]["PlatformReason"];
+            duration_minutes: number;
+        };
+        BreakGlassGrant: {
+            id: components["schemas"]["Uuid"];
+            tenant: {
+                id: components["schemas"]["Uuid"];
+                name: components["schemas"]["LocalizedText"];
+            };
+            requested_by: {
+                id: components["schemas"]["Uuid"];
+                name: string;
+            };
+            reason: string;
+            status: components["schemas"]["BreakGlassStatus"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** @description Only the person who asked can use or close it. */
+            is_mine: boolean;
+        };
+        BreakGlassMeta: {
+            /**
+             * Format: date-time
+             * @description For a countdown that does not trust the clock of the device.
+             */
+            server_time: string;
+        };
+        BreakGlassListMeta: {
+            limit: number;
+            next_cursor: string | null;
+            /** Format: date-time */
+            server_time: string;
+        };
+        /** @description As the owner of the nursery sees it. The staff member is not named. */
+        NurseryBreakGlassGrant: {
+            id: components["schemas"]["Uuid"];
+            reason: string;
+            status: components["schemas"]["BreakGlassStatus"];
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            closed_at: string | null;
+        };
+        PlatformFlag: {
+            key: string;
+            /**
+             * @description A `kill_switch` that is off globally is off for everybody, whatever the overrides say. For a `release`, the override of a tenant wins.
+             * @enum {string}
+             */
+            kind: "kill_switch" | "release";
+            description: components["schemas"]["LocalizedText"];
+            /** @description Globally. */
+            enabled: boolean;
+            /**
+             * Format: date-time
+             * @description Null while nobody has changed it.
+             */
+            updated_at: string | null;
+            overrides: {
+                tenant: {
+                    id: components["schemas"]["Uuid"];
+                    name: components["schemas"]["LocalizedText"];
+                };
+                enabled: boolean;
+                /** Format: date-time */
+                updated_at: string;
+            }[];
+        };
+        PlatformFlagUpdateRequest: {
+            enabled: boolean;
+            reason: components["schemas"]["PlatformReason"];
+        };
+        PlatformHealth: {
+            /** Format: date-time */
+            as_of: string;
+            services: {
+                /** @enum {string} */
+                name: "postgres" | "redis" | "storage" | "worker";
+                up: boolean;
+            }[];
+            queues: {
+                name: string;
+                waiting: number;
+                active: number;
+                delayed: number;
+                /** @description Jobs that failed for good and wait for a person. */
+                dead: number;
+            }[];
+            tenants: components["schemas"]["TenantHealth"][];
+        };
+        TenantHealth: {
+            tenant_id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedText"];
+            status: components["schemas"]["LifecycleStatus"];
+            active_users_7d: number;
+            /** Format: date-time */
+            last_active_at: string | null;
+            /** @description Events and notifications of this tenant that are still to be handled. */
+            waiting: number;
+            requests_24h: number;
+            /** @description Requests that failed on the side of the server. */
+            errors_24h: number;
+            usage: components["schemas"]["TenantUsage"];
+            limits: components["schemas"]["TenantLimits"] | null;
+        };
+        TenantExportRequest: {
+            reason: components["schemas"]["PlatformReason"];
+        };
+        TenantExport: {
+            id: components["schemas"]["Uuid"];
+            tenant_id: components["schemas"]["Uuid"];
+            status: components["schemas"]["ExportStatus"];
+            reason: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+            /** Format: date-time */
+            expires_at: string | null;
+            size_bytes: number | null;
+            /** @description SHA-256 of the archive as it is stored, in hexadecimal. */
+            checksum: string | null;
+        };
+        TenantExportDownload: {
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description What opens the archive. Send it to the nursery by another way than the file. */
+            key: string;
         };
         /** @enum {string} */
         ChildStatus: "ADMITTED" | "ENROLLED" | "PAUSED" | "WITHDRAWN" | "ARCHIVED_RETENTION" | "PURGED";
@@ -4459,10 +5060,16 @@ export interface components {
             /** @description With the activities of the day. Null until it is published. */
             report: components["schemas"]["PublishedReport"] | null;
         };
-        /** @enum {string} */
-        ExportKind: "daily_reports";
+        /**
+         * @description `children`: who was in care in the period. `kpis`: the daily figures of each branch. `audit_log` comes from `POST /audit-log/exports`.
+         * @enum {string}
+         */
+        ExportKind: "daily_reports" | "attendance" | "children" | "invoices" | "payments" | "kpis" | "audit_log";
         ExportRequest: {
-            kind: components["schemas"]["ExportKind"];
+            /** @enum {string} */
+            kind: "daily_reports" | "attendance" | "children" | "invoices" | "payments" | "kpis";
+            /** @default csv */
+            format: components["schemas"]["ExportFormat"];
             /** Format: date */
             from: string;
             /**
@@ -4471,6 +5078,243 @@ export interface components {
              */
             to: string;
             branch_id?: components["schemas"]["Uuid"];
+        };
+        AuditExportRequest: {
+            /** @default csv */
+            format: components["schemas"]["ExportFormat"];
+            /** Format: date */
+            from: string;
+            /**
+             * Format: date
+             * @description Included. At most 92 days in all.
+             */
+            to: string;
+            entity_type?: string;
+            actor_id?: components["schemas"]["Uuid"];
+        };
+        /** @description In basis points: 8500 is 85%. Null when there is nothing to divide by. It can be over 10000, such as in a branch with more children than places. */
+        Share: number | null;
+        /**
+         * @description `occupancy`: children in care out of the places in active classrooms, on the last day. `attendance`: children who came out of the children in care, over the days on which somebody came. `revenue`: what was issued in the range, less credit notes. `collection`: how much of the invoices of the cycle of the last day is paid, less credit notes. `outstanding`: what is past its due date on the last day. `engagement`: published reports that a guardian opened on the same day.
+         * @enum {string}
+         */
+        KpiCode: "occupancy" | "attendance" | "revenue" | "collection" | "outstanding" | "engagement";
+        Kpi: {
+            code: components["schemas"]["KpiCode"];
+            /** @enum {string} */
+            unit: "basis_points" | "minor";
+            value: number | null;
+            /** @description The same for the period before. */
+            previous: number | null;
+            /** @description What the nursery wants, from its settings. Null for a KPI without a target. */
+            target: number | null;
+            /** @description Every day of the range, the oldest first. */
+            series: {
+                /** Format: date */
+                date: string;
+                /** @description Null on a day without a figure, such as attendance when nobody came. */
+                value: number | null;
+            }[];
+        };
+        /** @description One branch over the same range. A member that the caller may not see is null. */
+        BranchFigures: {
+            branch_id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedText"];
+            /** @description In care on the last day. */
+            children: number | null;
+            capacity: number | null;
+            occupancy_bp: components["schemas"]["Share"];
+            attendance_bp: components["schemas"]["Share"];
+            engagement_bp: components["schemas"]["Share"];
+            /** @description That happened in the range. */
+            incidents: number | null;
+            revenue_minor: number | null;
+            collection_bp: components["schemas"]["Share"];
+            overdue_minor: number | null;
+        };
+        /**
+         * @description `collection_below_target`: the cycle before this one is still not paid as wanted. `occupancy_drop`: the occupancy of a branch fell within 30 days. `overdue_beyond_threshold`: invoices are open for longer than the nursery accepts. `incident_unacknowledged`: a family has not confirmed a serious incident.
+         * @enum {string}
+         */
+        AlertRule: "collection_below_target" | "occupancy_drop" | "overdue_beyond_threshold" | "incident_unacknowledged";
+        /** @description What needs the attention of a manager now, whatever range was asked for. */
+        Alert: {
+            rule: components["schemas"]["AlertRule"];
+            /** @enum {string} */
+            severity: "warning" | "critical";
+            /** @description Null when it is about the whole nursery. */
+            branch_id: components["schemas"]["Uuid"] | null;
+            /** @description The collection in basis points, the points of occupancy that were lost, or the overdue balance in minor units. Null for incidents. */
+            value: number | null;
+            /** @description From the settings. Basis points, days for overdue invoices, and hours for incidents. */
+            threshold: number;
+            /** @description How many invoices or incidents. */
+            count: number | null;
+            /**
+             * Format: date-time
+             * @description When the oldest incident reached the family. Null for the others.
+             */
+            since: string | null;
+            /** @description The screen where it is dealt with, and what to filter by there. */
+            link: {
+                /** @enum {string} */
+                section: "aging" | "classrooms" | "incidents" | "invoices";
+                filter: {
+                    [key: string]: string;
+                };
+            };
+        };
+        AnalyticsOverview: {
+            /**
+             * Format: date-time
+             * @description How old the oldest figure of the last day is. Null before the first calculation.
+             */
+            projected_at: string | null;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /**
+             * Format: date
+             * @description For a range that starts with a month, the same days of the month before. Otherwise as many days, right before the range.
+             */
+            previous_from: string;
+            /** Format: date */
+            previous_to: string;
+            branch_id: components["schemas"]["Uuid"] | null;
+            currency: components["schemas"]["Currency"];
+            /** @description Only those that the caller may see. */
+            kpis: components["schemas"]["Kpi"][];
+            branches: components["schemas"]["BranchFigures"][];
+            /** @description The critical ones first. */
+            alerts: components["schemas"]["Alert"][];
+        };
+        AttendanceTrends: {
+            /** Format: date-time */
+            projected_at: string | null;
+            days: {
+                /** Format: date */
+                date: string;
+                present: number;
+                /** @description The children in care. */
+                expected: number;
+                /** @description Null when nobody came, which is how a closed day looks. */
+                rate_bp: number | null;
+            }[];
+        };
+        EngagementTrends: {
+            /** Format: date-time */
+            projected_at: string | null;
+            days: {
+                /** Format: date */
+                date: string;
+                published: number;
+                opened_same_day: number;
+                rate_bp: components["schemas"]["Share"];
+            }[];
+        };
+        RevenueTrends: {
+            /** Format: date-time */
+            projected_at: string | null;
+            currency: components["schemas"]["Currency"];
+            months: {
+                month: components["schemas"]["CycleMonth"];
+                /** @description Issued in this month, less the credit notes approved in it. It can be negative. */
+                revenue_minor: number;
+                /** @description What payments covered in this month, of any invoice. */
+                collected_minor: number;
+            }[];
+        };
+        AnalyticsAging: {
+            /** Format: date-time */
+            projected_at: string | null;
+            /** Format: date */
+            as_of: string;
+            currency: components["schemas"]["Currency"];
+            buckets: components["schemas"]["AgingBuckets"];
+            branches: {
+                branch_id: components["schemas"]["Uuid"];
+                name: components["schemas"]["LocalizedText"];
+                buckets: components["schemas"]["AgingBuckets"];
+            }[];
+            /** @description Every open balance. */
+            total_minor: number;
+            overdue_minor: number;
+        };
+        /** @description All five, in order. */
+        AgingBuckets: {
+            bucket: components["schemas"]["OverdueBucket"];
+            invoices: number;
+            balance_minor: number;
+        }[];
+        AnalyticsSettings: {
+            /** @description 8500 unless changed. */
+            occupancy_target_bp: number;
+            /** @description 9500 unless changed. */
+            collection_target_bp: number;
+            /** @description 7000 unless changed. */
+            engagement_target_bp: number;
+            /** @description 500 unless changed. */
+            occupancy_drop_bp: number;
+            /**
+             * @description 30 unless changed.
+             * @enum {integer}
+             */
+            overdue_days: 30 | 60 | 90;
+            /** @description From how many such invoices in a branch. 1 unless changed. */
+            overdue_count: number;
+            /** @description How long a family has to confirm a serious incident. 24 unless changed. */
+            incident_hours: number;
+            /** @description The rules that do not alert. None unless changed. */
+            alerts_off: components["schemas"]["AlertRule"][];
+        };
+        /** @description What is left out stays. */
+        AnalyticsSettingsInput: {
+            occupancy_target_bp?: components["schemas"]["BasisPoints"];
+            collection_target_bp?: components["schemas"]["BasisPoints"];
+            engagement_target_bp?: components["schemas"]["BasisPoints"];
+            occupancy_drop_bp?: components["schemas"]["BasisPoints"];
+            /** @enum {integer} */
+            overdue_days?: 30 | 60 | 90;
+            overdue_count?: number;
+            incident_hours?: number;
+            alerts_off?: components["schemas"]["AlertRule"][];
+        };
+        /** @enum {string} */
+        ExportFormat: "csv" | "xlsx";
+        /** @enum {string} */
+        ExportStatus: "pending" | "ready" | "failed" | "expired";
+        DataExport: {
+            id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["ExportKind"];
+            format: components["schemas"]["ExportFormat"];
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            branch_id: components["schemas"]["Uuid"] | null;
+            status: components["schemas"]["ExportStatus"];
+            /** @description Null until the file is there. */
+            rows: number | null;
+            requested_by: {
+                id: components["schemas"]["Uuid"];
+                name: string | null;
+            };
+            /** Format: date-time */
+            requested_at: string;
+            /**
+             * Format: date-time
+             * @description When the file goes. Null until it is there.
+             */
+            expires_at: string | null;
+            /** @description For `GET /media/{id}`. Null unless the caller asked for this export and it is ready. */
+            media_id: components["schemas"]["Uuid"] | null;
+        };
+        ExportListMeta: {
+            limit: number;
+            next_cursor: string | null;
+            /** @description What the caller may export. */
+            allowed_kinds: components["schemas"]["ExportKind"][];
         };
         /** @enum {string} */
         NotificationCategory: "SAFETY" | "ATTENDANCE" | "REPORTS" | "INCIDENTS" | "MESSAGES" | "ANNOUNCEMENTS" | "BILLING";
@@ -5454,6 +6298,8 @@ export interface components {
             };
             ip: string | null;
             trace_id: string;
+            /** @description The grant under which platform staff did it. Null for everything else. */
+            break_glass_id: components["schemas"]["Uuid"] | null;
         };
     };
     responses: {
@@ -10249,6 +11095,208 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    analyticsOverviewGet: {
+        parameters: {
+            query?: {
+                /** @description Only this branch. Left out: every branch that the caller may see. */
+                "filter[branch_id]"?: string;
+                /** @description The first day. Left out, the first day of the month of `filter[to]`. */
+                "filter[from]"?: string;
+                /** @description The last day, included. Left out, today. Not in the future, and at most 92 days from the first. */
+                "filter[to]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsOverview"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    analyticsAttendanceTrendsGet: {
+        parameters: {
+            query?: {
+                /** @description Only this branch. Left out: every branch that the caller may see. */
+                "filter[branch_id]"?: string;
+                /** @description The first day. Left out, the first day of the month of `filter[to]`. */
+                "filter[from]"?: string;
+                /** @description The last day, included. Left out, today. Not in the future, and at most 92 days from the first. */
+                "filter[to]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One row for each day, the oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AttendanceTrends"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    analyticsEngagementGet: {
+        parameters: {
+            query?: {
+                /** @description Only this branch. Left out: every branch that the caller may see. */
+                "filter[branch_id]"?: string;
+                /** @description The first day. Left out, the first day of the month of `filter[to]`. */
+                "filter[from]"?: string;
+                /** @description The last day, included. Left out, today. Not in the future, and at most 92 days from the first. */
+                "filter[to]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One row for each day, the oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["EngagementTrends"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    analyticsRevenueTrendsGet: {
+        parameters: {
+            query?: {
+                /** @description Only this branch. Left out: every branch that the caller may see. */
+                "filter[branch_id]"?: string;
+                /** @description How many months, the current one included. */
+                "filter[months]"?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One row for each month, the oldest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RevenueTrends"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    analyticsAgingGet: {
+        parameters: {
+            query?: {
+                /** @description Only this branch. Left out: every branch that the caller may see. */
+                "filter[branch_id]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The balances. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AnalyticsAging"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    analyticsExportList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of exports. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DataExport"][];
+                        meta: components["schemas"]["ExportListMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     analyticsExportCreate: {
         parameters: {
             query?: never;
@@ -10272,7 +11320,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["MediaFile"];
+                        data: components["schemas"]["DataExport"];
                     };
                 };
             };
@@ -10546,6 +11594,8 @@ export interface operations {
                 "filter[entity_type]"?: string;
                 /** @description Only what this user did. */
                 "filter[actor_id]"?: string;
+                /** @description Only entries with this code, such as `BRANCH-CREATED`. */
+                "filter[action]"?: string;
                 /** @description Two UTC times with a slash between them. The first is included, the second is not. */
                 "filter[range]"?: string;
             };
@@ -10563,6 +11613,74 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["AuditEntry"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    auditLogExportCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditExportRequest"];
+            };
+        };
+        responses: {
+            /** @description The file is being made. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DataExport"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    breakGlassGrantList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of grants. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NurseryBreakGlassGrant"][];
                         meta: components["schemas"]["PaginatedMeta"];
                     };
                 };
@@ -10670,13 +11788,562 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["PlatformTenant"];
+                        data: components["schemas"]["PlatformTenantDetail"];
                     };
                 };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformTenantSuspend: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantSuspendRequest"];
+            };
+        };
+        responses: {
+            /** @description Suspended. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `VERSION_CONFLICT`, or `STATE_TRANSITION_INVALID` when the state of the nursery does not allow it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformTenantReactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantReactivateRequest"];
+            };
+        };
+        responses: {
+            /** @description Active again. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `VERSION_CONFLICT`, or `STATE_TRANSITION_INVALID` when the state of the nursery does not allow it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformTenantRequestDeletion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantDeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformTenantDetail"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `VERSION_CONFLICT`, or `STATE_TRANSITION_INVALID` when the state of the nursery does not allow it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformTenantExportList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of exports. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TenantExport"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformTenantExportCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantExportRequest"];
+            };
+        };
+        responses: {
+            /** @description The archive is being made. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TenantExport"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformTenantExportDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link and the key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TenantExportDownload"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `STATE_TRANSITION_INVALID`: the archive is not ready, or it is gone. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformBreakGlassList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only grants for this tenant. */
+                "filter[tenant_id]"?: string;
+                /** @description Only grants in this state. */
+                "filter[status]"?: components["schemas"]["BreakGlassStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of grants. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BreakGlassGrant"][];
+                        meta: components["schemas"]["BreakGlassListMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformBreakGlassCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakGlassRequest"];
+            };
+        };
+        responses: {
+            /** @description Access is open. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BreakGlassGrant"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `DUPLICATE_RESOURCE`: the caller has an active grant for this tenant, or the key was used for a different request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformBreakGlassGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The grant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BreakGlassGrant"];
+                        meta: components["schemas"]["BreakGlassMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformBreakGlassClose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Closed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BreakGlassGrant"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformFlagList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All flags. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformFlag"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformFlagUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flag. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformFlagUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The flag. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformFlag"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformFlagOverrideSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flag. */
+                key: string;
+                /** @description The tenant. */
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformFlagUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description The flag. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformFlag"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformFlagOverrideRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The flag. */
+                key: string;
+                /** @description The tenant. */
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The flag. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformFlag"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformHealthGet: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The state now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformHealth"];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };
     };

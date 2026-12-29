@@ -100,6 +100,7 @@ tenant:
     tags: [platform]
     operationId: platformTenantGet
     summary: One tenant
+    description: Counts and limits only. Nothing here names a child or an amount.
     x-permission-code: platform:tenant:read
     x-rate-limit-tier: RL-B
     x-audit-events: []
@@ -116,7 +117,7 @@ tenant:
               required: [data]
               properties:
                 data:
-                  $ref: '../components/schemas/platform.yaml#/PlatformTenant'
+                  $ref: '../components/schemas/platform.yaml#/PlatformTenantDetail'
               additionalProperties: false
       '401':
         $ref: '../components/responses.yaml#/responses/Unauthorized'
@@ -124,5 +125,686 @@ tenant:
         $ref: '../components/responses.yaml#/responses/Forbidden'
       '404':
         $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+tenantSuspend:
+  post:
+    tags: [platform]
+    operationId: platformTenantSuspend
+    summary: Suspend a tenant
+    description: >-
+      Ends every session at once and keeps all data. Signing in and refreshing answer `TENANT_SUSPENDED`. With `parent_read_only_days`, guardians may still sign in and read for that long. The owners are told by email.
+    x-permission-code: platform:tenant:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-PLAT-002]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/platform.yaml#/TenantSuspendRequest'
+    responses:
+      '200':
+        description: Suspended.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformTenantDetail'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          `VERSION_CONFLICT`, or `STATE_TRANSITION_INVALID` when the state of the nursery does not allow it.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+tenantReactivate:
+  post:
+    tags: [platform]
+    operationId: platformTenantReactivate
+    summary: Reactivate a tenant
+    description: >-
+      Ends a suspension, or takes a deletion request back. Everyone signs in again. The owners are told by email.
+    x-permission-code: platform:tenant:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-PLAT-002]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/platform.yaml#/TenantReactivateRequest'
+    responses:
+      '200':
+        description: Active again.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformTenantDetail'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          `VERSION_CONFLICT`, or `STATE_TRANSITION_INVALID` when the state of the nursery does not allow it.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+tenantRequestDeletion:
+  post:
+    tags: [platform]
+    operationId: platformTenantRequestDeletion
+    summary: Request the deletion of a tenant
+    description: >-
+      Records the wish and closes the nursery. Nothing is deleted by this call. The owners are told by email.
+    x-permission-code: platform:tenant:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-PLAT-002]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/platform.yaml#/TenantDeletionRequest'
+    responses:
+      '200':
+        description: Recorded.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformTenantDetail'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          `VERSION_CONFLICT`, or `STATE_TRANSITION_INVALID` when the state of the nursery does not allow it.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+tenantExports:
+  get:
+    tags: [platform]
+    operationId: platformTenantExportList
+    summary: Full exports of a tenant
+    description: >-
+      Newest first.
+    x-permission-code: platform:export
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+    responses:
+      '200':
+        description: A page of exports.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/platform.yaml#/TenantExport'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [platform]
+    operationId: platformTenantExportCreate
+    summary: Export everything a tenant has
+    description: >-
+      For a nursery that leaves or asks for its data. Makes one encrypted archive in the background, with a manifest and a checksum. The owners are told.
+    x-permission-code: platform:export
+    x-rate-limit-tier: RL-C
+    x-audit-events: [SEC-DATA-001]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/platform.yaml#/TenantExportRequest'
+    responses:
+      '202':
+        description: The archive is being made.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/TenantExport'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+tenantExportDownload:
+  post:
+    tags: [platform]
+    operationId: platformTenantExportDownload
+    summary: The link and the key of an archive
+    description: >-
+      Needs an active break-glass grant for that tenant, because the archive holds all of its data. Without one the answer is 404.
+    x-permission-code: platform:export
+    x-rate-limit-tier: RL-C
+    x-audit-events: [SEC-DATA-001]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The link and the key.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/TenantExportDownload'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          `STATE_TRANSITION_INVALID`: the archive is not ready, or it is gone.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+breakGlassGrants:
+  get:
+    tags: [platform]
+    operationId: platformBreakGlassList
+    summary: Break-glass grants
+    description: >-
+      Newest first. `filter[status]=active` finds a grant again after a reload.
+    x-permission-code: breakglass:request
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[tenant_id]
+        in: query
+        required: false
+        description: >-
+          Only grants for this tenant.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[status]
+        in: query
+        required: false
+        description: >-
+          Only grants in this state.
+        schema:
+          $ref: '../components/schemas/platform.yaml#/BreakGlassStatus'
+    responses:
+      '200':
+        description: A page of grants.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/platform.yaml#/BreakGlassGrant'
+                meta:
+                  $ref: '../components/schemas/platform.yaml#/BreakGlassListMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [platform]
+    operationId: platformBreakGlassCreate
+    summary: Open access to a tenant for a while
+    description: >-
+      The owners are told at once. Until it expires or is closed, the caller may read this tenant with the ordinary GET endpoints, by sending the id of the grant in the header `X-Break-Glass`. Nothing can be written. Every such request is in the audit log of the tenant, with the id of the grant. Without an active grant of the caller, they answer 404. One grant for each caller and tenant at a time.
+    x-permission-code: breakglass:request
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-PLAT-001]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/platform.yaml#/BreakGlassRequest'
+    responses:
+      '201':
+        description: Access is open.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/BreakGlassGrant'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          `DUPLICATE_RESOURCE`: the caller has an active grant for this tenant, or the key was used for a different request.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+breakGlassGrant:
+  get:
+    tags: [platform]
+    operationId: platformBreakGlassGet
+    summary: One grant
+    x-permission-code: breakglass:request
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The grant.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/BreakGlassGrant'
+                meta:
+                  $ref: '../components/schemas/platform.yaml#/BreakGlassMeta'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+breakGlassClose:
+  post:
+    tags: [platform]
+    operationId: platformBreakGlassClose
+    summary: Close a grant early
+    description: >-
+      By the person who has it. One that is over already stays as it is.
+    x-permission-code: breakglass:request
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-PLAT-001]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Closed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/BreakGlassGrant'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+platformFlags:
+  get:
+    tags: [platform]
+    operationId: platformFlagList
+    summary: Feature flags
+    description: >-
+      Every flag that the code knows. A change is seen everywhere within half a minute.
+    x-permission-code: platform:flags:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: All flags.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/platform.yaml#/PlatformFlag'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+platformFlag:
+  patch:
+    tags: [platform]
+    operationId: platformFlagUpdate
+    summary: Set the global value
+    x-permission-code: platform:flags:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [FLAG-CHANGED]
+    x-idempotency: optional
+    parameters:
+      - name: key
+        in: path
+        required: true
+        description: The flag.
+        schema:
+          type: string
+          pattern: '^[a-z][a-z0-9_]{0,63}$'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/platform.yaml#/PlatformFlagUpdateRequest'
+    responses:
+      '200':
+        description: The flag.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformFlag'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+platformFlagOverride:
+  put:
+    tags: [platform]
+    operationId: platformFlagOverrideSet
+    summary: Set the value for one tenant
+    x-permission-code: platform:flags:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [FLAG-CHANGED]
+    x-idempotency: optional
+    parameters:
+      - name: key
+        in: path
+        required: true
+        description: The flag.
+        schema:
+          type: string
+          pattern: '^[a-z][a-z0-9_]{0,63}$'
+      - name: tenant_id
+        in: path
+        required: true
+        description: The tenant.
+        schema:
+          type: string
+          format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/platform.yaml#/PlatformFlagUpdateRequest'
+    responses:
+      '200':
+        description: The flag.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformFlag'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  delete:
+    tags: [platform]
+    operationId: platformFlagOverrideRemove
+    summary: Let the global value count again
+    x-permission-code: platform:flags:delete
+    x-rate-limit-tier: RL-B
+    x-audit-events: [FLAG-CHANGED]
+    x-idempotency: optional
+    parameters:
+      - name: key
+        in: path
+        required: true
+        description: The flag.
+        schema:
+          type: string
+          pattern: '^[a-z][a-z0-9_]{0,63}$'
+      - name: tenant_id
+        in: path
+        required: true
+        description: The tenant.
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: The flag.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformFlag'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+platformHealth:
+  get:
+    tags: [platform]
+    operationId: platformHealthGet
+    summary: How the platform is doing
+    description: >-
+      Services, queues, and a page of tenants with counts only.
+    x-permission-code: platform:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+    responses:
+      '200':
+        description: The state now.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformHealth'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
       '429':
         $ref: '../components/responses.yaml#/responses/TooManyRequests'

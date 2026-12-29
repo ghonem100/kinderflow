@@ -1,15 +1,428 @@
-# API Contract §2.13.
+# API Contract §2.13. Shares are basis points, and null when there is nothing to divide by.
+
+Share:
+  type: [integer, 'null']
+  description: >-
+    In basis points: 8500 is 85%. Null when there is nothing to divide by. It can be over 10000, such as in a
+    branch with more children than places.
+
+KpiCode:
+  type: string
+  description: >-
+    `occupancy`: children in care out of the places in active classrooms, on the last day. `attendance`: children
+    who came out of the children in care, over the days on which somebody came. `revenue`: what was issued in the
+    range, less credit notes. `collection`: how much of the invoices of the cycle of the last day is paid, less
+    credit notes. `outstanding`: what is past its due date on the last day. `engagement`: published reports that a
+    guardian opened on the same day.
+  enum: [occupancy, attendance, revenue, collection, outstanding, engagement]
+
+Kpi:
+  type: object
+  required: [code, unit, value, previous, target, series]
+  properties:
+    code:
+      $ref: '#/KpiCode'
+    unit:
+      type: string
+      enum: [basis_points, minor]
+    value:
+      type: [integer, 'null']
+    previous:
+      type: [integer, 'null']
+      description: The same for the period before.
+    target:
+      type: [integer, 'null']
+      description: What the nursery wants, from its settings. Null for a KPI without a target.
+    series:
+      type: array
+      description: Every day of the range, the oldest first.
+      items:
+        type: object
+        required: [date, value]
+        properties:
+          date:
+            type: string
+            format: date
+          value:
+            type: [integer, 'null']
+            description: Null on a day without a figure, such as attendance when nobody came.
+        additionalProperties: false
+  additionalProperties: false
+
+BranchFigures:
+  type: object
+  description: One branch over the same range. A member that the caller may not see is null.
+  required:
+    - branch_id
+    - name
+    - children
+    - capacity
+    - occupancy_bp
+    - attendance_bp
+    - engagement_bp
+    - incidents
+    - revenue_minor
+    - collection_bp
+    - overdue_minor
+  properties:
+    branch_id:
+      $ref: './common.yaml#/Uuid'
+    name:
+      $ref: './common.yaml#/LocalizedText'
+    children:
+      type: [integer, 'null']
+      description: In care on the last day.
+    capacity:
+      type: [integer, 'null']
+    occupancy_bp:
+      $ref: '#/Share'
+    attendance_bp:
+      $ref: '#/Share'
+    engagement_bp:
+      $ref: '#/Share'
+    incidents:
+      type: [integer, 'null']
+      description: That happened in the range.
+    revenue_minor:
+      type: [integer, 'null']
+    collection_bp:
+      $ref: '#/Share'
+    overdue_minor:
+      type: [integer, 'null']
+  additionalProperties: false
+
+AlertRule:
+  type: string
+  description: >-
+    `collection_below_target`: the cycle before this one is still not paid as wanted. `occupancy_drop`: the
+    occupancy of a branch fell within 30 days. `overdue_beyond_threshold`: invoices are open for longer than the
+    nursery accepts. `incident_unacknowledged`: a family has not confirmed a serious incident.
+  enum: [collection_below_target, occupancy_drop, overdue_beyond_threshold, incident_unacknowledged]
+
+Alert:
+  type: object
+  description: What needs the attention of a manager now, whatever range was asked for.
+  required: [rule, severity, branch_id, value, threshold, count, since, link]
+  properties:
+    rule:
+      $ref: '#/AlertRule'
+    severity:
+      type: string
+      enum: [warning, critical]
+    branch_id:
+      description: Null when it is about the whole nursery.
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    value:
+      type: [integer, 'null']
+      description: >-
+        The collection in basis points, the points of occupancy that were lost, or the overdue balance in minor
+        units. Null for incidents.
+    threshold:
+      type: integer
+      description: From the settings. Basis points, days for overdue invoices, and hours for incidents.
+    count:
+      type: [integer, 'null']
+      description: How many invoices or incidents.
+    since:
+      type: [string, 'null']
+      format: date-time
+      description: When the oldest incident reached the family. Null for the others.
+    link:
+      type: object
+      description: The screen where it is dealt with, and what to filter by there.
+      required: [section, filter]
+      properties:
+        section:
+          type: string
+          enum: [aging, classrooms, incidents, invoices]
+        filter:
+          type: object
+          additionalProperties:
+            type: string
+      additionalProperties: false
+  additionalProperties: false
+
+AnalyticsOverview:
+  type: object
+  required:
+    - projected_at
+    - from
+    - to
+    - previous_from
+    - previous_to
+    - branch_id
+    - currency
+    - kpis
+    - branches
+    - alerts
+  properties:
+    projected_at:
+      type: [string, 'null']
+      format: date-time
+      description: How old the oldest figure of the last day is. Null before the first calculation.
+    from:
+      type: string
+      format: date
+    to:
+      type: string
+      format: date
+    previous_from:
+      type: string
+      format: date
+      description: >-
+        For a range that starts with a month, the same days of the month before. Otherwise as many days, right
+        before the range.
+    previous_to:
+      type: string
+      format: date
+    branch_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    currency:
+      $ref: './billing.yaml#/Currency'
+    kpis:
+      type: array
+      description: Only those that the caller may see.
+      items:
+        $ref: '#/Kpi'
+    branches:
+      type: array
+      items:
+        $ref: '#/BranchFigures'
+    alerts:
+      type: array
+      description: The critical ones first.
+      items:
+        $ref: '#/Alert'
+  additionalProperties: false
+
+AttendanceTrends:
+  type: object
+  required: [projected_at, days]
+  properties:
+    projected_at:
+      type: [string, 'null']
+      format: date-time
+    days:
+      type: array
+      items:
+        type: object
+        required: [date, present, expected, rate_bp]
+        properties:
+          date:
+            type: string
+            format: date
+          present:
+            type: integer
+          expected:
+            type: integer
+            description: The children in care.
+          rate_bp:
+            type: [integer, 'null']
+            description: Null when nobody came, which is how a closed day looks.
+        additionalProperties: false
+  additionalProperties: false
+
+EngagementTrends:
+  type: object
+  required: [projected_at, days]
+  properties:
+    projected_at:
+      type: [string, 'null']
+      format: date-time
+    days:
+      type: array
+      items:
+        type: object
+        required: [date, published, opened_same_day, rate_bp]
+        properties:
+          date:
+            type: string
+            format: date
+          published:
+            type: integer
+          opened_same_day:
+            type: integer
+          rate_bp:
+            $ref: '#/Share'
+        additionalProperties: false
+  additionalProperties: false
+
+RevenueTrends:
+  type: object
+  required: [projected_at, currency, months]
+  properties:
+    projected_at:
+      type: [string, 'null']
+      format: date-time
+    currency:
+      $ref: './billing.yaml#/Currency'
+    months:
+      type: array
+      items:
+        type: object
+        required: [month, revenue_minor, collected_minor]
+        properties:
+          month:
+            $ref: './billing.yaml#/CycleMonth'
+          revenue_minor:
+            type: integer
+            description: Issued in this month, less the credit notes approved in it. It can be negative.
+          collected_minor:
+            type: integer
+            description: What payments covered in this month, of any invoice.
+        additionalProperties: false
+  additionalProperties: false
+
+AnalyticsAging:
+  type: object
+  required: [projected_at, as_of, currency, buckets, branches, total_minor, overdue_minor]
+  properties:
+    projected_at:
+      type: [string, 'null']
+      format: date-time
+    as_of:
+      type: string
+      format: date
+    currency:
+      $ref: './billing.yaml#/Currency'
+    buckets:
+      $ref: '#/AgingBuckets'
+    branches:
+      type: array
+      items:
+        type: object
+        required: [branch_id, name, buckets]
+        properties:
+          branch_id:
+            $ref: './common.yaml#/Uuid'
+          name:
+            $ref: './common.yaml#/LocalizedText'
+          buckets:
+            $ref: '#/AgingBuckets'
+        additionalProperties: false
+    total_minor:
+      type: integer
+      description: Every open balance.
+    overdue_minor:
+      type: integer
+  additionalProperties: false
+
+AgingBuckets:
+  type: array
+  description: All five, in order.
+  items:
+    type: object
+    required: [bucket, invoices, balance_minor]
+    properties:
+      bucket:
+        $ref: './billing.yaml#/OverdueBucket'
+      invoices:
+        type: integer
+      balance_minor:
+        type: integer
+    additionalProperties: false
+
+AnalyticsSettings:
+  type: object
+  required:
+    - occupancy_target_bp
+    - collection_target_bp
+    - engagement_target_bp
+    - occupancy_drop_bp
+    - overdue_days
+    - overdue_count
+    - incident_hours
+    - alerts_off
+  properties:
+    occupancy_target_bp:
+      type: integer
+      description: 8500 unless changed.
+    collection_target_bp:
+      type: integer
+      description: 9500 unless changed.
+    engagement_target_bp:
+      type: integer
+      description: 7000 unless changed.
+    occupancy_drop_bp:
+      type: integer
+      description: 500 unless changed.
+    overdue_days:
+      type: integer
+      enum: [30, 60, 90]
+      description: 30 unless changed.
+    overdue_count:
+      type: integer
+      description: From how many such invoices in a branch. 1 unless changed.
+    incident_hours:
+      type: integer
+      description: How long a family has to confirm a serious incident. 24 unless changed.
+    alerts_off:
+      type: array
+      description: The rules that do not alert. None unless changed.
+      items:
+        $ref: '#/AlertRule'
+  additionalProperties: false
+
+AnalyticsSettingsInput:
+  type: object
+  description: What is left out stays.
+  properties:
+    occupancy_target_bp:
+      $ref: './billing.yaml#/BasisPoints'
+    collection_target_bp:
+      $ref: './billing.yaml#/BasisPoints'
+    engagement_target_bp:
+      $ref: './billing.yaml#/BasisPoints'
+    occupancy_drop_bp:
+      $ref: './billing.yaml#/BasisPoints'
+    overdue_days:
+      type: integer
+      enum: [30, 60, 90]
+    overdue_count:
+      type: integer
+      minimum: 1
+      maximum: 1000
+    incident_hours:
+      type: integer
+      minimum: 1
+      maximum: 168
+    alerts_off:
+      type: array
+      uniqueItems: true
+      items:
+        $ref: '#/AlertRule'
+  additionalProperties: false
 
 ExportKind:
   type: string
-  enum: [daily_reports]
+  description: >-
+    `children`: who was in care in the period. `kpis`: the daily figures of each branch. `audit_log` comes from
+    `POST /audit-log/exports`.
+  enum: [daily_reports, attendance, children, invoices, payments, kpis, audit_log]
+
+ExportFormat:
+  type: string
+  enum: [csv, xlsx]
+
+ExportStatus:
+  type: string
+  enum: [pending, ready, failed, expired]
 
 ExportRequest:
   type: object
   required: [kind, from, to]
   properties:
     kind:
-      $ref: '#/ExportKind'
+      type: string
+      enum: [daily_reports, attendance, children, invoices, payments, kpis]
+    format:
+      allOf:
+        - $ref: '#/ExportFormat'
+      default: csv
     from:
       type: string
       format: date
@@ -19,4 +432,79 @@ ExportRequest:
       description: Included. At most 92 days in all.
     branch_id:
       $ref: './common.yaml#/Uuid'
+  additionalProperties: false
+
+DataExport:
+  type: object
+  required:
+    - id
+    - kind
+    - format
+    - from
+    - to
+    - branch_id
+    - status
+    - rows
+    - requested_by
+    - requested_at
+    - expires_at
+    - media_id
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    kind:
+      $ref: '#/ExportKind'
+    format:
+      $ref: '#/ExportFormat'
+    from:
+      type: string
+      format: date
+    to:
+      type: string
+      format: date
+    branch_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    status:
+      $ref: '#/ExportStatus'
+    rows:
+      type: [integer, 'null']
+      description: Null until the file is there.
+    requested_by:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          $ref: './common.yaml#/Uuid'
+        name:
+          type: [string, 'null']
+      additionalProperties: false
+    requested_at:
+      type: string
+      format: date-time
+    expires_at:
+      type: [string, 'null']
+      format: date-time
+      description: When the file goes. Null until it is there.
+    media_id:
+      description: For `GET /media/{id}`. Null unless the caller asked for this export and it is ready.
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+  additionalProperties: false
+
+ExportListMeta:
+  type: object
+  required: [limit, next_cursor, allowed_kinds]
+  properties:
+    limit:
+      type: integer
+    next_cursor:
+      type: [string, 'null']
+    allowed_kinds:
+      type: array
+      description: What the caller may export.
+      items:
+        $ref: '#/ExportKind'
   additionalProperties: false
