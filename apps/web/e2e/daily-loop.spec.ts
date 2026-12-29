@@ -19,6 +19,7 @@ const COPY = {
     most: 'معظمها',
     save: 'حفظ: ليلى أحمد',
     reports: 'التقارير',
+    log: 'تسجيل',
     preview: 'معاينة ثم اعتماد',
     approve: 'اعتماد ونشر',
     bell: 'الإشعارات، إشعار جديد واحد',
@@ -27,6 +28,9 @@ const COPY = {
     open: /فتح الصورة/,
     logged: 'الغداء، أكل معظم الوجبة',
     details: 'تفاصيل',
+    dayLog: /كل تسجيلات اليوم/,
+    correct: /^تصحيح/,
+    dose: 'إعطاء دواء، \u2068Panadol\u2069، \u20685 ml\u2069',
   },
   en: {
     name: 'Layla Ahmed',
@@ -34,6 +38,7 @@ const COPY = {
     most: 'Most',
     save: 'Save: Layla Ahmed',
     reports: 'Reports',
+    log: 'Log',
     preview: 'Preview and approve',
     approve: 'Approve and publish',
     bell: 'Notifications, 1 new',
@@ -42,6 +47,9 @@ const COPY = {
     open: /Open photo/,
     logged: 'Lunch, ate most of it',
     details: 'Details',
+    dayLog: /All of today's entries/,
+    correct: /^Correct/,
+    dose: 'Medication given, \u2068Panadol\u2069, \u20685 ml\u2069',
   },
 } as const;
 
@@ -113,6 +121,28 @@ for (const locale of ['ar', 'en'] as const) {
       }
       await expect.poll(() => log.entries.length, { timeout: 20_000 }).toBe(1);
 
+      // Until the approval it can be corrected. A dose never can.
+      const [lunch] = log.entries;
+      const dose = {
+        ...lunch!,
+        id: photoId(70),
+        type: 'MEDICATION_ADMIN' as const,
+        payload: {
+          administration_id: photoId(71),
+          medication_name: 'Panadol',
+          dose: '5 ml',
+          route: 'ORAL',
+        },
+        can_edit: false,
+      };
+      log.entries = [...log.entries, dose];
+      await page.reload();
+      await page.getByRole('button', { name: copy.dayLog }).click();
+      await expect(page.getByRole('dialog')).toContainText(copy.dose);
+      await expect(page.getByRole('button', { name: copy.correct })).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      log.entries = [lunch!];
+
       // 2. The server drafts from what was logged. Nothing has reached the family.
       const date = dayIn(TIMEZONE, Date.now());
       reports.write = () => ({
@@ -146,6 +176,13 @@ for (const locale of ['ar', 'en'] as const) {
       await page.getByRole('button', { name: copy.approve }).click();
       await expect(page).toHaveURL('/teacher/reports');
       expect(reports.published()).toHaveLength(1);
+
+      // What was approved can no longer be corrected (FL-07), and the log says so at once.
+      log.frozen = true;
+      await page.getByRole('navigation').getByRole('link', { name: copy.log }).click();
+      await page.getByRole('button', { name: copy.dayLog }).click();
+      await expect(page.getByRole('dialog')).toContainText(copy.logged);
+      await expect(page.getByRole('button', { name: copy.correct })).toHaveCount(0);
 
       // 4. The notification leads the parent to the report.
       family.notifications = [

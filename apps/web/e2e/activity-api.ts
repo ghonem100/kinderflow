@@ -102,7 +102,12 @@ export async function fakeActivities(
   });
 
   await context.route('**/api/v1/classrooms/*/activity-entries?*', (route) =>
-    route.fulfill({ json: { data: api.entries, meta: { limit: 100, next_cursor: null } } }),
+    route.fulfill({
+      json: {
+        data: api.entries.map((entry) => ({ ...entry, can_edit: entry.can_edit && !api.frozen })),
+        meta: { limit: 100, next_cursor: null },
+      },
+    }),
   );
   await context.route('**/api/v1/classrooms/*/care-due', (route) =>
     route.fulfill({ json: { data: api.care } }),

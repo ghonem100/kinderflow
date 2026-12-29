@@ -3,7 +3,7 @@
 import type { RequestBodyOf } from '@kf/contracts';
 import { formatDate, formatDateTime } from '@kf/i18n';
 import { Button, StatusBadge, Textarea, toast } from '@kf/ui';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, FileText, RefreshCw, TriangleAlert, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -20,6 +20,7 @@ import { Confirm, Sheet } from '@/components/sheet';
 import { useMissing } from '@/components/teacher/care';
 import { logFor } from '@/lib/activity/preselect';
 import { useApi } from '@/lib/api/provider';
+import { resourceKey } from '@/lib/api/query';
 import { useTimeZone } from '@/lib/attendance/provider';
 import { isolate } from '@/lib/isolate';
 import { dayIn } from '@/lib/attendance/view';
@@ -474,6 +475,8 @@ function Preview({
   const t = useTranslations('reports');
   const locale = useLocale();
   const api = useApi();
+  const { surface } = useViewer();
+  const queries = useQueryClient();
   const approve = useMutation({
     mutationFn: () =>
       api.request('post', '/daily-reports/{id}/approve', {
@@ -484,6 +487,8 @@ function Preview({
       toast.success(t('approved', { name: report.child.name[locale] }));
       onApproved();
       void put(answer);
+      // Its entries can no longer be corrected (FL-07), but the log kept on the device offers it.
+      void queries.invalidateQueries({ queryKey: resourceKey(surface, 'activities') });
     },
     onError: reload,
   });
