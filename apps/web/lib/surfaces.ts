@@ -88,6 +88,9 @@ const RECORD_SECTIONS: readonly SectionId[] = [
   'announcements',
   'invoices',
   'payments',
+  'tenants',
+  // What a grant opens.
+  'break-glass',
 ];
 const RECORD_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -126,7 +129,8 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
   ACCOUNTANT: [
     access(
       'console',
-      ['billing', 'invoices', 'payments', 'fee-plans', 'aging', 'exports'],
+      // Design §06 lists exports as well. RBAC §3 gives them to the owner alone (DISC-049).
+      ['billing', 'invoices', 'payments', 'fee-plans', 'aging'],
       ['audit'],
       ['inbox', 'preferences', 'cycle', 'record-payment', 'credit-notes'],
     ),

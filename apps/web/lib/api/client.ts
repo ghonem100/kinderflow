@@ -6,6 +6,7 @@
  * the spec, and failures as thrown `ApiError`s.
  */
 import {
+  BREAK_GLASS_HEADER,
   OPERATIONS,
   createClient,
   type HttpMethod,
@@ -18,8 +19,10 @@ import {
 import { ApiError } from './error';
 import type { AccessTokens } from './tokens';
 
-type Init<M extends HttpMethod, P extends PathsFor<M>> = RequestOptions &
-  ([RequestBodyOf<P, M>] extends [never] ? { body?: never } : { body: RequestBodyOf<P, M> });
+type Init<M extends HttpMethod, P extends PathsFor<M>> = RequestOptions & {
+  /** The grant under which platform staff read a nursery. Every such call is in its audit log. */
+  readonly breakGlass?: string;
+} & ([RequestBodyOf<P, M>] extends [never] ? { body?: never } : { body: RequestBodyOf<P, M> });
 
 export interface ApiOptions {
   /** Absolute URL with the `/api/v1` prefix. */
@@ -67,6 +70,7 @@ export function createApi({
           headers.set('X-Request-Id', requestId);
           // Lets the server correct events from a device whose clock is wrong (API Contract §1).
           headers.set('X-Device-Time', new Date().toISOString());
+          if (init?.breakGlass) headers.set(BREAK_GLASS_HEADER, init.breakGlass);
           return fetch(input, { ...options, headers });
         },
       }).request(method, path, init as Init<M, P>);

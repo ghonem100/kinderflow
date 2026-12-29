@@ -145,7 +145,20 @@ A draft says what wrote it (`content_source`), from which activities (`drafting.
 
 ## Audit log
 
-`components/audit` shows owners, branch managers and accountants their part of the log. Nothing on the page changes an entry. Reading is itself written to the log (RBAC §6), so the page asks only when somebody filters, asks for more, or refreshes. An action without a text in the messages shows by its code: add one to `audit.actions` with every new action.
+`components/audit` shows owners, branch managers and accountants their part of the log. Nothing on the page changes an entry. Reading is itself written to the log (RBAC §6), so the page asks only when somebody filters, asks for more, or refreshes. An action without a text in the messages shows by its code: add one to `audit.actions` with every new action. The owner also reads there when platform staff opened the nursery (`/break-glass-grants`), and those entries carry a badge.
+
+## Exports
+
+`components/exports` is the owner's page of files (`/analytics/exports`, `/audit-log/exports`). RBAC gives exports to the owner alone (DISC-049). A file is made by the worker, so the page asks again while one is pending. Only the person who asked can download it, through a link that `GET /media/{id}` makes at that moment. The log is exported from its own page, with the filters on it.
+
+## Platform console
+
+`components/platform` is for platform staff. It shows counts, never the data of a nursery, except on `/platform/break-glass/{id}`:
+
+- The page exists for one grant, and every request on it names that grant (`breakGlass` in `useApi().request`, sent as `X-Break-Glass`). It only reads.
+- What it read is dropped from memory when the grant ends or the page is left (`gcTime: 0`). The server refuses after that as well.
+- The countdown goes by `server_time`, not by the clock of the device.
+- Suspending, deletion, flags and full exports each ask for a reason. A deletion also asks for the nursery's code. The key of a full export is shown apart from its link and is never kept.
 
 ## Medicines
 

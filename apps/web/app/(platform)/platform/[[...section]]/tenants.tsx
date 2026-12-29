@@ -6,10 +6,12 @@ import { Button, STATUS, Skeleton, StatusBadge } from '@kf/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
 import { ApiErrorCard } from '@/components/api-error-card';
 import { useApi } from '@/lib/api/provider';
 import { queryKey } from '@/lib/api/query';
+import { recordHref } from '@/lib/surfaces';
 import { NewTenantSheet } from './new-tenant-sheet';
 
 type Tenant = components['schemas']['PlatformTenant'];
@@ -133,7 +135,12 @@ function TenantTable({ tenants }: { tenants: readonly Tenant[] }) {
             className="block border-b border-default p-4 last:border-b-0 md:table-row md:p-0"
           >
             <td role="cell" className={`${cell} font-medium`}>
-              <bdi>{tenant.name[locale]}</bdi>
+              <Link
+                href={recordHref('platform', 'tenants', tenant.id)}
+                className="focus-ring inline-flex min-h-touch items-center rounded-sm text-primary-600 underline-offset-4 hover:underline"
+              >
+                <bdi>{tenant.name[locale]}</bdi>
+              </Link>
             </td>
             <td role="cell" className={cell}>
               <bdi>{tenant.slug}</bdi>

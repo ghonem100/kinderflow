@@ -21,7 +21,7 @@ interface BottomNavProps {
 }
 
 export const bottomNavItem =
-  'focus-ring flex min-h-touch-lg flex-1 flex-col items-center justify-center gap-1 px-1 text-caption font-medium';
+  'focus-ring flex min-h-touch-lg flex-1 flex-col items-center justify-center gap-1 px-1 text-center text-caption font-medium';
 
 export function BottomNav({ access, sections, raised, className, children }: BottomNavProps) {
   const t = useTranslations();

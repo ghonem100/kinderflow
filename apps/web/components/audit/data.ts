@@ -10,7 +10,7 @@ import { fromLocalInput } from '@/lib/attendance/view';
 
 export type AuditEntry = components['schemas']['AuditEntry'];
 
-export const AUDIT_FILTERS = ['about', 'who', 'from', 'to'] as const;
+export const AUDIT_FILTERS = ['about', 'action', 'who', 'from', 'to'] as const;
 export type AuditFilters = Readonly<Record<(typeof AUDIT_FILTERS)[number], string>>;
 
 /** Days are the nursery's. One page covers every branch, so there is one clock. */
@@ -46,6 +46,7 @@ export function useAuditLog(filters: AuditFilters) {
         query: {
           cursor: pageParam,
           'filter[entity_type]': filters.about || null,
+          'filter[action]': filters.action || null,
           'filter[actor_id]': filters.who || null,
           'filter[range]': rangeOf(filters),
         },

@@ -1,8 +1,8 @@
 'use client';
 
 import { formatDateTime } from '@kf/i18n';
-import { Button, Input, Select, Skeleton } from '@kf/ui';
-import { ArrowRight, RefreshCw } from 'lucide-react';
+import { Badge, Button, Input, Select, Skeleton } from '@kf/ui';
+import { ArrowRight, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -20,6 +20,7 @@ import {
   useStaff,
   type AuditEntry,
 } from './data';
+import { ExportLog, SupportAccess } from './extras';
 
 const MONEY = [
   'invoices',
@@ -83,6 +84,9 @@ export function AuditEntries() {
     ...(all || is('BRANCH_MANAGER') ? OPERATIONS : []),
     ...(all || money ? MONEY : []),
   ];
+  const actions = Object.entries(t.raw('audit.actions' as never) as Record<string, string>).sort(
+    (a, b) => a[1].localeCompare(b[1], locale),
+  );
   const intro =
     all || (money && is('BRANCH_MANAGER')) ? 'intro' : money ? 'introMoney' : 'introBranch';
   const filtered = Object.values(values).some(Boolean);
@@ -90,18 +94,22 @@ export function AuditEntries() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-h1 font-semibold">{t('sections.audit')}</h1>
-        <Button
-          variant="secondary"
-          icon={<RefreshCw />}
-          loading={isFetching && !isFetchingNextPage}
-          disabled={!ordered}
-          onClick={() => void refetch()}
-        >
-          {t('audit.refresh')}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <ExportLog filters={values} />
+          <Button
+            variant="secondary"
+            icon={<RefreshCw />}
+            loading={isFetching && !isFetchingNextPage}
+            disabled={!ordered}
+            onClick={() => void refetch()}
+          >
+            {t('audit.refresh')}
+          </Button>
+        </div>
       </div>
       <p className="mt-2 max-w-form text-secondary">{t(`audit.${intro}`)}</p>
-      <search className="my-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <SupportAccess />
+      <search className="my-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Select
           label={t('audit.about')}
           value={values.about}
@@ -111,6 +119,18 @@ export function AuditEntries() {
           {kinds.map((kind) => (
             <option key={kind} value={kind}>
               {t(`audit.entities.${kind}`)}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label={t('audit.what')}
+          value={values.action}
+          onChange={({ target }) => change({ action: target.value })}
+        >
+          <option value="">{t('audit.anyAction')}</option>
+          {actions.map(([code, text]) => (
+            <option key={code} value={code}>
+              {text}
             </option>
           ))}
         </Select>
@@ -146,7 +166,7 @@ export function AuditEntries() {
         <Button
           variant="ghost"
           className="mb-4"
-          onClick={() => change({ about: '', who: '', from: '', to: '' })}
+          onClick={() => change({ about: '', action: '', who: '', from: '', to: '' })}
         >
           {t('audit.clear')}
         </Button>
@@ -225,7 +245,7 @@ export function AuditEntries() {
 }
 
 /** What happened in words, and what it was about. A code without a text yet shows as it is. */
-function What({ entry: { action, entity_type: about } }: { entry: AuditEntry }) {
+function What({ entry: { action, entity_type: about, break_glass_id } }: { entry: AuditEntry }) {
   const t = useTranslations('audit');
   const known = `actions.${action}` as Parameters<typeof t.has>[0];
   const kind = `entities.${about}` as Parameters<typeof t.has>[0];
@@ -236,6 +256,11 @@ function What({ entry: { action, entity_type: about } }: { entry: AuditEntry }) 
         <span className="block text-body-sm font-regular text-secondary">
           {t.has(kind) ? t(kind as never) : <bdi>{about}</bdi>}
         </span>
+      ) : null}
+      {break_glass_id ? (
+        <Badge tone="warning" icon={ShieldAlert}>
+          {t('underGrant')}
+        </Badge>
       ) : null}
     </span>
   );

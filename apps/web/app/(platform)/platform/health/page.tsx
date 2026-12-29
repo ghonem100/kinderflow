@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
+import { Health } from '@/components/platform/health';
 import { requireSection } from '@/lib/require-access';
-import { Readiness } from './readiness';
 
 function Heading() {
   return <h1 className="text-h1 font-semibold">{useTranslations('sections')('health')}</h1>;
@@ -11,7 +11,7 @@ export default async function HealthPage() {
   return (
     <>
       <Heading />
-      <Readiness />
+      <Health />
     </>
   );
 }

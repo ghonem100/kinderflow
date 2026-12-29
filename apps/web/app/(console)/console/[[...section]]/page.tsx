@@ -7,6 +7,7 @@ import { AuditLog } from '@/components/audit/audit';
 import { BILLING_SECTIONS, BillingSection } from '@/components/billing/billing';
 import { Children } from '@/components/children/children';
 import { Dashboard } from '@/components/dashboard/dashboard';
+import { Exports } from '@/components/exports/exports';
 import { IncidentSection } from '@/components/incidents/incidents';
 import { MessageSection } from '@/components/messages/messages';
 import { Inbox } from '@/components/notifications/inbox';
@@ -35,6 +36,7 @@ export default async function Page({ params }: { params: Promise<{ section?: str
   if (section === 'reports') return <Reports surface="console" record={record} />;
   if (section === 'audit') return <AuditLog />;
   if (section === 'analytics') return <Analytics />;
+  if (section === 'exports') return <Exports />;
   if (section === 'approvals') return <Approvals />;
   return section === 'children' ? (
     <Children surface="console" record={record} />

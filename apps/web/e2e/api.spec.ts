@@ -1,25 +1,23 @@
 /** KF-S0-FE-005 acceptance: an example query and a mapped API error. */
 import { expect, test } from '@playwright/test';
 import { LOCALE_COOKIE } from '../lib/locale-cookie';
-import { expectAccessible, signIn } from './support';
+import { expectAccessible, signIn, health } from './support';
 
-const READY = '**/api/v1/health/ready';
+const READY = '**/api/v1/platform/health';
 const TRACE_ID = '0198f2c4-7d1e-7abc-8def-0123456789ab';
 
 test.beforeEach(({ context }) => signIn(context, 'SUPER_ADMIN'));
 
 test('the readiness query renders each service', async ({ page }) => {
-  await page.route(READY, (route) =>
-    route.fulfill({
-      json: { data: { status: 'degraded', checks: { database: true, redis: false } } },
-    }),
-  );
+  await page.route(READY, (route) => route.fulfill(health({ postgres: true, redis: false })));
   await page.goto('/platform/health');
   const services = page.getByRole('list', { name: 'الخدمات' });
-  await expect(services.getByRole('listitem').filter({ hasText: 'database' })).toContainText(
+  await expect(services.getByRole('listitem').filter({ hasText: 'قاعدة البيانات' })).toContainText(
     'يعمل',
   );
-  await expect(services.getByRole('listitem').filter({ hasText: 'redis' })).toContainText('متوقف');
+  await expect(services.getByRole('listitem').filter({ hasText: 'الذاكرة المؤقتة' })).toContainText(
+    'متوقف',
+  );
   await expectAccessible(page);
 });
 
@@ -44,7 +42,7 @@ for (const [locale, message, retry] of [
           .then((v) => v ?? undefined),
       );
       if (healthy) {
-        await route.fulfill({ json: { data: { status: 'ok', checks: { database: true } } } });
+        await route.fulfill(health({ postgres: true }));
         return;
       }
       await route.fulfill({
@@ -69,6 +67,6 @@ for (const [locale, message, retry] of [
 
     healthy = true;
     await alert.getByRole('button', { name: retry }).click();
-    await expect(page.getByText('database')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('listitem').first()).toBeVisible();
   });
 }
