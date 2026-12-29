@@ -10,6 +10,9 @@ export const ok = (res, status = 200) => {
   assert.equal(res.status, status, JSON.stringify(res.body));
   return res.body?.data;
 };
+/** A pickup list without the primary guardian, who is on every one (DISC-042). */
+export const others = (pickups) =>
+  pickups.filter((row) => (row.pickup ?? row).full_name !== 'Mona Ali');
 export const iso = (date) => date.toISOString().slice(0, 10);
 export const monthsAgo = (months) => {
   const date = new Date();
