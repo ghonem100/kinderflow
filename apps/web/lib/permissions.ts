@@ -33,6 +33,8 @@ export const COVERED = [
   'analytics',
   'audit',
   'user',
+  'platform',
+  'breakglass',
 ] as const;
 type Covered = Extract<PermissionCode, `${(typeof COVERED)[number]}:${string}`>;
 
@@ -258,7 +260,21 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'payment:read',
     'user:read',
   ],
-  SUPER_ADMIN: ['ai:configure', 'ai:read'],
+  SUPER_ADMIN: [
+    'ai:configure',
+    'ai:read',
+    'breakglass:request',
+    'platform:export',
+    'platform:flags:create',
+    'platform:flags:delete',
+    'platform:flags:read',
+    'platform:flags:update',
+    'platform:read',
+    'platform:subscription:update',
+    'platform:tenant:create',
+    'platform:tenant:read',
+    'platform:tenant:update',
+  ],
 };
 
 export const may = (roles: readonly Role[], code: Covered): boolean =>

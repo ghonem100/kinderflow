@@ -134,3 +134,16 @@ export async function readyForOffline(page: Page, path: string): Promise<void> {
     )
     .toBe(true);
 }
+
+/** What `/platform/health` answers. Its page stands in for any page with one call. */
+export const health = (services: Readonly<Record<string, boolean>>) => ({
+  json: {
+    data: {
+      as_of: '2026-12-20T08:00:00Z',
+      services: Object.entries(services).map(([name, up]) => ({ name, up })),
+      queues: [],
+      tenants: [],
+    },
+    meta: { limit: 25, next_cursor: null },
+  },
+});

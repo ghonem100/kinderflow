@@ -4,9 +4,18 @@ import { LOCALE_COOKIE } from '../lib/locale-cookie';
 import { PAGE_CACHE } from '../lib/offline/pages';
 import { SESSION_COOKIE } from '../lib/session';
 import type { Role } from '../lib/surfaces';
-import { EMAIL, PASSWORD, TENANT, expectAccessible, fakeAuth, problem, signIn } from './support';
+import {
+  EMAIL,
+  PASSWORD,
+  TENANT,
+  expectAccessible,
+  fakeAuth,
+  problem,
+  signIn,
+  health,
+} from './support';
 
-const READY = '**/api/v1/health/ready';
+const READY = '**/api/v1/platform/health';
 
 async function submitLogin(page: Page, password = PASSWORD): Promise<void> {
   await page.getByLabel('البريد الإلكتروني').fill(EMAIL);
@@ -86,7 +95,7 @@ test('roles changed on the server redraw the navigation', async ({ page, context
   auth.roles = ['ACCOUNTANT'];
   await page.goto('/console');
   await expect(page.locator('aside').getByRole('link').first()).toHaveText('الفوترة');
-  await expect(page.locator('aside').getByRole('link')).toHaveCount(7);
+  await expect(page.locator('aside').getByRole('link')).toHaveCount(6);
 });
 
 test('a surface that is no longer theirs is left', async ({ page, context }) => {
@@ -112,6 +121,17 @@ test('a wrong password says so, keeps the address and can be corrected', async (
   await expectAccessible(page);
   await submitLogin(page);
   await expect(page).toHaveURL('/console');
+});
+
+test('a suspended nursery is told so at sign-in', async ({ page, context }) => {
+  await fakeAuth(context, ['OWNER']);
+  await context.route('**/api/v1/auth/login', (route) =>
+    route.fulfill(problem(403, 'TENANT_SUSPENDED')),
+  );
+  await page.goto('/login');
+  await submitLogin(page);
+  await expect(page.getByText('حساب الحضانة موقوف. تواصل مع الإدارة.')).toBeVisible();
+  await expect(page).toHaveURL(/\/login/);
 });
 
 test('an address at two nurseries signs in with the nursery code', async ({ page, context }) => {
@@ -188,9 +208,7 @@ for (const locale of ['ar', 'en'] as const) {
       { name: LOCALE_COOKIE, value: locale, domain: 'localhost', path: '/' },
     ]);
     const auth = await signIn(context, 'SUPER_ADMIN');
-    await context.route(READY, (route) =>
-      route.fulfill({ json: { data: { status: 'ok', checks: { database: true } } } }),
-    );
+    await context.route(READY, (route) => route.fulfill(health({ postgres: true })));
     await page.goto('/platform/health');
     await expect.poll(() => auth.calls.me).toBe(1);
     await page.getByRole('main').evaluate((main) => {
