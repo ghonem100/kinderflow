@@ -108,6 +108,45 @@ describe('write queue', () => {
     ]);
   });
 
+  it('sends activities while attendance fails, and the other way round', async () => {
+    for (const broken of ['attendance-events', 'activity-entries'] as const) {
+      name = crypto.randomUUID();
+      const { queue } = setup((request) =>
+        request.endpoint === broken ? Promise.reject(new Error('503')) : answer('APPLIED')(request),
+      );
+      online = false;
+      await queue.enqueue('attendance-events', {});
+      await queue.enqueue('activity-entries', {});
+      online = true;
+      await queue.drain();
+      expect((await queue.list()).map(({ endpoint }) => endpoint)).toEqual([broken]);
+      expect(queue.store.getState().sync).toBe('retrying');
+    }
+  });
+
+  it('saves several events at once, and takes them back while nothing was sent', async () => {
+    const { queue, send } = setup();
+    const events = await queue.enqueueAll(
+      'activity-entries',
+      [{ payload: { n: 1 } }, { payload: { n: 2 } }],
+      { holdMs: 5_000 },
+    );
+    const added = events.map(({ clientEventId }) => clientEventId);
+    expect((await queue.list()).map(({ clientEventId }) => clientEventId)).toEqual(added);
+    await queue.drain();
+    expect(send).not.toHaveBeenCalled();
+    expect(await queue.withdraw(added)).toBe(2);
+    expect(await queue.list()).toEqual([]);
+  });
+
+  it('does not take back an event that a batch already claimed', async () => {
+    const { queue } = setup(() => Promise.reject(new Error('503')));
+    const added = await enqueueOffline(queue, 1);
+    await queue.drain();
+    expect(await queue.withdraw(added)).toBe(0);
+    expect(await queue.list()).toHaveLength(1);
+  });
+
   it("sends a colleague's events too, each with who recorded it", async () => {
     const { queue, send } = setup();
     const theirs = await enqueueOffline(queue, 1);

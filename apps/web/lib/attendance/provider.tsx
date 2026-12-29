@@ -90,7 +90,9 @@ export function AttendanceProvider({
       onAnswers: (answers) =>
         roster.applyToday(
           new Map(
-            answers.flatMap(({ event: { payload, deviceRecordedAt, clientEventId }, result }) => {
+            answers.flatMap(({ event, result }) => {
+              const { endpoint, payload, deviceRecordedAt, clientEventId } = event;
+              if (endpoint !== 'attendance-events') return [];
               if (finalResult(result) === 'PENDING_REVIEW' || result.result === 'REJECTED')
                 return [];
               const id = result.server_event_id ?? clientEventId;

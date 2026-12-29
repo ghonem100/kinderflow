@@ -40,7 +40,8 @@ export function childNow(
       ? { state: child.today.state, at: last.occurred_at, waiting: false }
       : { state: 'absent' as const, at: null, waiting: false };
 
-  return events.reduce<ChildNow>((state, { payload, status, deviceRecordedAt }) => {
+  return events.reduce<ChildNow>((state, { endpoint, payload, status, deviceRecordedAt }) => {
+    if (endpoint !== 'attendance-events') return state;
     if (payload.child_id !== child.id || status !== 'queued' || payload.blocked_at_gate) {
       return state;
     }

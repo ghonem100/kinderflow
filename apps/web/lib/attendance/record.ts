@@ -75,7 +75,10 @@ export function createRecorder({ queue, roster, send }: RecorderOptions) {
   const isWaiting = (childId: string) =>
     queue.store
       .getState()
-      .events.some(({ status, payload }) => status === 'queued' && payload.child_id === childId);
+      .events.some(
+        ({ endpoint, status, payload }) =>
+          endpoint === 'attendance-events' && status === 'queued' && payload.child_id === childId,
+      );
 
   /** The server must know of the check-in before it can judge the check-out. */
   async function catchUp(childId: string): Promise<boolean> {

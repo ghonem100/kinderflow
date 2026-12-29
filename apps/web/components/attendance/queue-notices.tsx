@@ -4,6 +4,7 @@ import { Button } from '@kf/ui';
 import { TriangleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useDescribe } from '@/components/activity/describe';
 import { useQueueState, useWriteQueue } from '@/lib/offline/provider';
 import { overdue, type QueuedEvent } from '@/lib/offline/queue';
 import { useClock, useNow } from './parts';
@@ -55,14 +56,19 @@ function Answered({ event }: { event: QueuedEvent }) {
   const t = useTranslations('attendance');
   const locale = useLocale();
   const clock = useClock();
+  const describe = useDescribe(clock);
   const queue = useWriteQueue();
   const [sure, setSure] = useState(false);
-  const { clientEventId: id, status, payload, subject, deviceRecordedAt } = event;
+  const { clientEventId: id, endpoint, status, payload, subject, deviceRecordedAt } = event;
   const rejected = status === 'rejected';
-  const about = t(payload.direction === 'CHECK_OUT' ? 'rejectedOut' : 'rejectedIn', {
-    name: subject?.name[locale] ?? '',
-    time: clock(deviceRecordedAt),
-  });
+  const whom = { name: subject?.name[locale] ?? '', time: clock(deviceRecordedAt) };
+  const about =
+    endpoint === 'activity-entries'
+      ? t('rejectedActivity', {
+          ...whom,
+          what: describe(payload.type as string, payload.payload as Record<string, unknown>).title,
+        })
+      : t(payload.direction === 'CHECK_OUT' ? 'rejectedOut' : 'rejectedIn', whom);
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-warning-600 bg-warning-100 px-4 py-3">
       <TriangleAlert aria-hidden className="size-6 shrink-0 text-warning-600" />
