@@ -24,6 +24,7 @@ export interface SettingsChanges {
   readonly timezone?: string;
   readonly quiet_hours?: { readonly start: string; readonly end: string };
   readonly billing_cycle_day?: number;
+  readonly require_report_open?: boolean;
 }
 
 /** Times as text, so that the audit entry reads "20:00" and not a date in 1970. */
@@ -33,6 +34,7 @@ const auditable = (settings: TenantSettings): Record<string, unknown> => ({
   quiet_hours_start: fromTimeColumn(settings.quietHoursStart),
   quiet_hours_end: fromTimeColumn(settings.quietHoursEnd),
   billing_cycle_day: settings.billingCycleDay,
+  require_report_open: settings.requireReportOpen,
   version: settings.version,
 });
 
@@ -95,6 +97,7 @@ export class OrganizationService {
         quietHoursStart: changes.quiet_hours && toTimeColumn(changes.quiet_hours.start),
         quietHoursEnd: changes.quiet_hours && toTimeColumn(changes.quiet_hours.end),
         billingCycleDay: changes.billing_cycle_day,
+        requireReportOpen: changes.require_report_open,
       });
       if (Object.keys(data).length === 0) return before;
       const { count } = await this.prisma.client.tenantSettings.updateMany({

@@ -777,7 +777,7 @@ DailyReport:
         - type: 'null'
     activities:
       type: array
-      description: Those the text is made of, oldest first.
+      description: Those the text is made of, oldest first. No doses.
       items:
         $ref: '#/ActivityEntry'
     preview:
@@ -850,7 +850,9 @@ PublishedReport:
       description: Who approved it. Null in a preview of a report that is not approved.
     activities:
       type: array
-      description: Oldest first.
+      description: >-
+        Oldest first, without doses: those are recorded after an approval too, and an approved report never
+        changes. `FeedDay.medications` has them.
       items:
         $ref: '#/PublishedActivity'
     media:

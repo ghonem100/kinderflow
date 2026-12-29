@@ -33,9 +33,14 @@ const SECRET = {
   conditionNotes: 'NOTES-WITHOUT-ALERT',
   overrideReason: 'REASON-OF-THE-OWNER',
   documentTitle: 'TITLE-OF-THE-DOCUMENT',
+  publishedText: 'TEXT-THAT-IS-PUBLISHED',
+  draftText: 'TEXT-NOBODY-APPROVED',
+  unpublishedNote: 'NOTE-OF-AN-OPEN-DAY',
+  reviewNote: 'NOTE-OF-THE-REVIEWER',
 };
 const MANAGERS = ['OWNER', 'BRANCH_MANAGER'];
 const FAMILY = ['PARENT'];
+const REPORT_STAFF = [...MANAGERS, 'TEACHER', 'RECEPTIONIST'];
 
 /** Who may find each value, and in which operation. Anywhere else it is a leak. */
 const ALLOWED = {
@@ -51,9 +56,17 @@ const ALLOWED = {
     childList: [...MANAGERS, 'RECEPTIONIST'],
   },
   documentTitle: { childDocumentList: [...MANAGERS, 'RECEPTIONIST', ...FAMILY] },
+  // BR-13, FL-10: the family gets what a person approved, and nothing about how it came to be.
+  publishedText: {
+    childDailyReportList: [...REPORT_STAFF, ...FAMILY],
+    childDailyReportGet: [...REPORT_STAFF, ...FAMILY],
+  },
+  draftText: { dailyReportGet: REPORT_STAFF },
+  unpublishedNote: { dailyReportGet: REPORT_STAFF, classroomActivityList: REPORT_STAFF },
+  reviewNote: { dailyReportGet: REPORT_STAFF, dailyReportList: REPORT_STAFF },
 };
 
-/** The reads of Sprint 2, with everything asked for that can be asked for. */
+/** The reads about a child, with everything asked for that can be asked for. */
 const READS = {
   childList: () => '/children',
   childGet: ({ child }) => `/children/${child}`,
@@ -66,6 +79,12 @@ const READS = {
   childConsentsGet: ({ child }) => `/children/${child}/consents`,
   childDocumentList: ({ child }) => `/children/${child}/documents`,
   childAttendanceDayList: ({ child }) => `/children/${child}/attendance-days`,
+  childDailyReportList: ({ child }) => `/children/${child}/daily-reports`,
+  childDailyReportGet: ({ child }) => `/children/${child}/daily-reports/2026-09-01`,
+  dailyReportList: () => '/daily-reports?filter[date]=2026-09-02',
+  dailyReportGet: ({ report }) => `/daily-reports/${report}`,
+  classroomActivityList: ({ room }) =>
+    `/classrooms/${room}/activity-entries?filter[date]=2026-09-02`,
   mediaGet: ({ document }) => `/media/${document}`,
   classroomRosterGet: ({ room }) => `/classrooms/${room}/roster`,
 };
@@ -131,8 +150,36 @@ before(async () => {
      VALUES ($1, $2, 'OTHER', $3, $4)`,
     [id, child.id, SECRET.documentTitle, document],
   );
+  const { user: author } = await as('TEACHER', { classroomId: room });
+  const reportOf = async (date, text, note) => {
+    const [{ id: report }] = await kf.sql(
+      `INSERT INTO daily_reports (tenant_id, child_id, branch_id, classroom_id, date)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [id, child.id, branch, room, date],
+    );
+    const set = (columns, ...values) =>
+      kf.sql(`UPDATE daily_reports SET ${columns} WHERE id = $1`, [report, ...values]);
+    await set(`status = 'DRAFTING'`);
+    await set(
+      `status = 'PENDING_REVIEW', content_en = $2, content_source = 'EDITED', review_note = $3`,
+      text,
+      note,
+    );
+    return { report, set };
+  };
+  const { set } = await reportOf('2026-09-01', SECRET.publishedText, null);
+  await set(`status = 'APPROVED', approved_at = now(), approved_by = $2`, author.id);
+  await set(`status = 'PUBLISHED', published_at = now()`);
+  const { report } = await reportOf('2026-09-02', SECRET.draftText, SECRET.reviewNote);
+  await kf.sql(
+    `INSERT INTO activity_entries (tenant_id, child_id, branch_id, classroom_id, date, type, payload,
+                                   payload_version, occurred_at, device_recorded_at, client_event_id,
+                                   recorded_by)
+     VALUES ($1, $2, $3, $4, '2026-09-02', 'NOTE', $5, 1, '2026-09-02T09:00Z', '2026-09-02T09:00Z', $6, $7)`,
+    [id, child.id, branch, room, { text: SECRET.unpublishedNote }, randomUUID(), author.id],
+  );
   const [{ guardian }] = await guardiansOf(child.id);
-  records = { child: child.id, guardian: guardian.id, document, room };
+  records = { child: child.id, guardian: guardian.id, document, room, report };
   people = {
     OWNER: owner,
     BRANCH_MANAGER: manager,
@@ -148,7 +195,7 @@ test('the list of reads is complete', () => {
   const missing = OPERATIONS.filter(
     ({ operationId, method }) =>
       method.toUpperCase() === 'GET' &&
-      /^(child|guardian|pickup|media)/.test(operationId) &&
+      /^(child|guardian|pickup|media|dailyReport|classroomActivity)/.test(operationId) &&
       !NOT_SERVED.includes(operationId) &&
       !(operationId in READS),
   ).map(({ operationId }) => operationId);
@@ -164,7 +211,9 @@ test('FL-01, FL-02, FL-05, FL-06 — no read gives a role a value it must not ha
       // Without the right to the full ids, the plain list is what the role reads.
       if (operation === 'childPickupList' && res.status === 403)
         res = await person.get(path(records).split('?')[0]);
-      assert.ok([200, 403].includes(res.status), `${role} ${operation}: ${res.status}`);
+      // What is for staff holds nothing for a family, although they have the permission.
+      const answers = role === 'PARENT' ? [200, 403, 404] : [200, 403];
+      assert.ok(answers.includes(res.status), `${role} ${operation}: ${res.status}`);
       const text = JSON.stringify(res.body);
       for (const [name, value] of Object.entries(SECRET)) {
         const mayRead = ALLOWED[name][operation]?.includes(role) ?? false;
@@ -205,6 +254,7 @@ test('another family, another classroom and another branch get nothing, and it i
     children: records.child,
     guardians: records.guardian,
     media_assets: records.document,
+    daily_reports: records.report,
   };
   const probes = Object.entries(ENDPOINT_PROBES).filter(([, { table }]) => table in ids);
   assert.ok(probes.length >= 25, 'the probes of Sprint 2');

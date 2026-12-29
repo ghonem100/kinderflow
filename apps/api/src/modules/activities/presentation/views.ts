@@ -6,7 +6,10 @@ import type { Outcome } from '../application/recorder.ts';
 
 type Schemas = components['schemas'];
 
-const nameOf = (row: { nameAr: string; nameEn: string }) => ({ ar: row.nameAr, en: row.nameEn });
+export const nameOf = (row: { nameAr: string; nameEn: string }) => ({
+  ar: row.nameAr,
+  en: row.nameEn,
+});
 
 export const entryView = ({ entry, authorName, canEdit }: EntryRead): Schemas['ActivityEntry'] => ({
   id: entry.id,

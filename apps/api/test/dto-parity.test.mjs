@@ -34,6 +34,8 @@ import {
   activityEntryCreateRequestSchema,
   activityEntryUpdateRequestSchema,
   activitySyncRequestSchema,
+  dailyReportRejectRequestSchema,
+  dailyReportUpdateRequestSchema,
   pickupCreateRequestSchema,
   pickupUpdateRequestSchema,
   organizationUpdateRequestSchema,
@@ -52,6 +54,10 @@ import {
   ActivityEntryUpdateDto,
   ActivitySyncDto,
 } from '../dist/modules/activities/presentation/activities.dto.js';
+import {
+  ReportRejectDto,
+  ReportUpdateDto,
+} from '../dist/modules/activities/presentation/reports.dto.js';
 import {
   AttendanceAmendmentCreateDto,
   AttendanceEventCreateDto,
@@ -304,6 +310,7 @@ const CASES = [
         invalid: [{ start: '20:00' }, { start: '20:00', end: '8' }, null],
       },
       billing_cycle_day: integer(1, 28),
+      require_report_open: FLAG,
     },
     optional: [],
   },
@@ -642,6 +649,41 @@ CASES.push(
     schema: activityEntryUpdateRequestSchema,
     body: {},
     fields: { payload: ACTIVITY_FIELDS.payload, occurred_at: INSTANT },
+    optional: [],
+  },
+);
+CASES.push(
+  {
+    dto: ReportUpdateDto,
+    schema: dailyReportUpdateRequestSchema,
+    body: { content: { ar: 'x', en: 'x' } },
+    fields: {
+      content: {
+        valid: [
+          { ar: null, en: 'x' },
+          { ar: 'x'.repeat(4000), en: null },
+        ],
+        invalid: [
+          { ar: null, en: null },
+          { ar: 'x' },
+          { en: 'x' },
+          { ar: '', en: 'x' },
+          { ar: 'x', en: 'x'.repeat(4001) },
+          { ar: 1, en: 'x' },
+          {},
+          [],
+          'x',
+          null,
+        ],
+      },
+    },
+    optional: [],
+  },
+  {
+    dto: ReportRejectDto,
+    schema: dailyReportRejectRequestSchema,
+    body: { note: 'x' },
+    fields: { note: text(1, 500) },
     optional: [],
   },
 );

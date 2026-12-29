@@ -37,6 +37,7 @@ export const settingsView = (row: TenantSettings): Schemas['TenantSettings'] => 
   },
   billing_cycle_day: row.billingCycleDay,
   retention_years: row.retentionYears,
+  require_report_open: row.requireReportOpen,
   version: row.version,
   updated_at: row.updatedAt.toISOString(),
 });

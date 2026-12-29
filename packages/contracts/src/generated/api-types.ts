@@ -1993,6 +1993,8 @@ export interface components {
             billing_cycle_day: number;
             /** @description How long a child's records stay after withdrawal (BR-20). Not editable here. */
             retention_years: number;
+            /** @description A daily report is approved only by someone who opened it (UXD-04). True unless changed. */
+            require_report_open: boolean;
             version: number;
             /** Format: date-time */
             updated_at: string;
@@ -2002,6 +2004,7 @@ export interface components {
             timezone?: components["schemas"]["Timezone"];
             quiet_hours?: components["schemas"]["QuietHours"];
             billing_cycle_day?: number;
+            require_report_open?: boolean;
         };
         GeoPoint: {
             latitude: number;
@@ -3378,7 +3381,7 @@ export interface components {
             /** @description Activities changed after the text was drafted. `request-draft` writes it anew. */
             is_stale: boolean;
             approved_by: components["schemas"]["ActivityAuthor"] | null;
-            /** @description Those the text is made of, oldest first. */
+            /** @description Those the text is made of, oldest first. No doses. */
             activities: components["schemas"]["ActivityEntry"][];
             /** @description What the family gets, or would get if it were approved now. The same code makes both. Null without a text. */
             preview: components["schemas"]["PublishedReport"] | null;
@@ -3409,7 +3412,7 @@ export interface components {
             content: components["schemas"]["ReportContent"];
             /** @description Who approved it. Null in a preview of a report that is not approved. */
             teacher_name: string | null;
-            /** @description Oldest first. */
+            /** @description Oldest first, without doses: those are recorded after an approval too, and an approved report never changes. `FeedDay.medications` has them. */
             activities: components["schemas"]["PublishedActivity"][];
             /** @description Classroom photos of that day with the child in them, when the consents allow. */
             media: components["schemas"]["MediaRef"][];

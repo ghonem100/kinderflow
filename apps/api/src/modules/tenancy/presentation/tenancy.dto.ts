@@ -5,6 +5,7 @@
 import { BRANCH_STATUS, CLASSROOM_STATUS } from '@kf/contracts';
 import type { BranchStatus, ClassroomStatus } from '@kf/contracts';
 import {
+  IsBoolean,
   IsEmail,
   IsIn,
   IsInt,
@@ -70,6 +71,10 @@ export class SettingsUpdateDto {
   @Min(1)
   @Max(28)
   readonly billing_cycle_day?: number;
+
+  @IfPresent()
+  @IsBoolean()
+  readonly require_report_open?: boolean;
 }
 
 export class GeoPointDto {

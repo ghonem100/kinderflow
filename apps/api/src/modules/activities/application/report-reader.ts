@@ -1,0 +1,105 @@
+/** Reports as staff and as families read them (KF-S4-RPT-003, -004). */
+import { Injectable } from '@nestjs/common';
+
+import type { DailyReport, Prisma } from '../../../generated/prisma/client.ts';
+import type { Access } from '../../../shared-kernel/auth/access.ts';
+import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { UserNames } from '../../iam/index.ts';
+import { DayReader } from './day-reader.ts';
+import { EntryReader, type EntryRead, type EntryRow } from './entries.ts';
+import { opensOf } from './report-store.ts';
+
+export const WITH_PLACE = {
+  child: { select: { id: true, nameAr: true, nameEn: true } },
+  branch: { select: { timezone: true } },
+} satisfies Prisma.DailyReportInclude;
+export type ReportRow = Prisma.DailyReportGetPayload<{ include: typeof WITH_PLACE }>;
+
+export interface ReportSummary {
+  readonly id: string;
+  readonly report: ReportRow;
+  /** Oldest first. */
+  readonly entries: readonly EntryRow[];
+  /** When the caller opened the text as it is now. */
+  readonly openedAt: string | null;
+}
+/** All that a family gets, before and after the approval. */
+export interface FamilyReport {
+  readonly report: ReportRow;
+  readonly entries: readonly EntryRow[];
+  readonly teacherName: string | null;
+}
+export interface ReportDetail extends ReportSummary {
+  readonly isStale: boolean;
+  readonly approver: { readonly id: string; readonly name: string } | null;
+  readonly activities: readonly EntryRead[];
+  readonly preview: FamilyReport | null;
+}
+
+@Injectable()
+export class ReportReader {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly days: DayReader,
+    private readonly entries: EntryReader,
+    private readonly users: UserNames,
+  ) {}
+
+  /** All inside a unit of work, for reports that the caller was shown to reach. */
+  async summaries(access: Access, reports: readonly ReportRow[]): Promise<ReportSummary[]> {
+    const entriesOf = await this.days.entries(reports);
+    return reports.map((report) => ({
+      id: report.id,
+      report,
+      entries: entriesOf(report),
+      openedAt: opensOf(report)[access.userId] ?? null,
+    }));
+  }
+
+  async detail(access: Access, id: string): Promise<ReportDetail> {
+    const report = await this.prisma.client.dailyReport.findFirstOrThrow({
+      where: { id },
+      include: WITH_PLACE,
+    });
+    const [summary] = await this.summaries(access, [report]);
+    const [family] = await this.family([report]);
+    const approver = report.approvedBy && {
+      id: report.approvedBy,
+      name: family!.teacherName ?? '',
+    };
+    return {
+      ...summary!,
+      isStale: await this.isStale(report),
+      approver: approver || null,
+      activities: await this.entries.read(access, summary!.entries),
+      preview: hasText(report) ? family! : null,
+    };
+  }
+
+  /** The preview of a teacher and the report of a family are both made here. */
+  async family(reports: readonly ReportRow[]): Promise<FamilyReport[]> {
+    const entriesOf = await this.days.entries(reports);
+    const names = await this.users.of(
+      reports.flatMap(({ approvedBy }) => (approvedBy === null ? [] : [approvedBy])),
+    );
+    return reports.map((report) => ({
+      report,
+      entries: entriesOf(report),
+      teacherName: (report.approvedBy && names.get(report.approvedBy)) || null,
+    }));
+  }
+
+  /** The day changed after its last draft. An approved day cannot. */
+  private async isStale(report: DailyReport): Promise<boolean> {
+    if (!hasText(report) || report.approvedAt !== null) return false;
+    const last = await this.prisma.client.reportDraft.findFirst({
+      where: { dailyReportId: report.id },
+      orderBy: { id: 'desc' },
+      select: { inputHash: true },
+    });
+    return last !== null && last.inputHash !== (await this.days.snapshot(report)).hash;
+  }
+}
+
+export const hasText = ({ contentSource }: Pick<DailyReport, 'contentSource'>): boolean =>
+  contentSource !== null;
