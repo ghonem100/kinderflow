@@ -2400,42 +2400,53 @@ export const en: Messages = {
     auth_reset_token_invalid:
       'This password reset link is invalid or has expired. Request a new one.',
     auth_invite_expired: 'This invitation has expired. Ask the nursery for a new one.',
-    permission_denied: "You don't have access to this.",
-    scope_denied: 'This is outside the branches or classrooms you can access.',
+    permission_denied: "You don't have access to this. Ask the nursery management for it.",
+    scope_denied:
+      'This is outside the branches or classrooms you can access. Ask the nursery management to add them to your account.',
     tenant_suspended: "This nursery's account is suspended. Contact its management.",
     mfa_required: 'Complete two-step verification to continue.',
     pickup_not_authorized: 'This person is not authorized to pick up the child.',
-    consent_required: 'The guardian has not consented to this.',
+    consent_required:
+      "The guardian has not consented to this. Record their answer in the child's record first.",
     auth_account_locked:
-      'This account is temporarily locked after repeated sign-in attempts. Try again later.',
-    resource_not_found: 'This item was not found.',
+      'The account is locked for a while because of repeated sign-in attempts. Try later, or change your password with “Forgot your password?”.',
+    resource_not_found:
+      'This item was not found. It may have been removed. Go back to the list and reload it.',
     version_conflict:
       'This record changed while you were editing. Review the changes and try again.',
-    duplicate_resource: 'This item already exists.',
+    duplicate_resource: 'This item already exists. Look for it in the list.',
     attendance_sequence_conflict: "This does not follow the child's last attendance record.",
-    state_transition_invalid: 'This action is not possible in the current state.',
+    state_transition_invalid:
+      'The state has changed and this action is no longer possible. Reload the page to see it.',
     validation_failed: 'Check the marked fields and correct them.',
     val_pickup_person_required: 'Choose who is picking up the child.',
     last_primary_guardian: 'A child must keep at least one primary guardian.',
-    classroom_capacity_exceeded: 'This classroom is full.',
-    age_range_violation: "The child's age is outside this classroom's range.",
-    invoice_immutable: 'An issued invoice cannot be changed.',
-    allocation_exceeds_balance: "The amount is more than the invoice's balance.",
-    med_auth_invalid: 'There is no valid medication authorization for this time.',
+    classroom_capacity_exceeded: 'This classroom is full. Choose another one.',
+    age_range_violation:
+      "The child's age is outside this classroom's range. Choose another one, or check the birthday.",
+    invoice_immutable: 'An issued invoice cannot be changed. To lower it, ask for a credit note.',
+    allocation_exceeds_balance:
+      "The amount is more than the invoice's balance. Enter a smaller one.",
+    med_auth_invalid:
+      'There is no valid medication authorization for this time. Ask the branch manager before you give it.',
     report_already_approved: 'This report has already been approved.',
     report_not_opened: 'Open and read the report before you approve it.',
     branch_not_empty: 'Move the children and staff out of this branch before archiving it.',
     classroom_has_children: 'Move the children out of this classroom before archiving it.',
     conversation_not_allowed: 'You cannot start a conversation with this person.',
-    subscription_limit_reached: 'The nursery has reached the limit of its current plan.',
-    storage_quota_exceeded: 'The storage in the current plan is full.',
+    subscription_limit_reached:
+      'The nursery has reached the limit of its current plan. The owner can ask for a larger one.',
+    storage_quota_exceeded:
+      'The storage in the current plan is full. The owner can ask for a larger one.',
     ai_quota_exceeded: "Today's AI draft allowance is used up.",
     sync_duplicate: 'This entry was already synced.',
     sync_conflict_pending_review: "This entry needs the branch manager's review.",
     sync_clock_skew: "This device's clock is wrong. Correct it and try again.",
-    media_type_unsupported: 'This file type is not supported.',
-    media_too_large: 'This file is too large.',
-    media_quarantined: 'This file was held because it did not pass the security check.',
+    media_type_unsupported:
+      'This file type is not supported. Use a JPG or PNG picture, or a PDF for documents.',
+    media_too_large: 'This file is too large. Choose a smaller one.',
+    media_quarantined:
+      'This file did not pass the security check and was not kept. Try another one.',
     rate_limited: 'Too many attempts. Wait a moment and try again.',
     ai_provider_unavailable: 'AI drafts are not available right now.',
     storage_unavailable: 'File storage is not available right now. Try again shortly.',

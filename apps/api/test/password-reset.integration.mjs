@@ -46,7 +46,7 @@ test('AC2 — a reset sets the password, signs every device out and tells the us
   const jars = [await kf.signIn(user), await kf.signIn(user)];
   await forgot(user.email);
   const [mail] = await kf.mail(user.email);
-  assert.equal(mail.Subject, 'إعادة تعيين كلمة المرور');
+  assert.equal(mail.Subject, 'تغيير كلمة المرور');
   assert.match(mail.HTML, /dir="rtl"/);
   assert.match(mail.Text, /http:\/\/localhost:3001\/reset-password#token=/);
 
