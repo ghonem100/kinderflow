@@ -16,6 +16,10 @@ import {
   classroomCreateRequestSchema,
   classroomUpdateRequestSchema,
   consentUpdateRequestSchema,
+  conversationCreateRequestSchema,
+  conversationEscalateRequestSchema,
+  conversationReadRequestSchema,
+  messageCreateRequestSchema,
   guardianLinkRequestSchema,
   guardianLinkUpdateRequestSchema,
   guardianUpdateRequestSchema,
@@ -65,6 +69,12 @@ import {
   ActivitySyncDto,
 } from '../dist/modules/activities/presentation/activities.dto.js';
 import { ExportRequestDto } from '../dist/modules/activities/presentation/exports.controller.js';
+import {
+  ConversationCreateDto,
+  ConversationEscalateDto,
+  ConversationReadDto,
+  MessageCreateDto,
+} from '../dist/modules/communication/presentation/conversations.dto.js';
 import {
   IncidentCloseDto,
   IncidentContactCreateDto,
@@ -867,6 +877,40 @@ CASES.push(
     schema: incidentCloseRequestSchema,
     body: { note: 'x' },
     fields: { note: readable(500) },
+    optional: [],
+  },
+);
+CASES.push(
+  {
+    dto: ConversationCreateDto,
+    schema: conversationCreateRequestSchema,
+    body: { child_id: BRANCH_ID, kind: 'OFFICE' },
+    fields: {
+      child_id: ID,
+      kind: { valid: ['TEACHER'], invalid: ['ADMIN', '', null] },
+      person_id: ID,
+    },
+    optional: [],
+  },
+  {
+    dto: MessageCreateDto,
+    schema: messageCreateRequestSchema,
+    body: { client_message_id: BRANCH_ID, body: 'x' },
+    fields: { client_message_id: ID, body: readable(4000) },
+    optional: [],
+  },
+  {
+    dto: ConversationReadDto,
+    schema: conversationReadRequestSchema,
+    body: { message_id: BRANCH_ID },
+    fields: { message_id: ID },
+    optional: [],
+  },
+  {
+    dto: ConversationEscalateDto,
+    schema: conversationEscalateRequestSchema,
+    body: { incident_id: BRANCH_ID, reason: 'x' },
+    fields: { incident_id: ID, reason: readable(500) },
     optional: [],
   },
 );

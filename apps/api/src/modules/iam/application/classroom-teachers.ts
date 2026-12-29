@@ -27,17 +27,37 @@ export class ClassroomTeachers {
   }
 
   of(tenantId: string, classroomId: string): Promise<Teacher[]> {
-    return this.prisma.unitOfWork(tenantId, async () => {
-      const users = await this.prisma.client.user.findMany({
-        where: {
-          status: 'ACTIVE',
-          deletedAt: null,
-          roles: { some: { classroomId, role: { code: 'TEACHER' } } },
-        },
-        select: { id: true, fullName: true },
-        orderBy: { id: 'asc' },
-      });
-      return users.map(({ id, fullName }) => ({ userId: id, fullName }));
+    return this.prisma.unitOfWork(tenantId, () => this.in(classroomId));
+  }
+
+  /** Inside a unit of work. */
+  async in(classroomId: string): Promise<Teacher[]> {
+    const users = await this.prisma.client.user.findMany({
+      where: {
+        status: 'ACTIVE',
+        deletedAt: null,
+        roles: { some: { classroomId, role: { code: 'TEACHER' } } },
+      },
+      select: { id: true, fullName: true },
+      orderBy: { id: 'asc' },
     });
+    return users.map(({ id, fullName }) => ({ userId: id, fullName }));
+  }
+
+  /** Inside a unit of work: which of these people teaches which classroom. */
+  async teaching(
+    userIds: readonly (string | null)[],
+  ): Promise<(userId: string, classroomId: string) => boolean> {
+    const grants = await this.prisma.client.userRole.findMany({
+      where: {
+        userId: { in: userIds.filter((id) => id !== null) },
+        role: { code: 'TEACHER' },
+        // Too many wrong passwords lock an account for minutes, not for good.
+        user: { status: { in: ['ACTIVE', 'LOCKED'] }, deletedAt: null },
+      },
+      select: { classroomId: true, userId: true },
+    });
+    const known = new Set(grants.map((it) => `${it.userId} ${it.classroomId}`));
+    return (userId, classroomId) => known.has(`${userId} ${classroomId}`);
   }
 }

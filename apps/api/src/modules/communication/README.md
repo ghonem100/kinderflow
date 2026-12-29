@@ -19,6 +19,14 @@ channels and the preferences. The tables of all of them are here since `M-005g`.
   goes out as `SAFETY`, with an email that does not say what happened.
 - `IncidentPhotos` is the policy for photos of an incident. Only those that were there at the
   approval are shown.
+- `ConversationAccess` decides who takes part in a conversation. It is worked out with each request:
+  a teacher who no longer teaches the child has lost it, and the next one starts anew. Owners and
+  branch managers see who writes to whom, and never what (FL-09).
+- `ConversationsService` opens conversations between the pairs that are allowed, and escalates one
+  for an hour because of an incident about the same child.
+- `MessagesService` sends, recalls and reads. What a parent writes to a teacher in the quiet hours of
+  the branch waits for their end (BR-18). Each view with an escalation is a `SEC-MSG-001`.
+- `MessageDelivery` announces what waited, every minute, and `MessageNotices` tells the other side.
 - `InboxService` is what a person reads of it, and marks as read. Nobody reads another's.
 - **`SAFETY` cannot be switched off**, in `Notifier` and by a check in the database. It goes out by
   email too, also to a guardian without an account.

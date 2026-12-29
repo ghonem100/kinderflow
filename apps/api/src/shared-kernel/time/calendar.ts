@@ -23,6 +23,15 @@ export function minutesIn(timezone: string, at: Date): number {
   return Number(hour) * 60 + Number(minute);
 }
 
+/** The moment the clock on the wall shows these minutes since midnight on that day. */
+export function momentOf(timezone: string, day: Date, minutes: number): Date {
+  const start = startOfDay(timezone, day);
+  const guess = new Date(start.getTime() + minutes * 60_000);
+  // The clocks may have changed since midnight, or at it.
+  const off = minutes - minutesIn(timezone, guess);
+  return new Date(Math.max(guess.getTime() + off * 60_000, start.getTime()));
+}
+
 /** A PostgreSQL `time` column, which arrives as a Date on 1970-01-01, UTC. */
 export const fromTimeColumn = (value: Date): string => value.toISOString().slice(11, 16);
 

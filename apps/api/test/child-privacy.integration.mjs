@@ -41,6 +41,7 @@ const SECRET = {
   incident: 'TEXT-OF-AN-APPROVED-INCIDENT',
   filedIncident: 'TEXT-OF-A-FILED-INCIDENT',
   closeNote: 'NOTE-OF-A-CLOSED-INCIDENT',
+  message: 'TEXT-OF-A-MESSAGE',
 };
 const MANAGERS = ['OWNER', 'BRANCH_MANAGER'];
 const FAMILY = ['PARENT'];
@@ -82,6 +83,8 @@ const ALLOWED = {
   },
   filedIncident: { incidentList: REPORT_STAFF },
   closeNote: { incidentList: REPORT_STAFF, incidentGet: REPORT_STAFF },
+  // FL-09: those two and nobody else.
+  message: { conversationMessageList: ['TEACHER', ...FAMILY] },
 };
 
 /** The reads about a child, with everything asked for that can be asked for. */
@@ -110,6 +113,10 @@ const READS = {
   classroomCareDueGet: ({ room }) => `/classrooms/${room}/care-due`,
   incidentList: () => '/incidents',
   incidentGet: ({ incident }) => `/incidents/${incident}`,
+  childMessageContactList: ({ child }) => `/children/${child}/message-contacts`,
+  conversationList: () => '/conversations',
+  conversationGet: ({ conversation }) => `/conversations/${conversation}`,
+  conversationMessageList: ({ conversation }) => `/conversations/${conversation}/messages`,
   mediaGet: ({ document }) => `/media/${document}`,
   classroomRosterGet: ({ room }) => `/classrooms/${room}/roster`,
 };
@@ -242,7 +249,20 @@ before(async () => {
       WHERE id = $1`,
     [incident, author.id, SECRET.closeNote],
   );
+  const parent = await parentOf(child.id);
+  const [{ id: conversation }] = await kf.sql(
+    `INSERT INTO conversations (tenant_id, kind, child_id, branch_id, parent_user_id, teacher_user_id)
+     VALUES ($1, 'TEACHER', $2, $3, $4, $5) RETURNING id`,
+    [id, child.id, branch, parent.user.id, teacher.user.id],
+  );
+  await kf.sql(
+    `INSERT INTO messages (tenant_id, conversation_id, sender_id, from_parent, client_message_id,
+                           body, deliver_at)
+     VALUES ($1, $2, $3, true, $4, $5, now())`,
+    [id, conversation, parent.user.id, randomUUID(), SECRET.message],
+  );
   records = {
+    conversation,
     incident,
     child: child.id,
     guardian: guardian.id,
@@ -257,7 +277,7 @@ before(async () => {
     RECEPTIONIST: await as('RECEPTIONIST', { branchId: branch }),
     TEACHER: teacher,
     ACCOUNTANT: await as('ACCOUNTANT'),
-    PARENT: await parentOf(child.id),
+    PARENT: parent,
   };
 });
 after(() => kf.stop());
@@ -266,7 +286,7 @@ test('the list of reads is complete', () => {
   const missing = OPERATIONS.filter(
     ({ operationId, method }) =>
       method.toUpperCase() === 'GET' &&
-      /^(child|guardian|pickup|media|dailyReport|classroomActivity|classroomCare|medication|incident)/.test(
+      /^(child|guardian|pickup|media|dailyReport|classroomActivity|classroomCare|medication|incident|conversation)/.test(
         operationId,
       ) &&
       !NOT_SERVED.includes(operationId) &&
@@ -285,7 +305,8 @@ test('FL-01, FL-02, FL-05, FL-06 — no read gives a role a value it must not ha
       if (operation === 'childPickupList' && res.status === 403)
         res = await person.get(path(records).split('?')[0]);
       // What is for staff holds nothing for a family, although they have the permission.
-      const answers = role === 'PARENT' ? [200, 403, 404] : [200, 403];
+      // The desk does not learn that a teacher and a parent write to each other.
+      const answers = ['PARENT', 'RECEPTIONIST'].includes(role) ? [200, 403, 404] : [200, 403];
       assert.ok(answers.includes(res.status), `${role} ${operation}: ${res.status}`);
       const text = JSON.stringify(res.body);
       for (const [name, value] of Object.entries(SECRET)) {

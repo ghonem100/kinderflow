@@ -623,6 +623,29 @@ export const ENDPOINT_PROBES = Object.freeze({
     contacted_at: '2026-09-01T06:00:00Z',
   }),
   incidentClose: byId('incidents', 'POST', '/incidents/{id}/close', { note: 'x' }),
+  childMessageContactList: byId('children', 'GET', '/children/{id}/message-contacts'),
+  conversationCreate: byId('children', 'POST', '/conversations', {
+    child_id: '{id}',
+    kind: 'OFFICE',
+  }),
+  conversationGet: byId('conversations', 'GET', '/conversations/{id}'),
+  conversationMessageList: byId('conversations', 'GET', '/conversations/{id}/messages'),
+  conversationMessageCreate: byId('conversations', 'POST', '/conversations/{id}/messages', {
+    client_message_id: SOME_ID,
+    body: 'x',
+  }),
+  conversationMessageRecall: byId(
+    'conversations',
+    'POST',
+    `/conversations/{id}/messages/${SOME_ID}/recall`,
+  ),
+  conversationRead: byId('conversations', 'POST', '/conversations/{id}/read', {
+    message_id: SOME_ID,
+  }),
+  conversationEscalate: byId('conversations', 'POST', '/conversations/{id}/escalate', {
+    incident_id: SOME_ID,
+    reason: 'x',
+  }),
   childFeedList: byId('children', 'GET', '/children/{id}/feed'),
   childDailyReportList: byId('children', 'GET', '/children/{id}/daily-reports'),
   childDailyReportGet: byId('children', 'GET', '/children/{id}/daily-reports/2026-09-01'),
@@ -706,15 +729,6 @@ export const ENDPOINT_PROBES = Object.freeze({
 export const NOT_SERVED = Object.freeze([
   'authMfaEnroll',
   'authMfaVerify',
-  'conversationList',
-  'conversationCreate',
-  'conversationGet',
-  'conversationMessageList',
-  'conversationMessageCreate',
-  'conversationMessageRecall',
-  'conversationRead',
-  'conversationEscalate',
-  'childMessageContactList',
   'announcementList',
   'announcementCreate',
   'announcementGet',
@@ -756,6 +770,7 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   childList: 'a foreign branch in the filter gives an empty list; children.integration.mjs',
   childCreate:
     'a foreign branch, classroom or guardian in the body is refused; children.integration.mjs',
+  conversationList: 'a foreign child in the filter gives an empty list; messages.integration.mjs',
   incidentList:
     'a foreign branch or child in the filter gives an empty list; incidents.integration.mjs',
   attendanceDayList:
