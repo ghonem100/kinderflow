@@ -28,7 +28,7 @@ import { runWithAuditContext } from '../audit/audit-context.ts';
 import { AuditWriter } from '../audit/audit-writer.ts';
 import { PrismaService } from '../database/prisma.service.ts';
 import { AppError } from '../errors/app-error.ts';
-import { RATE_LIMIT_TIERS, RateLimiter } from '../http/rate-limiter.ts';
+import { RATE_LIMIT_TIERS, RateLimiter, type RateLimitTier } from '../http/rate-limiter.ts';
 import { TenantTraffic } from '../http/tenant-traffic.ts';
 import { API_CONTRACT_METADATA, type ApiContractSpec } from './api-contract.decorator.ts';
 import { Access, type RouteScope } from './access.ts';
@@ -82,25 +82,36 @@ export class RateLimitGuard implements CanActivate {
 
     const http = ctx.switchToHttp();
     const req = http.getRequest<Request>();
-    const userId = kfContext(req).principal?.userId;
+    const res = http.getResponse<Response>();
+    const principal = kfContext(req).principal;
     // An auth endpoint counts by address, and on its own: a nursery is one address,
     // so its staff refreshing sessions must not use up its sign-in attempts.
     const subject =
-      tier.per === 'user' && userId
-        ? [spec.rateLimitTier, userId]
+      tier.per === 'user' && principal
+        ? [spec.rateLimitTier, principal.userId]
         : [spec.rateLimitTier, spec.operationId, (req.ip ?? 'unknown').replaceAll(':', '_')];
-    const result = await this.limiter.hit(subject, tier);
-    if (!result) return true;
+    await this.count(res, subject, tier);
+    // After the person's own limit, so that one who is over it does not use up the others'.
+    // The headers stay those of the person until the nursery as a whole is over.
+    const total = RATE_LIMIT_TIERS['RL-T']!;
+    if (principal?.tenantId) await this.count(res, ['RL-T', principal.tenantId], total, false);
+    return true;
+  }
 
-    const res = http.getResponse<Response>();
+  private async count(
+    res: Response,
+    subject: readonly string[],
+    tier: RateLimitTier,
+    announce = true,
+  ): Promise<void> {
+    const result = await this.limiter.hit(subject, tier);
+    if (!result || (result.allowed && !announce)) return;
     res.setHeader('RateLimit-Limit', tier.limit);
     res.setHeader('RateLimit-Remaining', result.remaining);
     res.setHeader('RateLimit-Reset', result.resetSeconds);
-    if (!result.allowed) {
-      res.setHeader('Retry-After', result.resetSeconds);
-      throw new AppError('RATE_LIMITED');
-    }
-    return true;
+    if (result.allowed) return;
+    res.setHeader('Retry-After', result.resetSeconds);
+    throw new AppError('RATE_LIMITED');
   }
 }
 

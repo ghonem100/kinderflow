@@ -96,6 +96,11 @@ export const PASSWORD = 'a long enough password';
 
 /** Starts the test already signed in. */
 export async function signIn(context: BrowserContext, ...roles: Role[]): Promise<FakeAuth> {
+  await context.addInitScript(() => {
+    addEventListener('securitypolicyviolation', ({ effectiveDirective, blockedURI }) => {
+      sessionStorage.setItem('kf-blocked', `${effectiveDirective} ${blockedURI}`);
+    });
+  });
   const auth = await fakeAuth(context, roles);
   auth.alive = true;
   await context.addCookies([
@@ -113,6 +118,8 @@ export async function signIn(context: BrowserContext, ...roles: Role[]): Promise
 
 /** Design §13: no axe violations at WCAG 2.1 AA. */
 export async function expectAccessible(page: Page): Promise<void> {
+  // Every screen passes here, so a policy that blocks something of ours is seen here too.
+  expect(await page.evaluate(() => sessionStorage.getItem('kf-blocked'))).toBeNull();
   // Next.js swaps the title element during a refresh; let it settle first.
   await expect(page).toHaveTitle(/./);
   const { violations } = await new AxeBuilder({ page })

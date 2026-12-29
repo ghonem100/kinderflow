@@ -16,16 +16,17 @@ import { SessionService } from '../dist/modules/iam/application/session.service.
 import { ApiContract } from '../dist/shared-kernel/auth/api-contract.decorator.js';
 import { accessOf } from '../dist/shared-kernel/auth/principal.js';
 import { CrossTenantTripwire } from '../dist/shared-kernel/auth/tripwire.js';
+import { RATE_LIMIT_TIERS, RateLimiter } from '../dist/shared-kernel/http/rate-limiter.js';
 import { PrismaService } from '../dist/shared-kernel/database/prisma.service.js';
 import { decorate } from './support/app-harness.mjs';
 import { authHarness } from './support/auth-harness.mjs';
 
-const contract = (operationId, permission, scope) =>
+const contract = (operationId, permission, scope, rateLimitTier = 'none') =>
   ApiContract({
     operationId,
     permission,
     scope,
-    rateLimitTier: 'none',
+    rateLimitTier,
     auditEvents: [],
     idempotency: 'optional',
   });
@@ -48,6 +49,12 @@ class BranchFixtureController {
   platform() {
     return { data: 'platform' };
   }
+  standard() {
+    return { data: 'standard' };
+  }
+  heavy() {
+    return { data: 'heavy' };
+  }
 }
 decorate(
   [Get('branches/:id'), contract('fixtureBranch', 'branch:read', 'branch')],
@@ -60,6 +67,15 @@ decorate(
   BranchFixtureController.prototype,
   'platform',
 );
+for (const [name, tier] of [
+  ['standard', 'RL-B'],
+  ['heavy', 'RL-C'],
+])
+  decorate(
+    [Get(name), contract(`fixture_${name}`, 'branch:read', 'tenant', tier)],
+    BranchFixtureController.prototype,
+    name,
+  );
 decorate(
   [
     Controller('fixture'),
@@ -162,4 +178,57 @@ test('the two planes do not mix', async () => {
   // A tenant's data takes a break-glass grant, whatever the matrix grants SUPER_ADMIN there. Without
   // one it is not there (KF-S7-PLAT-002).
   assert.equal((await read(staff, await kf.branch(owner.tenantId))).status, 404);
+});
+
+test('S7-QA-004 AC3 — RL-B and RL-C count each person, and say when to come back', async () => {
+  for (const [route, limit] of [
+    ['heavy', 10],
+    ['standard', 120],
+  ]) {
+    const owner = await kf.user({ role: 'OWNER' });
+    const { access: token } = await kf.signIn(owner);
+    const ask = (as = token) => kf.get(`/fixture/${route}`, { token: as });
+    for (let i = 1; i <= limit; i += 1) {
+      const res = await ask();
+      assert.equal(res.status, 200, `${route} ${i}`);
+      assert.equal(res.headers.get('ratelimit-limit'), String(limit));
+      assert.equal(res.headers.get('ratelimit-remaining'), String(limit - i));
+      assert.equal(res.headers.get('retry-after'), null);
+    }
+    const refused = await ask();
+    assert.equal(refused.status, 429);
+    assert.equal(refused.body.code, 'RATE_LIMITED');
+    assert.equal(refused.headers.get('ratelimit-remaining'), '0');
+    const wait = Number(refused.headers.get('retry-after'));
+    assert.ok(wait >= 1 && wait <= 60, `${wait}`);
+
+    const colleague = await kf.user({ role: 'OWNER', tenantId: owner.tenantId });
+    assert.equal((await ask((await kf.signIn(colleague)).access)).status, 200);
+  }
+});
+
+test('S7-QA-004 AC3 — RL-T counts a nursery together, and no other nursery', async () => {
+  const [owner, stranger] = [await kf.user({ role: 'OWNER' }), await kf.user({ role: 'OWNER' })];
+  const colleague = await kf.user({ role: 'OWNER', tenantId: owner.tenantId });
+  const ask = async (user) =>
+    kf.get('/fixture/standard', { token: (await kf.signIn(user)).access });
+  const tier = RATE_LIMIT_TIERS['RL-T'];
+  assert.equal(tier.limit, 3_000);
+
+  const first = await ask(owner);
+  assert.equal(first.headers.get('ratelimit-limit'), '120', 'the person’s own, until it is over');
+  const limiter = kf.app.get(RateLimiter);
+  const others = Array.from({ length: tier.limit - 1 }, () =>
+    limiter.hit(['RL-T', owner.tenantId], tier),
+  );
+  assert.ok((await Promise.all(others)).every(({ allowed }) => allowed));
+
+  for (const user of [owner, colleague]) {
+    const refused = await ask(user);
+    assert.equal(refused.status, 429);
+    assert.equal(refused.headers.get('ratelimit-limit'), '3000');
+    assert.equal(refused.headers.get('ratelimit-remaining'), '0');
+    assert.ok(Number(refused.headers.get('retry-after')) >= 1);
+  }
+  assert.equal((await ask(stranger)).status, 200);
 });

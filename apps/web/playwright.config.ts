@@ -25,6 +25,10 @@ export default defineConfig({
     command: `pnpm exec next start --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
-    env: { KF_WEB_STUB_AUTH: '1', NEXT_TELEMETRY_DISABLED: '1' },
+    env: {
+      KF_WEB_STUB_AUTH: '1',
+      KF_MEDIA_ORIGIN: 'https://media.kinderflow.test',
+      NEXT_TELEMETRY_DISABLED: '1',
+    },
   },
 });

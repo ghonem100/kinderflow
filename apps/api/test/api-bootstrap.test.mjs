@@ -145,6 +145,18 @@ describe('error mapping (requirement 4, unit)', () => {
     });
   });
 
+  test('no free connection is a 503 to try again, not a fault', () => {
+    for (const message of [
+      'timeout exceeded when trying to connect',
+      'Transaction API error: Unable to start a transaction in the given time.',
+    ]) {
+      const mapped = mapException(new Error(message));
+      assert.deepEqual([mapped.code, mapped.status], ['SERVICE_UNAVAILABLE', 503]);
+      assert.ok(mapped.retryAfter > 0);
+      assert.equal(mapped.unexpected, false);
+    }
+  });
+
   test('dual-status codes must name one of their two statuses', () => {
     assert.throws(() => resolveStatus('SERVICE_UNAVAILABLE'), /two statuses/);
     assert.throws(() => resolveStatus('SERVICE_UNAVAILABLE', 500), /two statuses/);
@@ -156,6 +168,16 @@ describe('error mapping (requirement 4, unit)', () => {
 
 // ---------------------------------------------------------------------------
 describe('HTTP behaviour (requirements 2, 4, 5; AC2)', () => {
+  test('S7-QA-004: every answer says that it is data, not a page, and is not to be kept', async () => {
+    for (const path of ['/health/live', '/not-there']) {
+      const { headers } = await fetchJson(`${ctx.base}${path}`);
+      assert.match(headers.get('content-security-policy'), /default-src 'none'/, path);
+      assert.equal(headers.get('x-content-type-options'), 'nosniff', path);
+      assert.equal(headers.get('cache-control'), 'no-store', path);
+      assert.equal(headers.get('x-powered-by'), null, path);
+    }
+  });
+
   test('AC2: an unhandled exception returns RFC 7807 INTERNAL_ERROR with the logged trace_id', async () => {
     const res = await fetchJson(`${ctx.base}/fixture/boom`);
     assert.equal(res.status, 500);

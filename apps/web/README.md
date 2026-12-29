@@ -24,6 +24,7 @@ To see a surface without an API, `pnpm dev` sets `KF_WEB_STUB_AUTH=1`, which ena
 
 `useApi()` gives a typed client and TanStack Query holds the results. `app/(platform)/platform/health/readiness.tsx` is the example to copy.
 
+- `proxy.ts` gives every page a content security policy with a nonce (`lib/security-headers.ts`). An inline `<script>` or `<style>` needs it, and photos load only from `KF_MEDIA_ORIGIN`, which every deployment has to set.
 - The browser calls `/api/v1` on this origin and `proxy.ts` forwards it to `KF_API_URL` (default `http://localhost:3000`).
 - Build keys with `queryKey(surface, resource, params)`.
 - A failed call throws `ApiError`. `ApiErrorCard` shows its message and support code.

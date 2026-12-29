@@ -10,6 +10,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { runWithAuditContext } from '../../../shared-kernel/audit/audit-context.ts';
 import { AuditWriter } from '../../../shared-kernel/audit/audit-writer.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { rawSql } from '../../../shared-kernel/database/raw.ts';
 import { Outbox } from '../../../shared-kernel/outbox/outbox.ts';
 import { QueueRegistry } from '../../../shared-kernel/queue/queue.registry.ts';
 import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
@@ -63,16 +64,20 @@ export class DayClose implements OnApplicationBootstrap {
       SELECT attendance_open_tenants() AS id`;
     let closed = 0;
     for (const { id: tenantId } of tenants) {
-      const open = await this.prisma.unitOfWork(tenantId, () =>
-        this.prisma.client.attendanceDay.findMany({
-          where: { status: 'OPEN' },
-          distinct: ['branchId', 'date'],
-          select: { branchId: true, date: true, branch: { select: { timezone: true } } },
-          orderBy: [{ date: 'asc' }, { branchId: 'asc' }],
-        }),
+      const open = await this.prisma.unitOfWork(
+        tenantId,
+        () =>
+          // In SQL so that the partial index `attendance_days_open` is used: Prisma sends the
+          // status as a value, which hides it.
+          rawSql().$queryRaw<{ branchId: string; date: Date; timezone: string }[]>`
+          SELECT DISTINCT d.branch_id AS "branchId", d.date, b.timezone
+            FROM attendance_days d
+            JOIN branches b ON b.tenant_id = d.tenant_id AND b.id = d.branch_id
+           WHERE d.status = 'OPEN'
+           ORDER BY d.date, d.branch_id`,
       );
-      for (const { branchId, date, branch } of open)
-        if (isOver(date, branch.timezone, now))
+      for (const { branchId, date, timezone } of open)
+        if (isOver(date, timezone, now))
           closed += await runWithAuditContext(
             { actorId: null, traceId: `close-${branchId}-${isoDay(date)}`, ip: null },
             () => this.prisma.unitOfWork(tenantId, () => this.close(branchId, date, now)),
