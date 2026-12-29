@@ -10,6 +10,11 @@ export interface BranchLead {
   readonly locale: string | null;
 }
 
+const IS_THERE = {
+  status: { in: ['ACTIVE' as const, 'LOCKED' as const] },
+  deletedAt: null,
+};
+
 @Injectable()
 export class BranchLeads {
   constructor(private readonly prisma: PrismaService) {}
@@ -30,12 +35,25 @@ export class BranchLeads {
     return people.map(({ userId }) => userId);
   }
 
+  /** Those of the branches whose office has somebody. */
+  async staffed(branchIds: readonly string[]): Promise<ReadonlySet<string>> {
+    const rows = await this.prisma.client.userRole.findMany({
+      where: {
+        role: { code: 'RECEPTIONIST' },
+        branchId: { in: [...new Set(branchIds)] },
+        user: IS_THERE,
+      },
+      select: { branchId: true },
+    });
+    return new Set(rows.flatMap(({ branchId }) => branchId ?? []));
+  }
+
   private async holders(where: {
     role: { code: string };
     branchId?: string;
   }): Promise<readonly BranchLead[]> {
     const users = await this.prisma.client.user.findMany({
-      where: { status: { in: ['ACTIVE', 'LOCKED'] }, deletedAt: null, roles: { some: where } },
+      where: { ...IS_THERE, roles: { some: where } },
       select: { id: true, fullName: true, email: true, locale: true },
       orderBy: { id: 'asc' },
     });

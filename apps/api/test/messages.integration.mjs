@@ -124,6 +124,26 @@ test('COMM-002 AC1 — a parent reaches the teachers of the classroom and the of
   assert.deepEqual(ok(await otherParent.get('/conversations')), []);
 });
 
+test('an office without a reception is not offered, and an open conversation with it closes', async () => {
+  const { child, parent, teacher, desk } = await nursery();
+  const office = ok(await open(parent, child, 'OFFICE'), 201);
+  assert.ok(office.can_send);
+  const staff = (status) =>
+    kf.sql('UPDATE users SET status = $2::user_status WHERE id = $1', [desk.user.id, status]);
+  await staff('DEACTIVATED');
+  const contacts = async () => ok(await parent.get(`/children/${child.id}/message-contacts`));
+  assert.deepEqual(
+    (await contacts()).map(({ kind, person }) => [kind, person?.id]),
+    [['TEACHER', teacher.user.id]],
+  );
+  refused(await open(parent, child, 'OFFICE'), 422, 'CONVERSATION_NOT_ALLOWED');
+  assert.equal((await seenBy(parent, office)).can_send, false);
+  assert.notEqual((await send(parent, office)).status, 201);
+  await staff('ACTIVE');
+  assert.equal((await contacts()).length, 2);
+  assert.equal((await send(parent, office)).status, 201);
+});
+
 test('COMM-002 AC2 — a teacher who leaves the classroom loses it, and the next one starts anew', async () => {
   const place = await nursery();
   const { room, child, parent, teacher, as } = place;
