@@ -72,6 +72,11 @@ test('SYNC-001, -002 — one answer per event; sent again, nothing changes', asy
     results.map((it) => 'server_event_id' in it),
     [true, true, true, true, true, false, false],
   );
+  // QA-002: a child of another nursery is no plain mistake.
+  assert.deepEqual(
+    (await kf.auditRows(id, 'SEC-PERM-003')).map((row) => row.entity_id),
+    [foreign.id],
+  );
 
   const replay = await sync(desk, events, { key });
   // The body has the same clock reading only when it is the same body.
