@@ -24,6 +24,7 @@ const entry = (n: number, more: Partial<Entry> = {}): Entry => ({
   },
   ip: '10.0.0.7',
   trace_id: 'trace-of-entry',
+  break_glass_id: null,
   ...more,
 });
 
