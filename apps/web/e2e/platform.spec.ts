@@ -119,6 +119,53 @@ async function fakePlatform(context: BrowserContext) {
     }
     if (path === '/platform/tenants') return paged([state.tenant]);
     if (path === `/platform/tenants/${SUNRISE}`) return { json: { data: state.tenant } };
+    if (path === `/platform/tenants/${SUNRISE}/setup`) {
+      const step = (name: Schemas['TenantSetupStep']['step'], count: number, total?: number) => ({
+        step: name,
+        done: total === undefined ? count > 0 : count >= total,
+        count,
+        total: total ?? null,
+      });
+      return {
+        json: {
+          data: {
+            started_at: '2026-10-01T08:00:00Z',
+            first_invoice_at: null,
+            steps: [
+              step('owner', 1),
+              step('branches', 2),
+              step('classrooms', 5),
+              step('staff', 0),
+              step('children', 96),
+              step('fee_plans', 1),
+              step('assignments', 90, 96),
+              step('first_invoice', 0),
+            ],
+          } satisfies Schemas['TenantSetup'],
+        },
+      };
+    }
+    if (path === `/platform/tenants/${SUNRISE}/import-check`) {
+      return {
+        json: {
+          data: {
+            children: 40,
+            guardians: 61,
+            fee_plans: 2,
+            problem_count: 1,
+            problems: [
+              {
+                level: 'error',
+                sheet: 'children',
+                row: 7,
+                column: 'classroom',
+                code: 'unknown_classroom',
+              },
+            ],
+          } satisfies Schemas['ImportCheck'],
+        },
+      };
+    }
     if (path === `/platform/tenants/${SUNRISE}/suspend`) {
       state.tenant = detail({
         status: 'SUSPENDED',
@@ -219,6 +266,7 @@ async function fakePlatform(context: BrowserContext) {
                 errors_24h: 0,
                 usage,
                 limits,
+                setup: { done: 3, steps: 8 },
               },
             ],
           },
@@ -452,3 +500,33 @@ for (const locale of ['ar', 'en'] as const) {
     });
   }
 }
+
+test('PLAT-002 — how far a nursery is, and a check of its file without its data', async ({
+  page,
+  context,
+}) => {
+  const { api } = await fakePlatform(context);
+  await page.goto('/platform/health');
+  await expect(page.getByRole('table', { name: 'الحضانات' })).toContainText(/3.? من .?8/);
+
+  await page.goto(`/platform/tenants/${SUNRISE}`);
+  const steps = page.getByRole('list').filter({ hasText: 'دخول المالك إلى حسابه' });
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '5');
+  await expect(steps.getByRole('listitem')).toHaveCount(8);
+  // The next step says what to do.
+  await expect(steps.locator('[aria-current=step]')).toContainText('يدعو المالك');
+  await expect(steps).toContainText(/90.? من .?96/);
+
+  await page.getByLabel('راجع ملفًا').setInputFiles({
+    name: 'sunrise.xlsx',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from('PK'),
+  });
+  await expect(page.getByText('في الملف أخطاء، وهي مذكورة بالأسفل.')).toBeVisible();
+  await expect(page.getByRole('table')).toContainText(/الأطفال · صف .?7/);
+  await expectAccessible(page);
+  expect(api.writes.map(({ path, body }) => [path, body])).toEqual([
+    [`/platform/tenants/${SUNRISE}/import-check`, { file: 'UEs=' }],
+  ]);
+  expect(dataCalls(api)).toEqual([]);
+});

@@ -27,7 +27,7 @@ export function ChildList() {
   const t = useTranslations();
   const locale = useLocale();
   const api = useApi();
-  const { surface, can } = useViewer();
+  const { surface, can, is } = useViewer();
   const { branches, classrooms } = usePlaces();
   const { typed, setTyped, search, tooShort, clear: clearSearch } = useSearch();
   const [filters, setFilters] = useState(NO_FILTERS);
@@ -74,7 +74,14 @@ export function ChildList() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-h1 font-semibold">{t('sections.children')}</h1>
-        {add}
+        <div className="flex flex-wrap gap-3">
+          {is('OWNER') ? (
+            <Link href="/console/import" className={buttonVariants({ variant: 'secondary' })}>
+              {t('children.import')}
+            </Link>
+          ) : null}
+          {add}
+        </div>
       </div>
 
       <search className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

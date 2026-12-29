@@ -8,6 +8,7 @@ import { BILLING_SECTIONS, BillingSection } from '@/components/billing/billing';
 import { Children } from '@/components/children/children';
 import { Dashboard } from '@/components/dashboard/dashboard';
 import { Exports } from '@/components/exports/exports';
+import { Imports } from '@/components/imports/imports';
 import { IncidentSection } from '@/components/incidents/incidents';
 import { MessageSection } from '@/components/messages/messages';
 import { Inbox } from '@/components/notifications/inbox';
@@ -27,6 +28,7 @@ export default async function Page({ params }: { params: Promise<{ section?: str
   }
   if (section === 'dashboard') return <Dashboard />;
   if (section === 'admissions') return <Admission />;
+  if (section === 'import') return <Imports />;
   if (section === 'attendance') return <ManagerAttendance />;
   if (section === 'incidents') return <IncidentSection surface="console" record={record} />;
   if (section === 'inbox') return <Inbox surface="console" />;

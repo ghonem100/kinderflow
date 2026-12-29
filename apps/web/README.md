@@ -152,13 +152,18 @@ A draft says what wrote it (`content_source`), from which activities (`drafting.
 
 `components/exports` is the owner's page of files (`/analytics/exports`, `/audit-log/exports`). RBAC gives exports to the owner alone (DISC-049). A file is made by the worker, so the page asks again while one is pending. Only the person who asked can download it, through a link that `GET /media/{id}` makes at that moment. The log is exported from its own page, with the filters on it.
 
+## Import from Excel
+
+`components/imports` is the owner's page `/console/import` (KF-S8-PLAT-001). The file stays in the memory of the page. It is sent once to be looked at, and after the owner agrees it is sent again until `remaining` is 0, because one call writes for a few seconds. Choosing the same file later goes on from there. The names of the columns are in the texts (`imports.columns`), and `test/imports.test.ts` compares them with the ones the API reads. The templates in `public/templates` are made by `tooling/import-template`.
+
 ## Platform console
 
 The sign-in of platform staff has a second step, `components/auth/second-factor.tsx`: a code of their authenticator app, which the first sign-in or the invitation sets up. `signIn` and `acceptInvitation` answer with a `Challenge` then.
 
 `components/platform` is for platform staff. It shows counts, never the data of a nursery, except on `/platform/break-glass/{id}`:
 
-- The page exists for one grant, and every request on it names that grant (`breakGlass` in `useApi().request`, sent as `X-Break-Glass`). It only reads.
+- The page of a nursery shows the steps of setting it up, worked out by the API from counts, and checks an import file without storing it.
+- The page of a grant exists for one grant, and every request on it names that grant (`breakGlass` in `useApi().request`, sent as `X-Break-Glass`). It only reads.
 - What it read is dropped from memory when the grant ends or the page is left (`gcTime: 0`). The server refuses after that as well.
 - The countdown goes by `server_time`, not by the clock of the device.
 - Suspending, deletion, flags and full exports each ask for a reason. A deletion also asks for the nursery's code. The key of a full export is shown apart from its link and is never kept.

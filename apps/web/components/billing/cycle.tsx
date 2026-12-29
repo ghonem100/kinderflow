@@ -21,6 +21,7 @@ import { DataTable } from '@/components/data-table';
 import { Failure } from '@/components/forms/parts';
 import { Money } from '@/components/money';
 import { Confirm } from '@/components/sheet';
+import { ProgressBar } from '@/components/progress-bar';
 import { useApi } from '@/lib/api/provider';
 import { recordHref } from '@/lib/surfaces';
 import { AssignPlan } from './assignments';
@@ -233,19 +234,7 @@ function Progress({ run }: { run: Run }) {
       <p id="run-progress" role="status" className="font-medium">
         {total === 0 ? t('runQueued') : t('runProgress', { done, total })}
       </p>
-      <div
-        role="progressbar"
-        aria-labelledby="run-progress"
-        aria-valuemin={0}
-        aria-valuemax={total || 1}
-        aria-valuenow={done}
-        className="h-2 overflow-hidden rounded-full bg-neutral-100"
-      >
-        <div
-          className="h-full rounded-full bg-primary-600"
-          style={{ inlineSize: total === 0 ? '0%' : `${(done / total) * 100}%` }}
-        />
-      </div>
+      <ProgressBar labelledBy="run-progress" done={done} total={total} />
       <p className="text-body-sm text-secondary">{t('runLeave')}</p>
       {error ? <ApiErrorCard error={error} onRetry={() => void refetch()} /> : null}
     </div>

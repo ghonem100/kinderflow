@@ -47,6 +47,7 @@ export type SectionId =
   | 'announcements'
   | 'approvals'
   | 'admissions'
+  | 'import'
   | 'settings'
   | 'audit'
   | 'subscription'
@@ -106,6 +107,7 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       ['incidents', 'announcements', 'settings', 'audit', 'subscription', 'exports'],
       [
         'admissions',
+        'import',
         'inbox',
         'preferences',
         // A branch leads to its classrooms.

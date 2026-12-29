@@ -3,7 +3,7 @@
 import type { components } from '@kf/contracts';
 import { cn } from '@kf/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ImagePlus, LoaderCircle, UserRound } from 'lucide-react';
+import { ImagePlus, LoaderCircle, UserRound, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ApiError, errorMessageKey } from '@/lib/api/error';
@@ -151,12 +151,14 @@ export function PickButton({
   describedAs,
   accept,
   pending,
+  icon: Icon = ImagePlus,
   onChange,
 }: {
   label: string;
   describedAs: string;
   accept: readonly string[];
   pending: boolean;
+  icon?: LucideIcon;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
@@ -164,7 +166,7 @@ export function PickButton({
       {pending ? (
         <LoaderCircle aria-hidden className="size-5 animate-spin" />
       ) : (
-        <ImagePlus aria-hidden className="size-5" />
+        <Icon aria-hidden className="size-5" />
       )}
       {label}
       <input
