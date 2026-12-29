@@ -8,7 +8,12 @@ export interface Choice {
 }
 
 /** By email only what cannot wait for the next time that somebody opens the app. */
-const BY_EMAIL: readonly NotificationCategory[] = ['SAFETY', 'INCIDENTS', 'ANNOUNCEMENTS'];
+const BY_EMAIL: readonly NotificationCategory[] = [
+  'SAFETY',
+  'INCIDENTS',
+  'ANNOUNCEMENTS',
+  'BILLING',
+];
 
 /** Nobody switches a safety alert off (BR-01, BR-14). */
 export const isLocked = (category: NotificationCategory): boolean => category === 'SAFETY';

@@ -4474,7 +4474,7 @@ export interface components {
             branch_id?: components["schemas"]["Uuid"];
         };
         /** @enum {string} */
-        NotificationCategory: "SAFETY" | "ATTENDANCE" | "REPORTS" | "INCIDENTS" | "MESSAGES" | "ANNOUNCEMENTS";
+        NotificationCategory: "SAFETY" | "ATTENDANCE" | "REPORTS" | "INCIDENTS" | "MESSAGES" | "ANNOUNCEMENTS" | "BILLING";
         Notification: {
             id: components["schemas"]["Uuid"];
             /** @description The name of the domain event, such as `ReportPublished`. The client makes the text of it, in the reader’s language, and shows a general one for a name it does not know. */

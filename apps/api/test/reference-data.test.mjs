@@ -298,7 +298,7 @@ test('every enum in schema.prisma matches @kf/contracts exactly', () => {
 test('every Part 8 enum IS in the schema — Blueprint §4 says "all"', () => {
   const schemaEnums = parseSchemaEnums(schemaText);
 
-  assert.equal(Object.keys(ENUMS).length, 33);
+  assert.equal(Object.keys(ENUMS).length, 41);
   for (const name of Object.keys(ENUMS)) {
     assert.ok(name in schemaEnums, `${name} is missing from schema.prisma`);
   }

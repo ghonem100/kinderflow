@@ -409,7 +409,10 @@ export async function runHarness(opts) {
             t.id,
             async () => {
               const q = insertSql(qualified, fixture.row(t.id, refs[t.id]), { returning: true });
-              return (await mig.query(q.text, q.values)).rows[0];
+              const [row] = (await mig.query(q.text, q.values)).rows;
+              const next = fixture.andThen?.(row, refs[t.id]);
+              if (next) await mig.query(next.text, next.values);
+              return row;
             },
             { commit: true },
           );
