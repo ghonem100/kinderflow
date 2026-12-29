@@ -125,5 +125,5 @@
 | Arabic microcopy | Reviewer sign-off on all strings |
 | Accessibility | Zero criticals; manual SR pass report |
 | On-call and runbooks | Rota published; runbooks walked through |
-| Billing parallel run | Cycle comparison with zero unexplained variance |
+| Billing parallel run | Cycle comparison with zero unexplained variance, by the procedure in `17_Billing_Parallel_Run.md` |
 | Pilot readiness | CS console + import tools + support docs in use |

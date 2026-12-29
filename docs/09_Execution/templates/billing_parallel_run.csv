@@ -1,0 +1,5 @@
+﻿invoice_number,child,line,nursery_amount,kinderflow_amount,difference,class,cause,action,resolved_by,resolved_on
+رقم الفاتورة,اسم الطفل,البند,مبلغ الحضانة,مبلغ كندر فلو,الفرق,التصنيف,السبب,الإجراء,راجعه,تاريخ الإغلاق
+INV-EXAMPLE-1,مثال - Example,الاشتراك - Tuition,2500,2500,=E3-D3,,,,,
+INV-EXAMPLE-1,مثال - Example,خصم الأخوة - Sibling discount,-250,-250,=E4-D4,,,,,
+INV-EXAMPLE-1,مثال - Example,TOTAL,2250,2250,=E5-D5,,,,,

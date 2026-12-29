@@ -93,6 +93,7 @@ const READS = {
   childGet: ({ child }) => `/children/${child}`,
   childGuardianList: ({ child }) => `/children/${child}/guardians`,
   guardianList: () => '/guardians',
+  guardianBalanceGet: ({ guardian }) => `/guardians/${guardian}/balance`,
   guardianGet: ({ guardian }) => `/guardians/${guardian}`,
   childPickupList: ({ child }) => `/children/${child}/authorized-pickups?include=national_id`,
   pickupList: () => '/authorized-pickups',

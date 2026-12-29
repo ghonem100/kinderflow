@@ -186,6 +186,29 @@ test('the flags say what to look at before it is issued', () => {
   const byHand = (minor) => [{ type: 'ADJUSTMENT', amount: egp(minor) }];
   assert.ok(hasManualDiscount(byHand(-1)));
   assert.ok(!hasManualDiscount(byHand(1)));
+  // One is enough, and a rule of the nursery is not a change by hand.
+  assert.ok(hasManualDiscount([...byHand(5), ...byHand(-1)]));
+  assert.ok(!hasManualDiscount([{ type: 'DISCOUNT', amount: egp(-1) }]));
+
+  // One part of a cycle among whole fees, or a line without a snapshot.
+  const care = { from: day('2026-06-10'), to: null };
+  const fees = [fee('a', 100), fee('b', 100, { period: 'ONCE' })];
+  const part = linesOf(input([plan('p', fees)], { care }));
+  assert.deepEqual(flagsOf(part, egp(170), null), ['prorated']);
+  const adjusted = { ...part[1], type: 'ADJUSTMENT', snapshot: null };
+  assert.deepEqual(flagsOf([adjusted], egp(100), null), []);
+});
+
+test('a change by hand is neither a fee nor a discount in the totals', () => {
+  const line = (type, minor) => ({ type, amount: egp(minor) });
+  const totals = totalsOf(
+    [line('TUITION', 1000), line('MEALS', 200), line('DISCOUNT', -100), line('ADJUSTMENT', -30)],
+    'EGP',
+  );
+  assert.deepEqual(
+    [totals.subtotal, totals.discount, totals.adjustment, totals.total].map((it) => it.minor),
+    [1200, 100, -30, 1070],
+  );
 });
 
 test('siblings share a primary guardian, and count from the first who enrolled', () => {
@@ -212,6 +235,29 @@ test('siblings share a primary guardian, and count from the first who enrolled',
     twin2: 2,
     d: 3,
   });
+});
+
+test('twins of the same birthday have an order too, and it is always the same', () => {
+  const twin = (id) => ({
+    id,
+    enrolledOn: day('2026-04-01'),
+    dateOfBirth: day('2023-02-01'),
+    primaryGuardians: ['hana'],
+  });
+  for (const ids of [
+    ['a', 'b', 'c'],
+    ['c', 'b', 'a'],
+    ['b', 'c', 'a'],
+  ]) {
+    const ranks = siblingRanks(ids.map(twin));
+    assert.deepEqual(
+      ['a', 'b', 'c'].map((id) => ranks.get(id)),
+      [1, 2, 3],
+    );
+  }
+  // Who enrolled first counts, even when born later.
+  const early = { ...twin('z'), enrolledOn: day('2026-03-01'), dateOfBirth: day('2024-01-01') };
+  assert.equal(siblingRanks([twin('a'), early]).get('z'), 1);
 });
 
 test('the ages of a balance meet without a gap', () => {

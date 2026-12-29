@@ -890,6 +890,24 @@ export const ENDPOINT_PROBES = Object.freeze({
   invoiceDiscountApprove: byId('invoices', 'POST', '/invoices/{id}/approve-discount'),
   invoiceIssue: byId('invoices', 'POST', '/invoices/{id}/issue'),
   invoiceAgingGet: byId('branches', 'GET', '/invoice-aging?filter[branch_id]={id}'),
+  paymentCreate: byId('guardians', 'POST', '/payments', {
+    guardian_id: '{id}',
+    amount_minor: 1,
+    currency: 'EGP',
+    method: 'CASH',
+    received_at: '2026-09-01T06:00:00Z',
+  }),
+  paymentGet: byId('payments', 'GET', '/payments/{id}'),
+  paymentReverse: byId('payments', 'POST', '/payments/{id}/reverse', { reason: 'x' }),
+  guardianBalanceGet: byId('guardians', 'GET', '/guardians/{id}/balance'),
+  guardianCreditApply: byId('guardians', 'POST', '/guardians/{id}/apply-credit', {}),
+  creditNoteCreate: byId('invoices', 'POST', '/credit-notes', {
+    invoice_id: '{id}',
+    amount_minor: 1,
+    reason: 'x',
+  }),
+  creditNoteApprove: byId('credit_notes', 'POST', '/credit-notes/{id}/approve'),
+  creditNoteReject: byId('credit_notes', 'POST', '/credit-notes/{id}/reject', { note: 'x' }),
   childConsentsUpdate: byId('children', 'PUT', '/children/{id}/consents', {
     consents: [{ type: 'PHOTO_GROUP', granted: true }],
   }),
@@ -900,22 +918,7 @@ export const ENDPOINT_PROBES = Object.freeze({
  * endpoints are. The task that serves an operation takes it out of this list and gives
  * it a probe or an exemption. rbac-matrix.integration.mjs reads the list too.
  */
-export const NOT_SERVED = Object.freeze([
-  'authMfaEnroll',
-  'authMfaVerify',
-  // Sprint 6 (DISC-048).
-  'paymentList',
-  'paymentCreate',
-  'paymentGet',
-  'paymentReverse',
-  'guardianBalanceGet',
-  'myBalanceGet',
-  'guardianCreditApply',
-  'creditNoteList',
-  'creditNoteCreate',
-  'creditNoteApprove',
-  'creditNoteReject',
-]);
+export const NOT_SERVED = Object.freeze(['authMfaEnroll', 'authMfaVerify']);
 
 const OWN_TENANT = 'acts on the tenant of the token; the request carries no identifier';
 const PLATFORM =
@@ -934,6 +937,9 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   feePlanCreate: OWN_TENANT,
   discountRuleList: OWN_TENANT,
   invoiceList: 'a foreign id in a filter gives an empty list; invoices.integration.mjs',
+  paymentList: 'a foreign guardian in the filter gives an empty list; payments.integration.mjs',
+  creditNoteList: 'a foreign invoice in the filter gives an empty list; payments.integration.mjs',
+  myBalanceGet: 'the caller’s own; the request carries no identifier',
   invoiceIssueBatch: 'a foreign invoice FAILS on its own; invoices.integration.mjs',
   aiUsageGet: OWN_TENANT,
   aiSettingsGet: OWN_TENANT,

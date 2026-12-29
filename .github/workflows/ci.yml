@@ -253,6 +253,32 @@ jobs:
       - name: Run the schema suite
         run: pnpm --filter @kf/api test:schema
 
+  # Sprint 6 — do the tests of the money code notice when it is wrong? (KF-S6-QA-001)
+  mutation:
+    name: mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Activate pnpm via corepack
+        run: |
+          corepack enable
+          corepack prepare --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Change the money code and see that the tests notice
+        run: pnpm test:mutation
+
   # Sprint 1 — sessions and sign-in over HTTP, against real PostgreSQL and Redis.
   auth:
     name: auth

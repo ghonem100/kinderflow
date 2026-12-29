@@ -56,6 +56,14 @@ test('it goes to the API as minor units and a currency, and is no number', () =>
   assert.throws(() => `${egp(1)}`, MoneyError);
 });
 
+test('what is refused is said', () => {
+  assert.throws(() => egp(1.5), /integer of minor units, got 1.5/);
+  assert.throws(() => Money.of(1, 'EUR'), /unknown currency EUR/);
+  assert.throws(() => egp(10).share(5, 4), /5 is more than 4/);
+  assert.throws(() => egp(10).allocate([0, 0]), /weights are all zero/);
+  assert.throws(() => egp(10).times(-1), /a multiplier is an integer from zero, got -1/);
+});
+
 test('two currencies never meet', () => {
   const riyal = Money.of(5, 'SAR');
   for (const mix of ['plus', 'minus', 'compare', 'atMost', 'atLeast'])
@@ -63,6 +71,8 @@ test('two currencies never meet', () => {
   assert.throws(() => Money.sum([egp(5), riyal], 'EGP'), MoneyError);
   assert.throws(() => settleInOrder(egp(5), [riyal]), MoneyError);
   assert.equal(egp(5).equals(riyal), false);
+  assert.equal(egp(5).equals(egp(6)), false);
+  assert.ok(egp(5).equals(egp(5)));
 });
 
 test('a sum that leaves the safe integers throws instead of drifting', () => {
@@ -224,6 +234,8 @@ test('an amount is read as people type it, in both kinds of digits', () => {
     '٥': 5_00,
     '١٥٠٠٫٥': 1500_50,
     '١٬٥٠٠٫٢٥': 1500_25,
+    '١٢٬٥٠٠': 12_500_00,
+    '123,500': 123_500_00,
     '۱۲۳': 123_00,
     '007': 7_00,
   };
@@ -233,7 +245,21 @@ test('an amount is read as people type it, in both kinds of digits', () => {
 });
 
 test('what is not clearly an amount is refused, and never rounded', () => {
-  const wrong = ['', ' ', '.', '5.', '.5', '1.234', '1,50', '15,00', '1,5000', '-5', '+5', '1e3'];
+  const wrong = [
+    '',
+    '١٬٥',
+    ' ',
+    '.',
+    '5.',
+    '.5',
+    '1.234',
+    '1,50',
+    '15,00',
+    '1,5000',
+    '-5',
+    '+5',
+    '1e3',
+  ];
   for (const text of [...wrong, '1 500', '5 EGP', '1.2.3', '9'.repeat(20)])
     assert.equal(parseMoney(text, 'EGP'), null, JSON.stringify(text));
 });
