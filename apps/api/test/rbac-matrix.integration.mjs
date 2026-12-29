@@ -69,6 +69,14 @@ const granted = new Set(
   derivePairs(ALL_PERMISSIONS).pairs.map(({ role, code }) => `${role} ${code}`),
 );
 
+/** Who holds the permission and still gets no part of the answer (DISC-049). */
+const LIMITED = {
+  analyticsAttendanceTrendsGet: ['ACCOUNTANT'],
+  analyticsEngagementGet: ['ACCOUNTANT'],
+  analyticsRevenueTrendsGet: ['BRANCH_MANAGER'],
+  analyticsAgingGet: ['BRANCH_MANAGER'],
+};
+
 for (const role of ROLES)
   test(`${role} gets what RBAC §3 gives, endpoint by endpoint`, async () => {
     const token = await tokenOf(role);
@@ -78,12 +86,15 @@ for (const role of ROLES)
       const { status, code } = await call(op, token);
       const outside = role === 'SUPER_ADMIN' && !PLATFORM_CODE.test(op.permissionCode);
       const allowed = granted.has(`${role} ${op.permissionCode}`);
+      const limited = allowed && LIMITED[op.operationId]?.includes(role);
       // Platform staff are outside every nursery, whatever the matrix gives them there.
       const right = outside
         ? status === 401
-        : allowed
-          ? status !== 401 && status !== 403 && status < 500
-          : status === 403 && code === 'PERMISSION_DENIED';
+        : limited
+          ? status === 403 && code === 'SCOPE_DENIED'
+          : allowed
+            ? status !== 401 && status !== 403 && status < 500
+            : status === 403 && code === 'PERMISSION_DENIED';
       if (!right)
         wrong.push(
           `${op.operationId} (${op.permissionCode}, allowed: ${allowed}): ${status} ${code}`,

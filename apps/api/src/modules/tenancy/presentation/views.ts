@@ -1,5 +1,5 @@
 /** Rows to the bodies `@kf/contracts` describes. A field missing here does not compile. */
-import type { components } from '@kf/contracts';
+import type { AlertRule, components, OVERDUE_ALERT_DAYS } from '@kf/contracts';
 
 import type {
   Branch,
@@ -55,6 +55,16 @@ export const settingsView = (row: TenantSettings): Schemas['TenantSettings'] => 
       row.paymentInstructionsAr === null || row.paymentInstructionsEn === null
         ? null
         : { ar: row.paymentInstructionsAr, en: row.paymentInstructionsEn },
+  },
+  analytics: {
+    occupancy_target_bp: row.occupancyTargetBp,
+    collection_target_bp: row.collectionTargetBp,
+    engagement_target_bp: row.engagementTargetBp,
+    occupancy_drop_bp: row.alertOccupancyDropBp,
+    overdue_days: row.alertOverdueDays as (typeof OVERDUE_ALERT_DAYS)[number],
+    overdue_count: row.alertOverdueCount,
+    incident_hours: row.alertIncidentHours,
+    alerts_off: row.alertsOff as AlertRule[],
   },
   version: row.version,
   updated_at: row.updatedAt.toISOString(),

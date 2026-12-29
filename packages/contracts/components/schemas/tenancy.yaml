@@ -111,6 +111,7 @@ TenantSettings:
       retention_years,
       require_report_open,
       billing,
+      analytics,
       version,
       updated_at,
     ]

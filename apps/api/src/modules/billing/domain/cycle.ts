@@ -52,3 +52,12 @@ export function overlap(
 
 export const daysIn = ({ from, to }: Period): number =>
   Math.round((to.getTime() - from.getTime()) / DAY_MS) + 1;
+
+/** The months of the cycle that this day is in, and of the one before it. */
+export function cycleOfDay(
+  day: string,
+  cycleDay: number,
+): { readonly current: string; readonly previous: string } {
+  const { month } = cycleAt(dayOf(day), cycleDay);
+  return { current: month, previous: cycleBefore(month) };
+}

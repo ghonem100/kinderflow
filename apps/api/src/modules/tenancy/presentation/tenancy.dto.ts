@@ -19,6 +19,7 @@ import {
   Min,
 } from 'class-validator';
 
+import { AnalyticsSettingsDto } from './analytics-settings.dto.ts';
 import { BillingSettingsDto } from './billing-settings.dto.ts';
 import { PageQueryDto } from '../../../shared-kernel/http/pagination.ts';
 import {
@@ -80,6 +81,10 @@ export class SettingsUpdateDto {
   @IfPresent()
   @IsNested(() => BillingSettingsDto)
   readonly billing?: BillingSettingsDto;
+
+  @IfPresent()
+  @IsNested(() => AnalyticsSettingsDto)
+  readonly analytics?: AnalyticsSettingsDto;
 }
 
 export class GeoPointDto {

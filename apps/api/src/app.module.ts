@@ -3,6 +3,7 @@ import { APP_FILTER, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
 
 import { ActivitiesModule } from './modules/activities/index.ts';
 import { AiModule } from './modules/ai/index.ts';
+import { AnalyticsModule } from './modules/analytics/index.ts';
 import { AttendanceModule } from './modules/attendance/index.ts';
 import { AuditLogModule } from './modules/audit/index.ts';
 import { BillingModule } from './modules/billing/index.ts';
@@ -74,6 +75,7 @@ export class AppModule {
         ActivitiesModule,
         AiModule,
         BillingModule,
+        AnalyticsModule,
         StaffModule,
         PlatformModule,
         AuditLogModule,

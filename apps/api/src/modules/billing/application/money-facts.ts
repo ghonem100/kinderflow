@@ -13,7 +13,7 @@ import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts
 import { rawSql } from '../../../shared-kernel/database/raw.ts';
 import { dayOf, spansOf, type DaySpan } from '../../../shared-kernel/time/calendar.ts';
 import { bucketOf } from '../domain/aging.ts';
-import { cycleAt, cycleBefore } from '../domain/cycle.ts';
+import { cycleBefore, cycleOfDay } from '../domain/cycle.ts';
 
 export interface CycleSums {
   /** The invoices of the cycle, less credit notes. */
@@ -66,7 +66,7 @@ export class MoneyFacts {
     const flows = await this.flows(branchId, days);
     const open = await this.open(branchId, days);
     const months = new Map(
-      dates.map((date) => [date, cycleAt(dayOf(date), settings.billingCycleDay).month]),
+      dates.map((date) => [date, cycleOfDay(date, settings.billingCycleDay).current]),
     );
     const sums = await this.cycles(branchId, days, months);
     return new Map(

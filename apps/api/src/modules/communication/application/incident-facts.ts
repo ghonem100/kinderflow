@@ -19,4 +19,21 @@ export class IncidentFacts {
        GROUP BY d.date`;
     return new Map(rows.map(({ date, incidents }) => [date, incidents]));
   }
+
+  /**
+   * Serious incidents that a family was told of before this moment, and that no guardian
+   * confirmed, by branch (KF-S7-ANLY-006). In a unit of work.
+   */
+  async unacknowledged(
+    branchIds: readonly string[],
+    toldBefore: Date,
+  ): Promise<{ branchId: string; count: number; since: Date }[]> {
+    const rows = await rawSql().$queryRaw<{ branch_id: string; count: number; since: Date }[]>`
+      SELECT branch_id, count(*)::int AS count, min(notified_at) AS since
+        FROM incidents
+       WHERE branch_id = ANY (${branchIds}::uuid[]) AND severity = 'SERIOUS'
+         AND status = 'NOTIFIED' AND notified_at < ${toldBefore}
+       GROUP BY branch_id ORDER BY since`;
+    return rows.map(({ branch_id: branchId, ...row }) => ({ branchId, ...row }));
+  }
 }
