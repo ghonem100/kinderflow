@@ -49,6 +49,8 @@ test('what a credit note frees is taken from the last payment first', () => {
   ]);
   assert.deepEqual(release(sources(60, 30), egp(90)), []);
   assert.deepEqual(release([], egp(0)), []);
+  // A payment that has nothing left on the invoice is not named.
+  assert.deepEqual(plain(release(sources(60, 0), egp(50))), [['p1', 10]]);
 });
 
 test('whatever the numbers, nothing is lost and nothing is made', () => {

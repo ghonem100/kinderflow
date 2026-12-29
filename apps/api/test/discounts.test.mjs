@@ -43,6 +43,17 @@ test('AC1 — a sibling gets the last tier that they reach', () => {
     [discount.ruleId, discount.base.minor, discount.rateBp, discount.siblingRank],
     ['a', 100_000, 2500, 3],
   );
+  // The order in which the tiers are written does not matter.
+  assert.equal(tierOf([...TIERS].reverse(), 3).rate_bp, 2500);
+  // Only a sibling rule speaks of siblings, and only a percentage of a rate.
+  const others = apply([rule('a', 1, percent(1000)), rule('b', 2, fixed(100))], { rank: 3 });
+  assert.deepEqual(
+    others.map(({ rateBp, siblingRank }) => [rateBp, siblingRank]),
+    [
+      [1000, null],
+      [null, null],
+    ],
+  );
 });
 
 test('the position decides what is taken from what', () => {
