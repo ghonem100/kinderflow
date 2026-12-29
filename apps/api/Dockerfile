@@ -33,6 +33,7 @@ FROM base AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/api/package.json apps/api/
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/shared/package.json packages/shared/
 COPY configs/ts/package.json configs/ts/
 # Manifests first, sources second: a source-only change reuses this layer.
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
@@ -40,10 +41,11 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 COPY configs/ts configs/ts
 COPY tsconfig.json ./
 COPY packages/contracts packages/contracts
+COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN pnpm --filter "@kf/api..." build
 # `pnpm deploy` copies @kf/api with production dependencies only, with
-# workspace packages (@kf/contracts) materialised rather than symlinked.
+# workspace packages (@kf/contracts, @kf/shared) materialised rather than symlinked.
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm --filter @kf/api deploy --prod /out \
  && rm -rf /out/src /out/test /out/scripts /out/tsconfig*.json

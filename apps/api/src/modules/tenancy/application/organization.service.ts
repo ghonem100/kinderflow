@@ -11,6 +11,7 @@ import {
   requireWritten,
 } from '../../../shared-kernel/database/versioned.ts';
 import { checkQuietHours } from '../domain/rules.ts';
+import { billingData, type BillingChanges } from './billing-settings.ts';
 import { fromTimeColumn, toTimeColumn } from '../../../shared-kernel/time/calendar.ts';
 
 export interface OrganizationChanges {
@@ -25,6 +26,7 @@ export interface SettingsChanges {
   readonly quiet_hours?: { readonly start: string; readonly end: string };
   readonly billing_cycle_day?: number;
   readonly require_report_open?: boolean;
+  readonly billing?: BillingChanges;
 }
 
 /** Times as text, so that the audit entry reads "20:00" and not a date in 1970. */
@@ -35,6 +37,14 @@ const auditable = (settings: TenantSettings): Record<string, unknown> => ({
   quiet_hours_end: fromTimeColumn(settings.quietHoursEnd),
   billing_cycle_day: settings.billingCycleDay,
   require_report_open: settings.requireReportOpen,
+  billing_due_days: settings.billingDueDays,
+  billing_reminder_days: settings.billingReminderDays,
+  late_fee_type: settings.lateFeeType,
+  late_fee_amount_minor: settings.lateFeeAmountMinor,
+  late_fee_rate_bp: settings.lateFeeRateBp,
+  late_fee_grace_days: settings.lateFeeGraceDays,
+  payment_instructions_ar: settings.paymentInstructionsAr,
+  payment_instructions_en: settings.paymentInstructionsEn,
   version: settings.version,
 });
 
@@ -98,6 +108,7 @@ export class OrganizationService {
         quietHoursEnd: changes.quiet_hours && toTimeColumn(changes.quiet_hours.end),
         billingCycleDay: changes.billing_cycle_day,
         requireReportOpen: changes.require_report_open,
+        ...billingData(changes.billing),
       });
       if (Object.keys(data).length === 0) return before;
       const { count } = await this.prisma.client.tenantSettings.updateMany({

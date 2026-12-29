@@ -110,6 +110,7 @@ TenantSettings:
       billing_cycle_day,
       retention_years,
       require_report_open,
+      billing,
       version,
       updated_at,
     ]
@@ -133,7 +134,6 @@ TenantSettings:
       description: A daily report is approved only by someone who opened it (UXD-04). True unless changed.
     billing:
       $ref: './billing.yaml#/BillingSettings'
-      description: Missing until the server serves it.
     version:
       type: integer
     updated_at:

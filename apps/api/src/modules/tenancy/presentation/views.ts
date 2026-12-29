@@ -38,6 +38,24 @@ export const settingsView = (row: TenantSettings): Schemas['TenantSettings'] => 
   billing_cycle_day: row.billingCycleDay,
   retention_years: row.retentionYears,
   require_report_open: row.requireReportOpen,
+  billing: {
+    currency: 'EGP',
+    due_days: row.billingDueDays,
+    reminder_days: row.billingReminderDays,
+    late_fee:
+      row.lateFeeType === null
+        ? null
+        : {
+            type: row.lateFeeType,
+            amount_minor: row.lateFeeAmountMinor,
+            rate_bp: row.lateFeeRateBp,
+            grace_days: row.lateFeeGraceDays!,
+          },
+    payment_instructions:
+      row.paymentInstructionsAr === null || row.paymentInstructionsEn === null
+        ? null
+        : { ar: row.paymentInstructionsAr, en: row.paymentInstructionsEn },
+  },
   version: row.version,
   updated_at: row.updatedAt.toISOString(),
 });

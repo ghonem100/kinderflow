@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { PLAN_CODE } from '../enums.js';
+import { billingSettingsInputSchema } from './billing.js';
 import { uuidSchema } from './common.js';
 
 const name = z.object({ ar: z.string().min(1).max(200), en: z.string().min(1).max(200) });
@@ -36,6 +37,7 @@ export const tenantSettingsUpdateRequestSchema = z.object({
   quiet_hours: z.object({ start: timeOfDay, end: timeOfDay }).optional(),
   billing_cycle_day: z.int().min(1).max(28).optional(),
   require_report_open: z.boolean().optional(),
+  billing: billingSettingsInputSchema.optional(),
 });
 export type TenantSettingsUpdateRequestInput = z.infer<typeof tenantSettingsUpdateRequestSchema>;
 
