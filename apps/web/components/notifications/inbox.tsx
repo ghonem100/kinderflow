@@ -5,6 +5,7 @@ import { Button, Skeleton, cn } from '@kf/ui';
 import { useMutation } from '@tanstack/react-query';
 import {
   Bell,
+  CheckCheck,
   Clock,
   Download,
   FileText,
@@ -12,6 +13,7 @@ import {
   LogOut,
   Pill,
   ShieldAlert,
+  TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -23,7 +25,7 @@ import { Failure } from '@/components/forms/parts';
 import { dayIn } from '@/lib/attendance/view';
 import { chooseChild } from '@/lib/family/child';
 import { recordHref, type Surface } from '@/lib/surfaces';
-import { useInbox, useMarkRead, useSafetyAlerts, type Notification } from './data';
+import { useAcknowledge, useInbox, useMarkRead, useSafetyAlerts, type Notification } from './data';
 
 /** The events with a text of their own. Any other gets a general one. */
 const ABOUT_CHILD = {
@@ -33,13 +35,16 @@ const ABOUT_CHILD = {
   LatePickupFlagged: Clock,
   MedicationAdministered: Pill,
   UnauthorizedPickupAttempted: ShieldAlert,
+  IncidentFiled: TriangleAlert,
+  IncidentApproved: TriangleAlert,
+  IncidentAcknowledged: CheckCheck,
 } as const satisfies Record<string, LucideIcon>;
 const ABOUT_WORK = { ReportsExported: Download } as const satisfies Record<string, LucideIcon>;
 const isIn = <T extends object>(table: T, type: string): type is Extract<keyof T, string> =>
   Object.hasOwn(table, type);
 
-const waits = ({ category, read_at }: Notification): boolean =>
-  category === 'SAFETY' && read_at === null;
+const waits = ({ category, acknowledged_at }: Notification): boolean =>
+  category === 'SAFETY' && acknowledged_at === null;
 
 /**
  * Everything the nursery told this person, by day (Design §05). Opening the page
@@ -53,6 +58,7 @@ export function Inbox({ surface }: { surface: Surface }) {
     useInbox(surface);
   const alerts = useSafetyAlerts(surface);
   const markRead = useMarkRead(surface);
+  const acknowledge = useAcknowledge(surface);
   const title = useRef<HTMLHeadingElement>(null);
   const all = data?.pages.flatMap((page) => page.data);
   const rows = all?.filter((row) => !waits(row));
@@ -101,7 +107,7 @@ export function Inbox({ surface }: { surface: Surface }) {
                 key={row.id}
                 row={row}
                 surface={surface}
-                acknowledge={() => markRead([row.id])}
+                acknowledge={() => acknowledge(row.id)}
                 // The alert leaves with its button, so the focus needs a place.
                 onDone={() => title.current?.focus()}
               />
@@ -151,6 +157,8 @@ export function Inbox({ surface }: { surface: Surface }) {
 }
 
 function hrefOf({ type, child, data }: Notification, surface: Surface): string | null {
+  if (typeof data.incident_id === 'string')
+    return recordHref(surface, 'incidents', data.incident_id);
   if (!child) return null;
   // Staff find the pickup list and the phone numbers in the child's record.
   if (surface !== 'parent') return recordHref(surface, 'children', child.id);
@@ -172,11 +180,11 @@ function Text({ row, surface }: { row: Notification; surface: Surface }) {
         ? t(`text.${type}`)
         : t('general');
   const href = hrefOf(row, surface);
-  return href && child ? (
+  return href ? (
     <Link
       href={href}
       onClick={() => {
-        if (surface === 'parent') chooseChild(child.id);
+        if (surface === 'parent' && child) chooseChild(child.id);
       }}
       className="focus-ring rounded-sm font-medium after:absolute after:inset-0"
     >

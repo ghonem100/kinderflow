@@ -5,6 +5,7 @@ import { Button, StatusBadge } from '@kf/ui';
 import { QrCode } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { ChildIncidents } from '@/components/incidents/list';
 import { useViewer } from '@/components/roles';
 import { Tabs } from '@/components/tabs';
 import { AlertChips } from './alerts';
@@ -27,6 +28,7 @@ const TABS = [
   ['medical', 'medical:read'],
   ['medications', 'med-auth:read'],
   ['consents', 'consent:read'],
+  ['incidents', 'incident:read'],
   ['documents', 'document:read'],
 ] as const;
 
@@ -57,6 +59,7 @@ export function ChildProfile({ id }: { id: string }) {
                 medical: () => <Medical childId={id} />,
                 medications: () => <Medications childId={id} />,
                 consents: () => <Consents childId={id} />,
+                incidents: () => <ChildIncidents child={data} />,
                 documents: () => <Documents childId={id} />,
               })[tab]()
             }

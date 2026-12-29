@@ -75,7 +75,7 @@ const access = (
 ): SurfaceAccess => ({ surface, primary, secondary, actions });
 
 /** Sections whose records have a page of their own, at `/{surface}/{section}/{id}`. */
-const RECORD_SECTIONS: readonly SectionId[] = ['children', 'reports'];
+const RECORD_SECTIONS: readonly SectionId[] = ['children', 'reports', 'incidents'];
 const RECORD_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Design §06, row by row. The first surface is where the role lands. The bell leads to `inbox`. */
@@ -84,7 +84,7 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
     access(
       'console',
       ['dashboard', 'branches', 'children', 'staff', 'billing', 'analytics', 'messages'],
-      ['settings', 'audit', 'subscription', 'exports'],
+      ['incidents', 'settings', 'audit', 'subscription', 'exports'],
       ['admissions', 'inbox'],
     ),
   ],
@@ -107,15 +107,18 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
   ],
   RECEPTIONIST: [
     access('gate', ['gate']),
-    access('console', ['children', 'admissions', 'messages'], [], ['inbox']),
+    access('console', ['children', 'admissions', 'messages'], ['incidents'], ['inbox']),
   ],
-  TEACHER: [access('teacher', ['today', 'children', 'log', 'reports', 'inbox'])],
+  TEACHER: [
+    // A button on the first page leads to the incidents.
+    access('teacher', ['today', 'children', 'log', 'reports', 'inbox'], [], ['incidents']),
+  ],
   PARENT: [
     access(
       'parent',
       ['feed', 'reports', 'messages', 'payments', 'more'],
       [],
-      ['children', 'inbox'],
+      ['children', 'inbox', 'incidents'],
     ),
   ],
   SUPER_ADMIN: [access('platform', ['tenants', 'health', 'flags', 'break-glass', 'exports'])],

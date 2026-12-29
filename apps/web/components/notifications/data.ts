@@ -46,13 +46,12 @@ export function useSafetyAlerts(surface: Surface) {
   const api = useApi();
   return useQuery({
     queryKey: queryKey(surface, 'notifications', { alerts: true }),
-    // Everything else is marked as read when the page opens, so a page holds them all.
     queryFn: ({ signal }) =>
       api.request('get', '/notifications', {
-        query: { 'filter[unread]': true, limit: 100 },
+        query: { 'filter[unacknowledged]': true, limit: 100 },
         signal,
       }),
-    select: ({ data }) => data.filter(({ category }) => category === 'SAFETY'),
+    select: ({ data }) => data,
     refetchInterval: REFRESH_MS,
   });
 }
@@ -62,6 +61,15 @@ export function useMarkRead(surface: Surface) {
   const queries = useQueryClient();
   return async (ids: string[]) => {
     await api.request('post', '/notifications/mark-read', { body: { ids } });
+    await queries.invalidateQueries({ queryKey: resourceKey(surface, 'notifications') });
+  };
+}
+
+export function useAcknowledge(surface: Surface) {
+  const api = useApi();
+  const queries = useQueryClient();
+  return async (id: string) => {
+    await api.request('post', '/notifications/{id}/acknowledge', { params: { id } });
     await queries.invalidateQueries({ queryKey: resourceKey(surface, 'notifications') });
   };
 }

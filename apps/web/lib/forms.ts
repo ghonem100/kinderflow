@@ -138,6 +138,13 @@ const BY_FIELD: Readonly<Record<string, keyof Messages['fields']['invalid']>> = 
   national_id: 'nationalId',
   relationship: 'relationship',
   guardians: 'primaryGuardian',
+  children: 'children',
+  description: 'description',
+  actions_taken: 'actionsTaken',
+  severity: 'choice',
+  outcome: 'choice',
+  contacted_at: 'callTime',
+  note: 'note',
   guardian_id: 'guardian',
   branch_id: 'branch',
   classroom_id: 'classroom',
@@ -183,7 +190,16 @@ export function problemsFrom(error: unknown): Problems {
     const [field, message] = CODE_FIELD[error.code as keyof typeof CODE_FIELD];
     return { [field]: message };
   }
-  return problemsAt((error.problem?.errors ?? []).map(({ pointer }) => pointer));
+  return Object.fromEntries(
+    (error.problem?.errors ?? []).flatMap(({ pointer, code }) =>
+      Object.entries({
+        ...problemsAt([pointer]),
+        ...(code === 'names_other_child'
+          ? { [pointer]: 'fields.invalid.namesOtherChild' as const }
+          : {}),
+      }),
+    ),
+  );
 }
 
 /** The part of a zod schema a form needs. */
