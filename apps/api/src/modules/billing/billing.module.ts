@@ -17,6 +17,7 @@ import { InvoiceStore } from './application/invoice-store.ts';
 import { InvoicesService } from './application/invoices.service.ts';
 import { Ledger } from './application/ledger.ts';
 import { NurseryClock } from './application/nursery-clock.ts';
+import { OverdueInvoices } from './application/overdue.ts';
 import { PaymentsService } from './application/payments.service.ts';
 import { Withdrawals } from './application/withdrawals.ts';
 import {
@@ -71,7 +72,16 @@ export class BillingModule {}
 
 /** What the module does when an event arrives, or in the background. Worker process only. */
 @Module({
-  providers: [AssignmentStore, CycleReader, InvoiceRuns, InvoiceStore, NurseryClock, Withdrawals],
+  providers: [
+    AssignmentStore,
+    CycleReader,
+    InvoiceRuns,
+    InvoiceStore,
+    Ledger,
+    NurseryClock,
+    OverdueInvoices,
+    Withdrawals,
+  ],
   exports: [InvoiceRuns],
 })
 export class BillingWorkerModule {}

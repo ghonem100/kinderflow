@@ -14,7 +14,9 @@ export class BillingNotices {
     notifier: Notifier,
     prisma: PrismaService,
   ) {
-    const tellFamily = async (event: DomainEvent<'InvoiceIssued' | 'CreditIssued'>) => {
+    const tellFamily = async (
+      event: DomainEvent<'InvoiceIssued' | 'InvoiceOverdue' | 'CreditIssued'>,
+    ) => {
       const { guardians } = await contacts.of(event.tenantId, event.data.child_id);
       return notifier.tell(
         'BILLING',
@@ -23,6 +25,7 @@ export class BillingNotices {
       );
     };
     events.on('InvoiceIssued', tellFamily);
+    events.on('InvoiceOverdue', tellFamily);
     events.on('CreditIssued', tellFamily);
     // The receipt is for whoever paid.
     events.on('PaymentRecorded', async (event) => {

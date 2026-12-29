@@ -148,6 +148,11 @@ export interface DomainEventPayloads {
     readonly change: 'created' | 'changed' | 'archived';
   };
   readonly InvoiceIssued: AboutInvoice;
+  /** The day after the due date, and again after the reminder days of the nursery. */
+  readonly InvoiceOverdue: AboutInvoice & {
+    readonly days_overdue: number;
+    readonly is_reminder: boolean;
+  };
   /** Not for a counter-entry: nobody is thanked for a payment that was taken back. */
   readonly PaymentRecorded: { readonly payment_id: string; readonly guardian_id: string };
   /** A credit note that an owner approved. */
