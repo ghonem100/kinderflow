@@ -6,19 +6,22 @@ import { useLocale, useTranslations } from 'next-intl';
 
 /** The API counts a GB as 1024³ bytes, and refuses uploads by the same number. */
 const GIGA = 1024 ** 3;
+const MEGA = 1024 ** 2;
 
-/** `1.2 GB`, and `340 MB` below one. */
+/** `1.2 GB`, `340 MB`, and `18 KB` for the export of a small nursery. */
 export function useBytes() {
   const t = useTranslations('subscription');
   const locale = useLocale();
   // The unit comes from the messages: `formatNumber` keeps what it returns left to right,
   // which would put an Arabic unit before its number.
   return (bytes: number) => {
-    const giga = bytes >= GIGA;
-    const n = formatNumber(giga ? bytes / GIGA : bytes / 1024 ** 2, locale, {
-      maximumFractionDigits: 1,
-    });
-    return giga ? t('gigabytes', { n }) : t('megabytes', { n });
+    const [unit, size] =
+      bytes >= GIGA
+        ? (['gigabytes', GIGA] as const)
+        : bytes >= MEGA || bytes === 0
+          ? (['megabytes', MEGA] as const)
+          : (['kilobytes', 1024] as const);
+    return t(unit, { n: formatNumber(bytes / size, locale, { maximumFractionDigits: 1 }) });
   };
 }
 

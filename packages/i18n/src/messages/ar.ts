@@ -2102,6 +2102,7 @@ export const ar = {
     atLimit: 'وصلت إلى حد الباقة.',
     gigabytes: '{n} غ.ب',
     megabytes: '{n} م.ب',
+    kilobytes: '{n} ك.ب',
   },
   platform: {
     tenant: 'الحضانة',

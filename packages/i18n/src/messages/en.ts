@@ -2136,6 +2136,7 @@ export const en: Messages = {
     atLimit: 'At the limit of the plan.',
     gigabytes: '{n} GB',
     megabytes: '{n} MB',
+    kilobytes: '{n} KB',
   },
   platform: {
     tenant: 'Nursery',
