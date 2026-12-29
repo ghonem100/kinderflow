@@ -107,6 +107,13 @@ export const REPORT_STATUS = [
 ] as const;
 export type ReportStatus = (typeof REPORT_STATUS)[number];
 
+/**
+ * Who wrote the text of a report (DISC-045). A draft is by a template or by AI; EDITED is
+ * a text that a person changed since.
+ */
+export const REPORT_SOURCE = ['TEMPLATE', 'AI', 'EDITED'] as const;
+export type ReportSource = (typeof REPORT_SOURCE)[number];
+
 /** API Contract §3.2 AttendanceEventCreateRequest. */
 export const ATTENDANCE_DIRECTION = ['CHECK_IN', 'CHECK_OUT'] as const;
 export type AttendanceDirection = (typeof ATTENDANCE_DIRECTION)[number];
@@ -272,6 +279,7 @@ export const ENUMS = Object.freeze({
   IncidentSeverity: INCIDENT_SEVERITY,
   IncidentStatus: INCIDENT_STATUS,
   ReportStatus: REPORT_STATUS,
+  ReportSource: REPORT_SOURCE,
   AttendanceDirection: ATTENDANCE_DIRECTION,
   SyncStatus: SYNC_STATUS,
   NotificationChannel: NOTIFICATION_CHANNEL,

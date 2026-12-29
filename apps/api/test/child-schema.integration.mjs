@@ -291,6 +291,10 @@ test('BR-01 — a pickup person is not active before an approval, or after remov
 });
 
 test('a dose is inside an approved window, and its record never changes', async () => {
+  const given_by = await add(
+    A,
+    insert('users', { tenant_id: A, email: 'nurse@example.test', full_name: 'Huda' }),
+  );
   const authorization = (over) =>
     insert('medication_authorizations', {
       tenant_id: A,
@@ -302,6 +306,9 @@ test('a dose is inside an approved window, and its record never changes', async 
       ends_at: '2026-09-08T00:00:00Z',
       signed_by: ids[A].guardian,
       signature_ref: 'paper',
+      signed_name: 'Mona',
+      window_start: '12:00',
+      window_end: '13:00',
       ...over,
     });
   const dose = (authorization_id, given_at) =>
@@ -309,15 +316,24 @@ test('a dose is inside an approved window, and its record never changes', async 
       tenant_id: A,
       authorization_id,
       given_at,
+      // The branch is in Cairo, three hours ahead of UTC in September.
+      given_on: given_at.slice(0, 10),
+      client_event_id: randomUUID(),
       dose: '5 ml',
-      given_by: randomUUID(),
+      given_by,
     });
   const outside = violates('medication_administrations_window_check');
   const pending = await add(A, authorization());
-  await assert.rejects(tx(A, dose(pending, '2026-09-02T00:00:00Z')), outside);
+  await assert.rejects(tx(A, dose(pending, '2026-09-02T09:30:00Z')), outside);
   const approved = await add(A, authorization({ status: 'APPROVED', approved_at: new Date() }));
-  await assert.rejects(tx(A, dose(approved, '2026-09-09T00:00:00Z')), outside);
-  const given = await add(A, dose(approved, '2026-09-02T00:00:00Z'));
+  await assert.rejects(tx(A, dose(approved, '2026-09-09T09:30:00Z')), outside);
+  await assert.rejects(tx(A, dose(approved, '2026-09-02T08:59:59Z')), outside);
+  await assert.rejects(tx(A, dose(approved, '2026-09-02T10:01:00Z')), outside);
+  const given = await add(A, dose(approved, '2026-09-02T10:00:59Z'));
+  await assert.rejects(
+    tx(A, dose(approved, '2026-09-02T09:30:00Z')),
+    violates('medication_administrations_tenant_id_authorization_id_given_key'),
+  );
   for (const text of [
     `UPDATE medication_administrations SET dose = '50 ml' WHERE id = $1`,
     'DELETE FROM medication_administrations WHERE id = $1',

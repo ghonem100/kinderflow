@@ -10,6 +10,7 @@ export const TENANT_FIELD = 'tenantId' as const;
 
 /** Models the extension scopes, and that require an RLS policy. */
 export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set([
+  'ActivityEntry',
   'AttendanceAmendment',
   'AttendanceDay',
   'AttendanceEvent',
@@ -21,6 +22,7 @@ export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set([
   'ChildGuardian',
   'Classroom',
   'Consent',
+  'DailyReport',
   'Guardian',
   'MediaAsset',
   'MediaAssetChild',
@@ -32,6 +34,7 @@ export const TENANT_SCOPED_MODELS: ReadonlySet<string> = new Set([
   'NotificationPreference',
   'OutboxEvent',
   'RefreshTokenFamily',
+  'ReportDraft',
   'Subscription',
   'TenantSettings',
   'User',
@@ -58,6 +61,7 @@ export const GLOBAL_MODELS: ReadonlySet<string> = new Set([
  * tables, and `Child` ↔ `children` survives no string normalisation.
  */
 export const TENANT_SCOPED_TABLES: ReadonlySet<string> = new Set([
+  'activity_entries',
   'attendance_amendments',
   'attendance_days',
   'attendance_events',
@@ -69,6 +73,7 @@ export const TENANT_SCOPED_TABLES: ReadonlySet<string> = new Set([
   'children',
   'classrooms',
   'consents',
+  'daily_reports',
   'guardians',
   'media_asset_children',
   'media_assets',
@@ -80,6 +85,7 @@ export const TENANT_SCOPED_TABLES: ReadonlySet<string> = new Set([
   'notifications',
   'outbox_events',
   'refresh_token_families',
+  'report_drafts',
   'subscriptions',
   'tenant_settings',
   'user_roles',

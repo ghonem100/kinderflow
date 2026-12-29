@@ -552,6 +552,18 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P2** |
 
+## DISC-045 — What the tables of Sprint 4 hold beyond Domain Part 3
+
+| Field | Content |
+|---|---|
+| Document | Domain Model Part 3 rows 20, 21, 28 and 29, and Part 8; Design System UXD-04 (DISC-007) |
+| Current implementation | Migration M-005d. A new enum, `ReportSource` (`TEMPLATE`, `AI`, `EDITED`). `daily_reports.opens` says who opened the text, and `tenant_settings.require_report_open`, on by default, is the setting of UXD-04. An authorization has a window on the clock (`window_start`, `window_end`), a signed name, and who withdrew it and why; a dose has its day, a note and a `client_event_id`. A dose is unique for its authorization and day, so two teachers cannot both give it |
+| Approved design | Names a window without its shape. Row 29 describes drafts by AI only, which arrive in Sprint 5, and lists an edit distance, left out until then |
+| Impact | Low |
+| Recommended resolution | Add the columns and the enum at the next revision |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -561,7 +573,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
 | P2 | 13 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044 (plus items contained within DISC-006/007) |
-| P3 | 18 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043 |
+| P3 | 19 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045 |
 | Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 
 **No discrepancy requires reversing an approved architectural decision.**

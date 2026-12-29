@@ -158,6 +158,8 @@ test('kf_resolver reads the named columns and nothing else, and nobody can becom
   assert.deepEqual(
     rows.map((r) => r.p),
     [
+      'activity_entries.id:SELECT',
+      'activity_entries.tenant_id:SELECT',
       'attendance_amendments.id:SELECT',
       'attendance_amendments.tenant_id:SELECT',
       'attendance_days.id:SELECT',
@@ -175,6 +177,10 @@ test('kf_resolver reads the named columns and nothing else, and nobody can becom
       'children.tenant_id:SELECT',
       'classrooms.id:SELECT',
       'classrooms.tenant_id:SELECT',
+      'daily_reports.date:SELECT',
+      'daily_reports.id:SELECT',
+      'daily_reports.status:SELECT',
+      'daily_reports.tenant_id:SELECT',
       'guardians.id:SELECT',
       'guardians.tenant_id:SELECT',
       'media_assets.attached_at:SELECT',
@@ -184,6 +190,8 @@ test('kf_resolver reads the named columns and nothing else, and nobody can becom
       'media_assets.tenant_id:SELECT',
       'medical_records.id:SELECT',
       'medical_records.tenant_id:SELECT',
+      'medication_authorizations.id:SELECT',
+      'medication_authorizations.tenant_id:SELECT',
       'organizations.deleted_at:SELECT',
       'organizations.id:SELECT',
       'organizations.slug:SELECT',

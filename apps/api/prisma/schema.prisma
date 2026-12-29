@@ -187,6 +187,15 @@ enum ReportStatus {
   @@map("report_status")
 }
 
+/// Who wrote the text of a report. A draft is never EDITED (DISC-045).
+enum ReportSource {
+  TEMPLATE
+  AI
+  EDITED
+
+  @@map("report_source")
+}
+
 /// API Contract §3.2 AttendanceEventCreateRequest.
 enum AttendanceDirection {
   CHECK_IN
@@ -465,6 +474,8 @@ model PromptVersion {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  drafts ReportDraft[]
+
   @@unique([promptId, version])
   @@map("prompt_versions")
 }
@@ -527,11 +538,13 @@ model Branch {
   updatedAt              DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt              DateTime?    @map("deleted_at") @db.Timestamptz(6)
 
-  organization   Organization    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  classrooms     Classroom[]
-  userRoles      UserRole[]
-  children       Child[]
-  attendanceDays AttendanceDay[]
+  organization    Organization    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  classrooms      Classroom[]
+  userRoles       UserRole[]
+  children        Child[]
+  attendanceDays  AttendanceDay[]
+  activityEntries ActivityEntry[]
+  dailyReports    DailyReport[]
 
   @@unique([tenantId, id])
   @@index([tenantId, status])
@@ -556,9 +569,11 @@ model Classroom {
   updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(6)
 
-  branch    Branch     @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
-  userRoles UserRole[]
-  children  Child[]
+  branch          Branch          @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  userRoles       UserRole[]
+  children        Child[]
+  activityEntries ActivityEntry[]
+  dailyReports    DailyReport[]
 
   @@unique([tenantId, id])
   /// The target of `children`: the classroom and its branch, together.
@@ -596,22 +611,24 @@ model Subscription {
 /// provisioning states every value, so the defaults live in one place.
 /// @kf-tenancy tenant-scoped
 model TenantSettings {
-  id              String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
-  tenantId        String   @unique @map("tenant_id") @db.Uuid
+  id                String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId          String   @unique @map("tenant_id") @db.Uuid
   /// BCP 47, e.g. `ar-EG`.
-  locale          String   @db.VarChar(16)
+  locale            String   @db.VarChar(16)
   /// IANA zone, e.g. `Africa/Cairo`.
-  timezone        String   @db.VarChar(64)
+  timezone          String   @db.VarChar(64)
   /// BR-18. Wall-clock times; the window may cross midnight.
-  quietHoursStart DateTime @map("quiet_hours_start") @db.Time(0)
-  quietHoursEnd   DateTime @map("quiet_hours_end") @db.Time(0)
+  quietHoursStart   DateTime @map("quiet_hours_start") @db.Time(0)
+  quietHoursEnd     DateTime @map("quiet_hours_end") @db.Time(0)
   /// 1 to 28, so that every month has the day.
-  billingCycleDay Int      @map("billing_cycle_day") @db.SmallInt
+  billingCycleDay   Int      @map("billing_cycle_day") @db.SmallInt
   /// D8 / BR-20.
-  retentionYears  Int      @map("retention_years") @db.SmallInt
-  version         Int      @default(1)
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  retentionYears    Int      @map("retention_years") @db.SmallInt
+  /// UXD-04: a report is approved only by someone who opened it.
+  requireReportOpen Boolean  @default(true) @map("require_report_open")
+  version           Int      @default(1)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
@@ -658,14 +675,17 @@ model User {
   updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt          DateTime?  @map("deleted_at") @db.Timestamptz(6)
 
-  organization        Organization?            @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  organization        Organization?              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   refreshFamilies     RefreshTokenFamily[]
   mfaEnrollments      MfaEnrollment[]
   roles               UserRole[]
   /// At most one, by partial unique index.
   guardians           Guardian[]
-  recordedAttendance  AttendanceEvent[]        @relation("EventRecorder")
-  submittedAttendance AttendanceEvent[]        @relation("EventSubmitter")
+  recordedAttendance  AttendanceEvent[]          @relation("EventRecorder")
+  submittedAttendance AttendanceEvent[]          @relation("EventSubmitter")
+  recordedActivities  ActivityEntry[]            @relation("ActivityRecorder")
+  submittedActivities ActivityEntry[]            @relation("ActivitySubmitter")
+  givenDoses          MedicationAdministration[]
   notifications       Notification[]
   notificationChoices NotificationPreference[]
 
@@ -808,6 +828,8 @@ model Child {
   documents                ChildDocument[]
   photo                    MediaAsset?               @relation(fields: [tenantId, photoMediaId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
   classroomPhotos          MediaAssetChild[]
+  activityEntries          ActivityEntry[]
+  dailyReports             DailyReport[]
   attendanceDays           AttendanceDay[]
 
   @@unique([tenantId, id])
@@ -944,11 +966,21 @@ model MedicationAuthorization {
   status         MedicationAuthorizationStatus @default(PENDING)
   startsAt       DateTime                      @map("starts_at") @db.Timestamptz(6)
   endsAt         DateTime                      @map("ends_at") @db.Timestamptz(6)
+  /// The one dose of a day is given between these, on the wall at the branch.
+  windowStart    DateTime                      @map("window_start") @db.Time(0)
+  windowEnd      DateTime                      @map("window_end") @db.Time(0)
+  instructions   String?                       @db.VarChar(500)
   signedBy       String                        @map("signed_by") @db.Uuid
   /// Points at the signature, whatever form it takes.
   signatureRef   String                        @map("signature_ref") @db.VarChar(200)
+  /// As the guardian wrote it.
+  signedName     String                        @map("signed_name") @db.VarChar(200)
+  signedAt       DateTime                      @default(now()) @map("signed_at") @db.Timestamptz(6)
   approvedBy     String?                       @map("approved_by") @db.Uuid
   approvedAt     DateTime?                     @map("approved_at") @db.Timestamptz(6)
+  revokedBy      String?                       @map("revoked_by") @db.Uuid
+  revokedAt      DateTime?                     @map("revoked_at") @db.Timestamptz(6)
+  revokeReason   String?                       @map("revoke_reason") @db.VarChar(500)
   version        Int                           @default(1)
   createdAt      DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime                      @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -972,13 +1004,21 @@ model MedicationAdministration {
   tenantId        String   @map("tenant_id") @db.Uuid
   authorizationId String   @map("authorization_id") @db.Uuid
   givenAt         DateTime @map("given_at") @db.Timestamptz(6)
+  /// The day at the branch. One dose for each day of an authorization.
+  givenOn         DateTime @map("given_on") @db.Date
   dose            String   @db.VarChar(200)
   givenBy         String   @map("given_by") @db.Uuid
+  note            String?  @db.VarChar(500)
+  /// Made on the device: the same dose sent twice is one row.
+  clientEventId   String   @map("client_event_id") @db.Uuid
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   authorization MedicationAuthorization @relation(fields: [tenantId, authorizationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  giver         User                    @relation(fields: [tenantId, givenBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
+  @@unique([tenantId, authorizationId, givenOn])
+  @@unique([tenantId, clientEventId])
   @@index([tenantId, authorizationId, givenAt])
   @@map("medication_administrations")
 }
@@ -1336,4 +1376,119 @@ model NotificationPreference {
 
   @@unique([tenantId, userId, channel, category])
   @@map("notification_preferences")
+}
+
+// ---------------------------------------------------------------------------
+// M-005d — activities and daily reports. Domain Part 3 rows 27 to 29; Domain §2.5.
+// Medication (rows 20 and 21) has its tables since M-004.
+// ---------------------------------------------------------------------------
+
+/// Domain Part 3 row 27. Something that happened to a child during the day.
+/// @kf-tenancy tenant-scoped
+model ActivityEntry {
+  id               String       @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId         String       @map("tenant_id") @db.Uuid
+  childId          String       @map("child_id") @db.Uuid
+  /// Where the child was then. They may move later.
+  branchId         String       @map("branch_id") @db.Uuid
+  classroomId      String       @map("classroom_id") @db.Uuid
+  /// The calendar day at the branch, whose report it belongs to.
+  date             DateTime     @db.Date
+  type             ActivityType
+  /// By type and version: ACTIVITY_PAYLOADS in @kf/contracts.
+  payload          Json         @db.JsonB
+  payloadVersion   Int          @map("payload_version") @db.SmallInt
+  /// By the server's clock, or the device's when the two agree.
+  occurredAt       DateTime     @map("occurred_at") @db.Timestamptz(6)
+  /// What the device's clock said, right or wrong.
+  deviceRecordedAt DateTime     @map("device_recorded_at") @db.Timestamptz(6)
+  /// Made on the device: the same entry sent twice is one row.
+  clientEventId    String       @map("client_event_id") @db.Uuid
+  deviceId         String?      @map("device_id") @db.Uuid
+  recordedBy       String       @map("recorded_by") @db.Uuid
+  /// Who sent it, when a colleague's device did: the claim about recorded_by is theirs.
+  submittedBy      String?      @map("submitted_by") @db.Uuid
+  version          Int          @default(1)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  child     Child     @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch    Branch    @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  classroom Classroom @relation(fields: [tenantId, branchId, classroomId], references: [tenantId, branchId, id], onDelete: Restrict, onUpdate: Restrict)
+  recorder  User      @relation("ActivityRecorder", fields: [tenantId, recordedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  submitter User?     @relation("ActivitySubmitter", fields: [tenantId, submittedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, clientEventId])
+  @@index([tenantId, childId, occurredAt])
+  @@index([tenantId, classroomId, occurredAt])
+  @@map("activity_entries")
+}
+
+/// Domain Part 3 row 28. One for each child and day. The states and what may follow
+/// what are held by a trigger (BR-13).
+/// @kf-tenancy tenant-scoped
+model DailyReport {
+  id            String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId      String        @map("tenant_id") @db.Uuid
+  childId       String        @map("child_id") @db.Uuid
+  branchId      String        @map("branch_id") @db.Uuid
+  classroomId   String        @map("classroom_id") @db.Uuid
+  date          DateTime      @db.Date
+  status        ReportStatus  @default(EMPTY)
+  /// NULL in one language: not written in it, and the other is shown.
+  contentAr     String?       @map("content_ar")
+  contentEn     String?       @map("content_en")
+  contentSource ReportSource? @map("content_source")
+  /// UXD-04: who opened the text as it is now, and when. User id to ISO time.
+  opens         Json          @default("{}") @db.JsonB
+  /// Why it was sent back, the last time.
+  reviewNote    String?       @map("review_note") @db.VarChar(500)
+  rejectedBy    String?       @map("rejected_by") @db.Uuid
+  rejectedAt    DateTime?     @map("rejected_at") @db.Timestamptz(6)
+  approvedBy    String?       @map("approved_by") @db.Uuid
+  approvedAt    DateTime?     @map("approved_at") @db.Timestamptz(6)
+  publishedAt   DateTime?     @map("published_at") @db.Timestamptz(6)
+  version       Int           @default(1)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child     Child         @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch    Branch        @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  classroom Classroom     @relation(fields: [tenantId, branchId, classroomId], references: [tenantId, branchId, id], onDelete: Restrict, onUpdate: Restrict)
+  drafts    ReportDraft[]
+
+  @@unique([tenantId, childId, date])
+  @@unique([tenantId, id])
+  @@index([tenantId, status, date])
+  @@index([tenantId, classroomId, date])
+  @@map("daily_reports")
+}
+
+/// Domain Part 3 row 29. What a draft was made from and by what. Immutable, by trigger.
+/// The columns about a model stay NULL for a template.
+/// @kf-tenancy tenant-scoped
+model ReportDraft {
+  id              String       @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId        String       @map("tenant_id") @db.Uuid
+  dailyReportId   String       @map("daily_report_id") @db.Uuid
+  source          ReportSource
+  contentAr       String?      @map("content_ar")
+  contentEn       String?      @map("content_en")
+  /// SHA-256 of the snapshot it was made from: the same day drafted again is the same.
+  inputHash       String       @map("input_hash") @db.Char(64)
+  promptVersionId String?      @map("prompt_version_id") @db.Uuid
+  model           String?      @db.VarChar(100)
+  inputTokens     Int?         @map("input_tokens")
+  outputTokens    Int?         @map("output_tokens")
+  /// NULL when the schedule asked for it.
+  requestedBy     String?      @map("requested_by") @db.Uuid
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  report        DailyReport    @relation(fields: [tenantId, dailyReportId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  promptVersion PromptVersion? @relation(fields: [promptVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, dailyReportId, createdAt])
+  @@map("report_drafts")
 }
