@@ -209,6 +209,11 @@ export function authHarness({ database } = {}) {
       const keys = await redis.keys('kf:ratelimit:*');
       if (keys.length) await redis.del(keys);
     },
+    /** What is kept for a request that comes twice. */
+    forgetReplies: async () => {
+      const keys = await redis.keys('kf:*idempotency:*');
+      if (keys.length) await redis.del(keys);
+    },
     forgetSessions: async () => {
       const keys = await redis.keys('kf:*session:*');
       if (keys.length) await redis.del(keys);

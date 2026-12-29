@@ -2,22 +2,27 @@ import { Module } from '@nestjs/common';
 
 import { ChildContactsModule, ChildrenModule } from '../children/index.ts';
 import { BranchLeadsModule } from '../iam/index.ts';
+import { MediaModule } from '../media/index.ts';
 import { AttendanceNotices } from './application/attendance-notices.ts';
+import { IncidentNotices } from './application/incident-notices.ts';
+import { IncidentPhotos } from './application/incident-photos.ts';
+import { IncidentsService } from './application/incidents.service.ts';
 import { InboxService } from './application/inbox.service.ts';
 import { Notifier } from './application/notifier.ts';
 import { ReportNotices } from './application/report-notices.ts';
+import { IncidentsController } from './presentation/incidents.controller.ts';
 import { NotificationsController } from './presentation/notifications.controller.ts';
 
 @Module({
-  imports: [ChildrenModule],
-  controllers: [NotificationsController],
-  providers: [InboxService],
+  imports: [ChildrenModule, MediaModule],
+  controllers: [IncidentsController, NotificationsController],
+  providers: [InboxService, IncidentPhotos, IncidentsService],
 })
 export class CommunicationModule {}
 
 /** What the module does when an event arrives. Worker process only. */
 @Module({
   imports: [BranchLeadsModule, ChildContactsModule],
-  providers: [AttendanceNotices, Notifier, ReportNotices],
+  providers: [AttendanceNotices, IncidentNotices, Notifier, ReportNotices],
 })
 export class CommunicationWorkerModule {}

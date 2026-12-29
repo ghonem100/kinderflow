@@ -20,7 +20,8 @@ Files: upload links, checking and cleaning, links to open them, storage use.
 | know how much storage a nursery uses | `StorageQuota` in Tenancy                                 |
 
 - This module knows no children. Their rules are in `modules/children/application/child-media.ts`.
-  Those of activities are in `modules/activities/application/activity-media.ts`.
+  Those of activities are in `modules/activities/application/activity-media.ts`, and
+  of incidents in `modules/communication/application/incident-photos.ts`.
 - The checked file is stored under another key than the upload, because the uploader's link
   still works for a while.
 - Deleting hides a file at once. An hourly sweep frees the storage after

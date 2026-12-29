@@ -419,11 +419,11 @@ describe('log redaction (requirement 2)', () => {
   });
 
   test('request logs carry the path but never the query string (?q= is a name search)', async () => {
-    await fetchJson(`${ctx.base}/fixture/conflict?q=Mariam&phone=0100`);
+    await fetchJson(`${ctx.base}/fixture/conflict?q=Mariam&phone=01009998877`);
     await settle();
     const text = JSON.stringify(ctx.logs.lines);
     assert.ok(text.includes('/fixture/conflict'));
-    assert.ok(!text.includes('Mariam') && !text.includes('0100'));
+    assert.ok(!text.includes('Mariam') && !text.includes('01009998877'));
   });
 });
 

@@ -34,6 +34,14 @@ const PARAMS = {
     blocked: false,
     isStaff: true,
   },
+  'serious-incident': {
+    name: 'Mona',
+    nursery: { ar: 'حضانة النور', en: 'Al Nour' },
+    child: { ar: 'ليلى', en: 'Laila' },
+    at: '2026-09-01T11:00:00Z',
+    timezone: 'Africa/Cairo',
+    isStaff: false,
+  },
 };
 
 test('every template renders in both languages, and the link is in text and HTML', () => {

@@ -366,6 +366,81 @@ export const TABLE_FIXTURES = Object.freeze([
     }),
   },
   {
+    table: 'incidents',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      child_id: refs.children.id,
+      branch_id: refs.branches.id,
+      filing_id: crypto.randomUUID(),
+      type: 'FALL',
+      severity: 'MINOR',
+      occurred_at: new Date(),
+      description: 'x',
+      filed_by: refs.users.id,
+    }),
+  },
+  {
+    table: 'incident_contacts',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      incident_id: refs.incidents.id,
+      guardian_id: refs.guardians.id,
+      outcome: 'REACHED',
+      contacted_at: new Date(),
+      recorded_by: refs.users.id,
+    }),
+  },
+  {
+    table: 'incident_acknowledgments',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      incident_id: refs.incidents.id,
+      guardian_id: refs.guardians.id,
+    }),
+  },
+  {
+    table: 'conversations',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      kind: 'OFFICE',
+      child_id: refs.children.id,
+      branch_id: refs.branches.id,
+      parent_user_id: refs.users.id,
+    }),
+  },
+  {
+    table: 'messages',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      conversation_id: refs.conversations.id,
+      sender_id: refs.users.id,
+      from_parent: true,
+      client_message_id: crypto.randomUUID(),
+      body: 'x',
+      deliver_at: new Date(),
+    }),
+  },
+  {
+    table: 'conversation_escalations',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      conversation_id: refs.conversations.id,
+      incident_id: refs.incidents.id,
+      user_id: refs.users.id,
+      reason: 'x',
+      expires_at: new Date(),
+    }),
+  },
+  {
+    table: 'announcements',
+    row: (tenantId, refs) => ({
+      tenant_id: tenantId,
+      title_en: 'x',
+      body_en: 'x',
+      author_id: refs.users.id,
+    }),
+  },
+  {
     table: 'ai_usage_daily',
     row: (tenantId) => ({ tenant_id: tenantId, date: aDay(), input_tokens: 1 }),
   },
@@ -532,6 +607,22 @@ export const ENDPOINT_PROBES = Object.freeze({
   dailyReportDraftRequest: byId('daily_reports', 'POST', '/daily-reports/{id}/request-draft'),
   dailyReportApprove: byId('daily_reports', 'POST', '/daily-reports/{id}/approve'),
   dailyReportReject: byId('daily_reports', 'POST', '/daily-reports/{id}/reject', { note: 'x' }),
+  incidentCreate: byId('children', 'POST', '/incidents', {
+    children: [{ child_id: '{id}', description: 'x' }],
+    type: 'FALL',
+    severity: 'MINOR',
+    occurred_at: '2026-09-01T06:00:00Z',
+  }),
+  incidentGet: byId('incidents', 'GET', '/incidents/{id}'),
+  incidentUpdate: byId('incidents', 'PATCH', '/incidents/{id}', { description: 'x' }),
+  incidentApprove: byId('incidents', 'POST', '/incidents/{id}/approve'),
+  incidentAcknowledge: byId('incidents', 'POST', '/incidents/{id}/acknowledge'),
+  incidentContactCreate: byId('incidents', 'POST', '/incidents/{id}/contacts', {
+    guardian_id: SOME_ID,
+    outcome: 'REACHED',
+    contacted_at: '2026-09-01T06:00:00Z',
+  }),
+  incidentClose: byId('incidents', 'POST', '/incidents/{id}/close', { note: 'x' }),
   childFeedList: byId('children', 'GET', '/children/{id}/feed'),
   childDailyReportList: byId('children', 'GET', '/children/{id}/daily-reports'),
   childDailyReportGet: byId('children', 'GET', '/children/{id}/daily-reports/2026-09-01'),
@@ -615,14 +706,6 @@ export const ENDPOINT_PROBES = Object.freeze({
 export const NOT_SERVED = Object.freeze([
   'authMfaEnroll',
   'authMfaVerify',
-  'incidentCreate',
-  'incidentList',
-  'incidentGet',
-  'incidentUpdate',
-  'incidentApprove',
-  'incidentAcknowledge',
-  'incidentContactCreate',
-  'incidentClose',
   'conversationList',
   'conversationCreate',
   'conversationGet',
@@ -673,6 +756,8 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   childList: 'a foreign branch in the filter gives an empty list; children.integration.mjs',
   childCreate:
     'a foreign branch, classroom or guardian in the body is refused; children.integration.mjs',
+  incidentList:
+    'a foreign branch or child in the filter gives an empty list; incidents.integration.mjs',
   attendanceDayList:
     'a foreign branch in the filter gives an empty list; attendance-days.integration.mjs',
   attendanceEventSync: 'a foreign child is REJECTED on its own; sync.integration.mjs',
