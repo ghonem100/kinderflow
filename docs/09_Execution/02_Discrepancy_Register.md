@@ -504,6 +504,18 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-041 — Attendance notifies people two sprints before notifications exist
+
+| Field | Content |
+|---|---|
+| Document | `KF-S3-ATT-009` vs. `KF-S5-NOTIF-001` to `-004`; Domain Model Part 3 rows 47 and 48; API Contract §2.12 |
+| Current implementation | Migration M-005b creates `notifications` and `notification_preferences` now. Attendance writes `IN_APP` notifications, and a safety alert also goes out by email. A new enum, `NotificationCategory` (`SAFETY`, `ATTENDANCE`): a check in the database keeps `SAFETY` from being switched off |
+| Approved design | Puts both tables in Sprint 5. Names a category without listing its members |
+| Impact | Medium until Sprint 5: nothing shows the notifications in the app yet (`GET /notifications` is `KF-S5-NOTIF-003`), so of all this a parent sees only the emailed safety alert. Old rows are not deleted yet either |
+| Recommended resolution | Sprint 5 adds the list, push, SMS, retries with an alert, the cleanup and the other categories. Add the enum to Part 8 at its next revision |
+| ADR required | No |
+| Priority | **P2** |
+
 ---
 
 ## Summary
@@ -512,7 +524,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
-| P2 | 10 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038 (plus items contained within DISC-006/007) |
+| P2 | 11 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041 (plus items contained within DISC-006/007) |
 | P3 | 17 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040 |
 | Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 

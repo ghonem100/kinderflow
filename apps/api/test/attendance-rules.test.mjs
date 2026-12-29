@@ -44,6 +44,19 @@ test('KF-S3-SYNC-003 — the same thing within two minutes is a repeat, later it
   assert.equal(repeat('07:00:40', OUT), null);
 });
 
+test('a child who leaves and is back within two minutes is not a repeat', () => {
+  const day = [entry(IN, '08:00:00'), entry(OUT, '08:01:00')];
+  const back = entry(IN, '08:01:30');
+  const judged = (entries, event) =>
+    judge({ event, entries, refused: null, mayRecord: true, dayClosed: false, clockIsOff: false });
+  assert.deepEqual(judged(day, back), { kind: 'apply' });
+  assert.deepEqual(judged(day, entry(OUT, '08:01:30')), { kind: 'repeats', entry: day[1] });
+  assert.deepEqual(judged([...day, back], entry(IN, '08:01:40')), {
+    kind: 'repeats',
+    entry: back,
+  });
+});
+
 test('the first reason that applies is the one a manager sees', () => {
   const plain = {
     event: entry(OUT, '14:00'),

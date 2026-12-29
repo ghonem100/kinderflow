@@ -24,6 +24,16 @@ const PARAMS = {
     change: 'removed',
     waiting: false,
   },
+  'pickup-refused': {
+    name: 'Mona',
+    nursery: { ar: 'حضانة النور', en: 'Al Nour' },
+    child: { ar: 'ليلى', en: 'Laila' },
+    person: null,
+    at: '2026-09-01T11:00:00Z',
+    timezone: 'Africa/Cairo',
+    blocked: false,
+    isStaff: true,
+  },
 };
 
 test('every template renders in both languages, and the link is in text and HTML', () => {

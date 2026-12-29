@@ -214,6 +214,13 @@ export type SyncStatus = (typeof SYNC_STATUS)[number];
 export const NOTIFICATION_CHANNEL = ['IN_APP', 'PUSH', 'EMAIL', 'SMS'] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNEL)[number];
 
+/**
+ * What a notification is about (DISC-041). Nobody can switch SAFETY off (API Contract
+ * §2.12). The sprints that send others add them.
+ */
+export const NOTIFICATION_CATEGORY = ['SAFETY', 'ATTENDANCE'] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORY)[number];
+
 /** Domain Model §2.4 L. Whether a day needs review is a flag beside it. */
 export const ATTENDANCE_DAY_STATUS = ['OPEN', 'CLOSED'] as const;
 export type AttendanceDayStatus = (typeof ATTENDANCE_DAY_STATUS)[number];
@@ -285,4 +292,5 @@ export const ENUMS = Object.freeze({
   AttendanceDayStatus: ATTENDANCE_DAY_STATUS,
   AttendanceAmendmentKind: ATTENDANCE_AMENDMENT_KIND,
   AttendanceAmendmentStatus: ATTENDANCE_AMENDMENT_STATUS,
+  NotificationCategory: NOTIFICATION_CATEGORY,
 }) satisfies Record<string, readonly string[]>;

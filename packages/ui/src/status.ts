@@ -252,6 +252,10 @@ export const STATUS = {
     APPROVED: as('success', CircleCheck, 'معتمد', 'Approved'),
     REJECTED: as('danger', CircleX, 'مرفوض', 'Rejected'),
   },
+  NotificationCategory: {
+    SAFETY: as('danger', ShieldAlert, 'السلامة', 'Safety'),
+    ATTENDANCE: as('neutral', Clock, 'الحضور والانصراف', 'Attendance'),
+  },
 } as const satisfies {
   readonly [E in StatusEnum]: Readonly<Record<StatusValue<E>, StatusPresentation>>;
 };

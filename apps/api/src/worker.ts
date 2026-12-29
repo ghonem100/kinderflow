@@ -21,6 +21,7 @@ import { Logger } from 'nestjs-pino';
 
 import { AttendanceWorkerModule } from './modules/attendance/index.ts';
 import { ChildrenWorkerModule } from './modules/children/index.ts';
+import { CommunicationWorkerModule } from './modules/communication/index.ts';
 import { MediaWorkerModule } from './modules/media/index.ts';
 import { AuditModule } from './shared-kernel/audit/audit.module.ts';
 import { ConfigModule } from './shared-kernel/config/config.module.ts';
@@ -61,6 +62,7 @@ try {
     MailModule,
     AttendanceWorkerModule,
     ChildrenWorkerModule,
+    CommunicationWorkerModule,
     MediaWorkerModule,
   ],
 })

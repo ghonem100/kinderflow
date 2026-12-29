@@ -14,12 +14,15 @@ export class StaffReach {
     private readonly permissions: RolePermissions,
   ) {}
 
-  /** Inside a unit of work. Null when the nursery does not know this person. */
+  /**
+   * Inside a unit of work. An account that is locked for a while keeps its reach. Null when the nursery does not know this person.
+   */
   async of(userId: string, permission: PermissionCode): Promise<Access | null> {
     const account = await this.accounts.find(userId);
     if (!account) return null;
-    const grants =
-      account.status === 'ACTIVE' ? await this.permissions.holding(account.grants, permission) : [];
+    const grants = ['ACTIVE', 'LOCKED'].includes(account.status)
+      ? await this.permissions.holding(account.grants, permission)
+      : [];
     return new Access(
       grants.flatMap((grant) => scopesOf([grant]).map((scope) => ({ ...scope, role: grant.role }))),
       userId,
