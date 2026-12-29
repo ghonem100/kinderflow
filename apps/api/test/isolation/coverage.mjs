@@ -508,6 +508,18 @@ export const ENDPOINT_PROBES = Object.freeze({
     decision: 'reject',
     reason: 'x',
   }),
+  activityEntryCreate: byId('children', 'POST', '/activity-entries', {
+    child_id: '{id}',
+    client_event_id: SOME_ID,
+    type: 'MOOD',
+    payload: { mood: 'HAPPY' },
+    device_recorded_at: '2026-09-01T06:00:00Z',
+  }),
+  activityEntryUpdate: byId('activity_entries', 'PATCH', '/activity-entries/{id}', {
+    payload: { mood: 'CALM' },
+  }),
+  activityEntryRemove: byId('activity_entries', 'DELETE', '/activity-entries/{id}'),
+  classroomActivityList: byId('classrooms', 'GET', '/classrooms/{id}/activity-entries'),
   childDocumentList: byId('children', 'GET', '/children/{id}/documents'),
   childDocumentCreate: byId('children', 'POST', '/children/{id}/documents', {
     type: 'OTHER',
@@ -539,11 +551,6 @@ export const ENDPOINT_PROBES = Object.freeze({
 export const NOT_SERVED = Object.freeze([
   'authMfaEnroll',
   'authMfaVerify',
-  'activityEntryBatchCreate',
-  'activityEntryCreate',
-  'activityEntryRemove',
-  'activityEntrySync',
-  'activityEntryUpdate',
   'childDailyReportGet',
   'childDailyReportList',
   'childFeedList',
@@ -552,7 +559,6 @@ export const NOT_SERVED = Object.freeze([
   'childMedicationAuthorizationCreate',
   'childMedicationAuthorizationList',
   'childMedicationAuthorizationRevoke',
-  'classroomActivityList',
   'classroomCareDueGet',
   'dailyReportApprove',
   'dailyReportDraftRequest',
@@ -595,6 +601,8 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   attendanceDayList:
     'a foreign branch in the filter gives an empty list; attendance-days.integration.mjs',
   attendanceEventSync: 'a foreign child is REJECTED on its own; sync.integration.mjs',
+  activityEntryBatchCreate: 'a foreign child is REJECTED on its own; activities.integration.mjs',
+  activityEntrySync: 'one path with activityEntryBatchCreate; activities.integration.mjs',
   attendanceReviewList: 'a foreign branch in the filter gives an empty list; sync.integration.mjs',
   syncStateGet: 'a foreign branch in the query is 403 SCOPE_DENIED; sync.integration.mjs',
   attendanceAmendmentList:

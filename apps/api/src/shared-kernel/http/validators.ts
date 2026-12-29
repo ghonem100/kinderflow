@@ -6,8 +6,10 @@ import {
   IsObject,
   IsString,
   IsTimeZone,
+  isUUID,
   Length,
   Matches,
+  ValidateBy,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
@@ -54,6 +56,18 @@ export const IsTimeOfDay = (): PropertyDecorator =>
 
 export const IsZone = (): PropertyDecorator =>
   applyDecorators(IsString(), Length(1, 64), IsTimeZone());
+
+/** Events of a sync. Each is checked on its own later, so here it only needs its id. */
+export const IsEventList = (): PropertyDecorator =>
+  ValidateBy({
+    name: 'eventList',
+    validator: {
+      validate: (value) => Array.isArray(value) && value.every(isEvent),
+      defaultMessage: () => 'each event needs a client_event_id',
+    },
+  });
+const isEvent = (it: unknown): boolean =>
+  typeof it === 'object' && it !== null && 'client_event_id' in it && isUUID(it.client_event_id);
 
 export class NameDto {
   @IsString()

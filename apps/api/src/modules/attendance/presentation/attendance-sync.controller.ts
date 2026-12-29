@@ -11,11 +11,11 @@ import {
   Res,
 } from '@nestjs/common';
 import { OPERATIONS } from '@kf/contracts';
-import { isISO8601 } from 'class-validator';
 import type { Request, Response } from 'express';
 
 import { ApiContract, fromContract } from '../../../shared-kernel/auth/api-contract.decorator.ts';
 import { accessOf, principalOf, tenantOf } from '../../../shared-kernel/auth/principal.ts';
+import { deviceTimeOf } from '../../../shared-kernel/http/device-time.ts';
 import { Idempotency, idempotencyKeyOf } from '../../../shared-kernel/http/idempotency.ts';
 import { IdParamPipe } from '../../../shared-kernel/http/id-param.pipe.ts';
 import { Paginator } from '../../../shared-kernel/http/pagination.ts';
@@ -59,7 +59,7 @@ export class AttendanceSyncController {
     };
     const batch = {
       deviceId: body.device_id,
-      deviceTime: new Date(sentAt(req) ?? body.device_time),
+      deviceTime: new Date(deviceTimeOf(req) ?? body.device_time),
       events: body.events,
     };
     return this.idempotency.run(request, res, async () => {
@@ -103,12 +103,4 @@ export class AttendanceSyncController {
     });
     return { data: dayDetailView(detail) };
   }
-}
-
-/** A batch that is sent again repeats its body, so the time in it may be old. */
-function sentAt(req: Request): string | undefined {
-  const time = req.header('x-device-time');
-  return time !== undefined && isISO8601(time, { strict: true }) && !Number.isNaN(Date.parse(time))
-    ? time
-    : undefined;
 }
