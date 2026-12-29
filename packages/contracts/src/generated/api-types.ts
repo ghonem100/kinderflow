@@ -3092,10 +3092,10 @@ export interface components {
         /** @enum {string} */
         MediaStatus: "UPLOADING" | "PROCESSING" | "READY" | "QUARANTINED" | "PURGED";
         /**
-         * @description What the file belongs to. `owner_id` is the child for the first three, then the classroom and the activity. Only its author adds photos to an activity, until the report of the day is approved. Nobody uploads a `report_export`: `POST /analytics/exports` makes it, and its owner is the person who asked.
+         * @description What the file belongs to. `owner_id` is the child for the first three, then the classroom, the activity and the incident. Only its author adds photos to an activity, until the report of the day is approved. Whoever may file an incident adds photos to one, until its approval. Nobody uploads a `report_export`: `POST /analytics/exports` makes it, and its owner is the person who asked.
          * @enum {string}
          */
-        MediaOwnerType: "child_photo" | "pickup_photo" | "child_document" | "classroom_photo" | "activity_entry" | "report_export";
+        MediaOwnerType: "child_photo" | "pickup_photo" | "child_document" | "classroom_photo" | "activity_entry" | "incident" | "report_export";
         MediaFile: {
             id: components["schemas"]["Uuid"];
             status: components["schemas"]["MediaStatus"];

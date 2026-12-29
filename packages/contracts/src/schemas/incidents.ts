@@ -1,15 +1,17 @@
 /** §2.9 request schemas. */
 import { z } from 'zod';
 
-import { INCIDENT_SEVERITY } from '../enums.js';
+import { INCIDENT_CONTACT_OUTCOME, INCIDENT_SEVERITY, INCIDENT_TYPE } from '../enums.js';
 import { uuidSchema } from './common.js';
 
-/** It joins `ENUMS` with the table that stores it. */
-const type = z.enum(['FALL', 'INJURY', 'BITE', 'ALLERGY', 'ILLNESS', 'BEHAVIOR', 'OTHER']);
 /** Spaces alone are not a text. */
 const text = (max: number) => z.string().min(1).max(max).regex(/\S/);
 const time = z.iso.datetime({ offset: true });
-const facts = { type, severity: z.enum(INCIDENT_SEVERITY), occurred_at: time };
+const facts = {
+  type: z.enum(INCIDENT_TYPE),
+  severity: z.enum(INCIDENT_SEVERITY),
+  occurred_at: time,
+};
 
 export const incidentCreateRequestSchema = z.object({
   children: z
@@ -37,7 +39,7 @@ export type IncidentUpdateRequestInput = z.infer<typeof incidentUpdateRequestSch
 
 export const incidentContactCreateRequestSchema = z.object({
   guardian_id: uuidSchema,
-  outcome: z.enum(['REACHED', 'MISSED']),
+  outcome: z.enum(INCIDENT_CONTACT_OUTCOME),
   contacted_at: time,
   note: text(500).nullable().optional(),
 });

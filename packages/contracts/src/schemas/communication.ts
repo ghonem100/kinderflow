@@ -1,6 +1,7 @@
 /** §2.12 request schemas. */
 import { z } from 'zod';
 
+import { CONVERSATION_KIND, NOTIFICATION_CATEGORY, NOTIFICATION_CHANNEL } from '../enums.js';
 import { uuidSchema } from './common.js';
 
 export const notificationMarkReadRequestSchema = z.object({
@@ -8,16 +9,8 @@ export const notificationMarkReadRequestSchema = z.object({
 });
 export type NotificationMarkReadRequestInput = z.infer<typeof notificationMarkReadRequestSchema>;
 
-/** The enums join `ENUMS` with the tables that store them. */
-const category = z.enum([
-  'SAFETY',
-  'ATTENDANCE',
-  'REPORTS',
-  'INCIDENTS',
-  'MESSAGES',
-  'ANNOUNCEMENTS',
-]);
-const channel = z.enum(['IN_APP', 'PUSH', 'EMAIL', 'SMS']);
+const category = z.enum(NOTIFICATION_CATEGORY);
+const channel = z.enum(NOTIFICATION_CHANNEL);
 
 export const notificationPreferencesUpdateRequestSchema = z.object({
   preferences: z
@@ -43,7 +36,7 @@ export type PushSubscriptionCreateRequestInput = z.infer<
 
 export const conversationCreateRequestSchema = z.object({
   child_id: uuidSchema,
-  kind: z.enum(['TEACHER', 'OFFICE']),
+  kind: z.enum(CONVERSATION_KIND),
   person_id: uuidSchema.optional(),
 });
 export type ConversationCreateRequestInput = z.infer<typeof conversationCreateRequestSchema>;

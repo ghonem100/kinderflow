@@ -43,6 +43,17 @@ export interface MailParams {
     /** For the manager and not for a guardian. */
     readonly isStaff: boolean;
   };
+  /** Without what happened: an email is read over shoulders. */
+  readonly 'serious-incident': {
+    readonly name: string;
+    readonly nursery: Bilingual;
+    readonly child: Bilingual;
+    /** An ISO time, shown on the clock of the branch. */
+    readonly at: string;
+    readonly timezone: string;
+    /** For the manager, who has to approve it, and not for a guardian. */
+    readonly isStaff: boolean;
+  };
 }
 export type MailTemplate = keyof MailParams;
 
@@ -200,6 +211,28 @@ const TEMPLATES: { readonly [T in MailTemplate]: Renderer<T> } = {
             ? 'Look into it and contact the guardian.'
             : 'Find out right away where the child is. Then decide on the event in the review queue.'
           : `If you did not know about this, call ${nursery.en} right away.`,
+      ],
+    }),
+  },
+  'serious-incident': {
+    ar: ({ name, nursery, child, isStaff, ...when }) => ({
+      subject: `تنبيه سلامة: بلاغ حادث يخص ${child.ar}`,
+      paragraphs: [
+        `مرحبًا ${name}،`,
+        `سجّلت ${nursery.ar} بلاغًا عن حادث يخص ${child.ar}، بتاريخ ${timeOf('ar-EG-u-nu-latn', when)}.`,
+        isStaff
+          ? 'افتح قائمة المراجعة في KinderFlow لاعتماد البلاغ وتسجيل الاتصال بولي الأمر.'
+          : `افتح KinderFlow لقراءة التفاصيل وتأكيد الاطلاع، أو اتصل بإدارة ${nursery.ar}.`,
+      ],
+    }),
+    en: ({ name, nursery, child, isStaff, ...when }) => ({
+      subject: `Safety alert: an incident with ${child.en}`,
+      paragraphs: [
+        `Hello ${name},`,
+        `${nursery.en} recorded an incident with ${child.en} on ${timeOf('en-GB', when)}.`,
+        isStaff
+          ? 'Open the review queue in KinderFlow to approve the report and to record the call to the family.'
+          : `Open KinderFlow to read what happened and to confirm that you did, or call ${nursery.en}.`,
       ],
     }),
   },

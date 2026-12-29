@@ -2,6 +2,7 @@ import {
   Archive,
   Baby,
   Ban,
+  Bandage,
   Banknote,
   Bell,
   BellRing,
@@ -47,6 +48,7 @@ import {
   Sparkles,
   StickyNote,
   Syringe,
+  Thermometer,
   Trash2,
   TriangleAlert,
   Undo2,
@@ -136,6 +138,23 @@ export const STATUS = {
     NOTIFIED: as('info', Bell, 'تم إبلاغ ولي الأمر', 'Guardian notified'),
     ACKNOWLEDGED: as('success', CheckCheck, 'تم الاطلاع', 'Acknowledged'),
     CLOSED: as('neutral', Lock, 'مغلق', 'Closed'),
+  },
+  IncidentType: {
+    FALL: as('neutral', TriangleAlert, 'سقوط', 'Fall'),
+    INJURY: as('neutral', Bandage, 'إصابة', 'Injury'),
+    BITE: as('neutral', Bandage, 'عضّة', 'Bite'),
+    ALLERGY: as('neutral', Thermometer, 'حساسية', 'Allergy'),
+    ILLNESS: as('neutral', Thermometer, 'مرض', 'Illness'),
+    BEHAVIOR: as('neutral', Smile, 'سلوك', 'Behaviour'),
+    OTHER: as('neutral', Ellipsis, 'أخرى', 'Other'),
+  },
+  IncidentContactOutcome: {
+    REACHED: as('success', CircleCheck, 'تم الرد', 'Reached'),
+    MISSED: as('warning', CircleX, 'لم يتم الرد', 'No answer'),
+  },
+  ConversationKind: {
+    TEACHER: as('neutral', BookOpen, 'المعلمة', 'Teacher'),
+    OFFICE: as('neutral', Landmark, 'إدارة الفرع', 'Branch office'),
   },
   ReportStatus: {
     EMPTY: as('neutral', Circle, 'فارغ', 'Empty'),
@@ -263,6 +282,9 @@ export const STATUS = {
     SAFETY: as('danger', ShieldAlert, 'السلامة', 'Safety'),
     ATTENDANCE: as('neutral', Clock, 'الحضور والانصراف', 'Attendance'),
     REPORTS: as('neutral', FilePen, 'التقارير اليومية', 'Daily reports'),
+    INCIDENTS: as('neutral', TriangleAlert, 'الحوادث', 'Incidents'),
+    MESSAGES: as('neutral', Send, 'الرسائل', 'Messages'),
+    ANNOUNCEMENTS: as('neutral', Bell, 'الإعلانات', 'Announcements'),
   },
 } as const satisfies {
   readonly [E in StatusEnum]: Readonly<Record<StatusValue<E>, StatusPresentation>>;

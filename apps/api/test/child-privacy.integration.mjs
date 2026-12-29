@@ -38,6 +38,9 @@ const SECRET = {
   unpublishedNote: 'NOTE-OF-AN-OPEN-DAY',
   reviewNote: 'NOTE-OF-THE-REVIEWER',
   medication: 'NAME-OF-THE-MEDICATION',
+  incident: 'TEXT-OF-AN-APPROVED-INCIDENT',
+  filedIncident: 'TEXT-OF-A-FILED-INCIDENT',
+  closeNote: 'NOTE-OF-A-CLOSED-INCIDENT',
 };
 const MANAGERS = ['OWNER', 'BRANCH_MANAGER'];
 const FAMILY = ['PARENT'];
@@ -72,6 +75,13 @@ const ALLOWED = {
     childMedicationAdministrationList: [...MANAGERS, 'TEACHER', ...FAMILY],
     childFeedList: [...REPORT_STAFF, ...FAMILY],
   },
+  // BR-14: the family gets what was approved, and nothing of the review.
+  incident: {
+    incidentList: [...REPORT_STAFF, ...FAMILY],
+    incidentGet: [...REPORT_STAFF, ...FAMILY],
+  },
+  filedIncident: { incidentList: REPORT_STAFF },
+  closeNote: { incidentList: REPORT_STAFF, incidentGet: REPORT_STAFF },
 };
 
 /** The reads about a child, with everything asked for that can be asked for. */
@@ -98,6 +108,8 @@ const READS = {
   childMedicationAuthorizationList: ({ child }) => `/children/${child}/medication-authorizations`,
   childMedicationAdministrationList: ({ child }) => `/children/${child}/medication-administrations`,
   classroomCareDueGet: ({ room }) => `/classrooms/${room}/care-due`,
+  incidentList: () => '/incidents',
+  incidentGet: ({ incident }) => `/incidents/${incident}`,
   mediaGet: ({ document }) => `/media/${document}`,
   classroomRosterGet: ({ room }) => `/classrooms/${room}/roster`,
 };
@@ -210,7 +222,35 @@ before(async () => {
     ),
     201,
   );
-  records = { child: child.id, guardian: guardian.id, document, room, report, medication };
+  const fileIncident = async (description) => {
+    const [row] = await kf.sql(
+      `INSERT INTO incidents (tenant_id, child_id, branch_id, classroom_id, filing_id, type,
+                              severity, occurred_at, description, filed_by)
+       VALUES ($1, $2, $3, $4, $5, 'FALL', 'MINOR', now(), $6, $7) RETURNING id`,
+      [id, child.id, branch, room, randomUUID(), description, author.id],
+    );
+    return row.id;
+  };
+  await fileIncident(SECRET.filedIncident);
+  const incident = await fileIncident(SECRET.incident);
+  await kf.sql(
+    `UPDATE incidents SET status = 'APPROVED', approved_at = now(), approved_by = $2 WHERE id = $1`,
+    [incident, author.id],
+  );
+  await kf.sql(
+    `UPDATE incidents SET status = 'CLOSED', closed_at = now(), closed_by = $2, close_note = $3
+      WHERE id = $1`,
+    [incident, author.id, SECRET.closeNote],
+  );
+  records = {
+    incident,
+    child: child.id,
+    guardian: guardian.id,
+    document,
+    room,
+    report,
+    medication,
+  };
   people = {
     OWNER: owner,
     BRANCH_MANAGER: manager,
@@ -226,7 +266,7 @@ test('the list of reads is complete', () => {
   const missing = OPERATIONS.filter(
     ({ operationId, method }) =>
       method.toUpperCase() === 'GET' &&
-      /^(child|guardian|pickup|media|dailyReport|classroomActivity|classroomCare|medication)/.test(
+      /^(child|guardian|pickup|media|dailyReport|classroomActivity|classroomCare|medication|incident)/.test(
         operationId,
       ) &&
       !NOT_SERVED.includes(operationId) &&

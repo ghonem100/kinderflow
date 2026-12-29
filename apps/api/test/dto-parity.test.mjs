@@ -23,6 +23,10 @@ import {
   exportRequestSchema,
   loginRequestSchema,
   notificationMarkReadRequestSchema,
+  incidentCloseRequestSchema,
+  incidentContactCreateRequestSchema,
+  incidentCreateRequestSchema,
+  incidentUpdateRequestSchema,
   medicationAdministrationCreateRequestSchema,
   medicationAuthorizationCreateRequestSchema,
   medicationAuthorizationRevokeRequestSchema,
@@ -61,6 +65,12 @@ import {
   ActivitySyncDto,
 } from '../dist/modules/activities/presentation/activities.dto.js';
 import { ExportRequestDto } from '../dist/modules/activities/presentation/exports.controller.js';
+import {
+  IncidentCloseDto,
+  IncidentContactCreateDto,
+  IncidentCreateDto,
+  IncidentUpdateDto,
+} from '../dist/modules/communication/presentation/incidents.dto.js';
 import { MarkReadDto } from '../dist/modules/communication/presentation/notifications.dto.js';
 import {
   AuthorizationCreateDto,
@@ -789,6 +799,77 @@ CASES.push({
   },
   optional: ['branch_id'],
 });
+
+const readable = (max) => {
+  const { valid, invalid } = text(1, max);
+  return { valid, invalid: [...invalid, '   ', '\n'] };
+};
+const HURT_CHILD = { child_id: BRANCH_ID, description: 'x' };
+const INCIDENT = {
+  type: { valid: ['FALL', 'BITE'], invalid: ['fall', '', 1, null] },
+  severity: { valid: ['MINOR', 'SERIOUS'], invalid: ['HIGH', '', null] },
+  occurred_at: INSTANT,
+};
+CASES.push(
+  {
+    dto: IncidentCreateDto,
+    schema: incidentCreateRequestSchema,
+    body: {
+      children: [HURT_CHILD],
+      type: 'FALL',
+      severity: 'MINOR',
+      occurred_at: INSTANT.valid[0],
+    },
+    fields: {
+      ...INCIDENT,
+      children: {
+        valid: [[{ ...HURT_CHILD, actions_taken: null }], [{ ...HURT_CHILD, actions_taken: 'x' }]],
+        invalid: [
+          [],
+          [HURT_CHILD, HURT_CHILD],
+          [{ child_id: BRANCH_ID }],
+          [{ ...HURT_CHILD, description: ' ' }],
+          [{ ...HURT_CHILD, description: 'x'.repeat(2001) }],
+          [{ ...HURT_CHILD, actions_taken: '' }],
+          [null],
+          HURT_CHILD,
+          null,
+        ],
+      },
+    },
+    optional: [],
+  },
+  {
+    dto: IncidentUpdateDto,
+    schema: incidentUpdateRequestSchema,
+    body: {},
+    fields: {
+      ...INCIDENT,
+      description: readable(2000),
+      actions_taken: nullable(readable(2000)),
+    },
+    optional: [],
+  },
+  {
+    dto: IncidentContactCreateDto,
+    schema: incidentContactCreateRequestSchema,
+    body: { guardian_id: BRANCH_ID, outcome: 'REACHED', contacted_at: INSTANT.valid[0] },
+    fields: {
+      guardian_id: ID,
+      outcome: { valid: ['MISSED'], invalid: ['CALLED', '', null] },
+      contacted_at: INSTANT,
+      note: nullable(readable(500)),
+    },
+    optional: [],
+  },
+  {
+    dto: IncidentCloseDto,
+    schema: incidentCloseRequestSchema,
+    body: { note: 'x' },
+    fields: { note: readable(500) },
+    optional: [],
+  },
+);
 
 const pipe = createValidationPipe();
 const accepts = (metatype, body) =>

@@ -22,6 +22,10 @@ export const IfPresent = (): PropertyDecorator =>
 export const IsNested = (type: () => new () => object): PropertyDecorator =>
   applyDecorators(IsObject(), ValidateNested(), Type(type));
 
+/** Something to read: spaces alone are not. */
+export const IsText = (max: number): PropertyDecorator =>
+  applyDecorators(IsString(), Length(1, max), Matches(/\S/));
+
 export const IsPhone = (): PropertyDecorator =>
   applyDecorators(IsString(), Matches(/^\+?[0-9][0-9 ()-]{3,18}$/));
 

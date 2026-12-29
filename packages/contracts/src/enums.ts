@@ -86,6 +86,26 @@ export type ActivityType = (typeof ACTIVITY_TYPE)[number];
 export const INCIDENT_SEVERITY = ['MINOR', 'SERIOUS'] as const;
 export type IncidentSeverity = (typeof INCIDENT_SEVERITY)[number];
 
+/** What happened. API Contract §2.9. */
+export const INCIDENT_TYPE = [
+  'FALL',
+  'INJURY',
+  'BITE',
+  'ALLERGY',
+  'ILLNESS',
+  'BEHAVIOR',
+  'OTHER',
+] as const;
+export type IncidentType = (typeof INCIDENT_TYPE)[number];
+
+/** BR-14: whether a phone call reached the family. */
+export const INCIDENT_CONTACT_OUTCOME = ['REACHED', 'MISSED'] as const;
+export type IncidentContactOutcome = (typeof INCIDENT_CONTACT_OUTCOME)[number];
+
+/** DISC-047: with one teacher, or with whoever answers for the office of the branch. */
+export const CONVERSATION_KIND = ['TEACHER', 'OFFICE'] as const;
+export type ConversationKind = (typeof CONVERSATION_KIND)[number];
+
 /** Incident lifecycle. Domain Model §2.6 L. */
 export const INCIDENT_STATUS = [
   'FILED',
@@ -223,9 +243,16 @@ export type NotificationChannel = (typeof NOTIFICATION_CHANNEL)[number];
 
 /**
  * What a notification is about (DISC-041). Nobody can switch SAFETY off (API Contract
- * §2.12). The sprints that send others add them.
+ * §2.12).
  */
-export const NOTIFICATION_CATEGORY = ['SAFETY', 'ATTENDANCE', 'REPORTS'] as const;
+export const NOTIFICATION_CATEGORY = [
+  'SAFETY',
+  'ATTENDANCE',
+  'REPORTS',
+  'INCIDENTS',
+  'MESSAGES',
+  'ANNOUNCEMENTS',
+] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORY)[number];
 
 /** Domain Model §2.4 L. Whether a day needs review is a flag beside it. */
@@ -278,6 +305,9 @@ export const ENUMS = Object.freeze({
   ActivityType: ACTIVITY_TYPE,
   IncidentSeverity: INCIDENT_SEVERITY,
   IncidentStatus: INCIDENT_STATUS,
+  IncidentType: INCIDENT_TYPE,
+  IncidentContactOutcome: INCIDENT_CONTACT_OUTCOME,
+  ConversationKind: CONVERSATION_KIND,
   ReportStatus: REPORT_STATUS,
   ReportSource: REPORT_SOURCE,
   AttendanceDirection: ATTENDANCE_DIRECTION,

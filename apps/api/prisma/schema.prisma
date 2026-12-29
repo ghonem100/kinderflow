@@ -104,6 +104,9 @@ enum NotificationCategory {
   SAFETY
   ATTENDANCE
   REPORTS
+  INCIDENTS
+  MESSAGES
+  ANNOUNCEMENTS
 
   @@map("notification_category")
 }
@@ -163,6 +166,35 @@ enum IncidentSeverity {
   SERIOUS
 
   @@map("incident_severity")
+}
+
+/// What happened. API Contract §2.9.
+enum IncidentType {
+  FALL
+  INJURY
+  BITE
+  ALLERGY
+  ILLNESS
+  BEHAVIOR
+  OTHER
+
+  @@map("incident_type")
+}
+
+/// BR-14: whether a phone call reached the family.
+enum IncidentContactOutcome {
+  REACHED
+  MISSED
+
+  @@map("incident_contact_outcome")
+}
+
+/// DISC-047: with one teacher, or with whoever answers for the office.
+enum ConversationKind {
+  TEACHER
+  OFFICE
+
+  @@map("conversation_kind")
 }
 
 /// Incident lifecycle. Domain §2.6.
@@ -547,6 +579,9 @@ model Branch {
   attendanceDays  AttendanceDay[]
   activityEntries ActivityEntry[]
   dailyReports    DailyReport[]
+  incidents       Incident[]
+  conversations   Conversation[]
+  announcements   Announcement[]
 
   @@unique([tenantId, id])
   @@index([tenantId, status])
@@ -576,6 +611,8 @@ model Classroom {
   children        Child[]
   activityEntries ActivityEntry[]
   dailyReports    DailyReport[]
+  incidents       Incident[]
+  announcements   Announcement[]
 
   @@unique([tenantId, id])
   /// The target of `children`: the classroom and its branch, together.
@@ -681,19 +718,27 @@ model User {
   updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt          DateTime?  @map("deleted_at") @db.Timestamptz(6)
 
-  organization        Organization?              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  refreshFamilies     RefreshTokenFamily[]
-  mfaEnrollments      MfaEnrollment[]
-  roles               UserRole[]
+  organization         Organization?              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  refreshFamilies      RefreshTokenFamily[]
+  mfaEnrollments       MfaEnrollment[]
+  roles                UserRole[]
   /// At most one, by partial unique index.
-  guardians           Guardian[]
-  recordedAttendance  AttendanceEvent[]          @relation("EventRecorder")
-  submittedAttendance AttendanceEvent[]          @relation("EventSubmitter")
-  recordedActivities  ActivityEntry[]            @relation("ActivityRecorder")
-  submittedActivities ActivityEntry[]            @relation("ActivitySubmitter")
-  givenDoses          MedicationAdministration[]
-  notifications       Notification[]
-  notificationChoices NotificationPreference[]
+  guardians            Guardian[]
+  recordedAttendance   AttendanceEvent[]          @relation("EventRecorder")
+  submittedAttendance  AttendanceEvent[]          @relation("EventSubmitter")
+  recordedActivities   ActivityEntry[]            @relation("ActivityRecorder")
+  submittedActivities  ActivityEntry[]            @relation("ActivitySubmitter")
+  givenDoses           MedicationAdministration[]
+  notifications        Notification[]
+  notificationChoices  NotificationPreference[]
+  filedIncidents       Incident[]                 @relation("IncidentAuthor")
+  approvedIncidents    Incident[]                 @relation("IncidentApprover")
+  incidentCalls        IncidentContact[]
+  parentConversations  Conversation[]             @relation("ConversationParent")
+  teacherConversations Conversation[]             @relation("ConversationTeacher")
+  messages             Message[]
+  escalations          ConversationEscalation[]
+  announcements        Announcement[]
 
   @@unique([tenantId, email])
   @@unique([tenantId, id])
@@ -837,6 +882,8 @@ model Child {
   activityEntries          ActivityEntry[]
   dailyReports             DailyReport[]
   attendanceDays           AttendanceDay[]
+  incidents                Incident[]
+  conversations            Conversation[]
 
   @@unique([tenantId, id])
   @@index([tenantId, branchId, status])
@@ -870,6 +917,8 @@ model Guardian {
   consents                 Consent[]
   medicationAuthorizations MedicationAuthorization[]
   pickupEntries            AuthorizedPickup[]
+  incidentCalls            IncidentContact[]
+  incidentAcknowledgments  IncidentAcknowledgment[]
 
   @@unique([tenantId, id])
   @@index([tenantId, phone])
@@ -1524,4 +1573,208 @@ model ReportDraft {
 
   @@index([tenantId, dailyReportId, createdAt])
   @@map("report_drafts")
+}
+
+// ---------------------------------------------------------------------------
+// M-005g — incidents, conversations and announcements. Domain Part 3 rows 30, 31 and 44
+// to 46; Domain §2.6 and §2.9; DISC-047.
+// ---------------------------------------------------------------------------
+
+/// Domain Part 3 row 30 (BR-14). One child each: another child of the same event has a
+/// record of their own, and neither names the other.
+/// @kf-tenancy tenant-scoped
+model Incident {
+  id           String           @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String           @map("tenant_id") @db.Uuid
+  childId      String           @map("child_id") @db.Uuid
+  /// Where the child was then. They may move later.
+  branchId     String           @map("branch_id") @db.Uuid
+  classroomId  String?          @map("classroom_id") @db.Uuid
+  /// The same for the records of one report, made from the request. For the check that no
+  /// text names another child, and against a second filing. No answer holds it.
+  filingId     String           @map("filing_id") @db.Uuid
+  type         IncidentType
+  severity     IncidentSeverity
+  status       IncidentStatus   @default(FILED)
+  occurredAt   DateTime         @map("occurred_at") @db.Timestamptz(6)
+  description  String           @db.VarChar(2000)
+  actionsTaken String?          @map("actions_taken") @db.VarChar(2000)
+  filedBy      String           @map("filed_by") @db.Uuid
+  approvedBy   String?          @map("approved_by") @db.Uuid
+  approvedAt   DateTime?        @map("approved_at") @db.Timestamptz(6)
+  notifiedAt   DateTime?        @map("notified_at") @db.Timestamptz(6)
+  closedBy     String?          @map("closed_by") @db.Uuid
+  closedAt     DateTime?        @map("closed_at") @db.Timestamptz(6)
+  closeNote    String?          @map("close_note") @db.VarChar(500)
+  version      Int              @default(1)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child           Child                    @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch          Branch                   @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  classroom       Classroom?               @relation(fields: [tenantId, branchId, classroomId], references: [tenantId, branchId, id], onDelete: Restrict, onUpdate: Restrict)
+  author          User                     @relation("IncidentAuthor", fields: [tenantId, filedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  approver        User?                    @relation("IncidentApprover", fields: [tenantId, approvedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  contacts        IncidentContact[]
+  acknowledgments IncidentAcknowledgment[]
+  escalations     ConversationEscalation[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, filingId, childId])
+  @@index([tenantId, branchId, status])
+  @@index([tenantId, childId])
+  @@map("incidents")
+}
+
+/// BR-14: a phone call to the family. Written once.
+/// @kf-tenancy tenant-scoped
+model IncidentContact {
+  id          String                 @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String                 @map("tenant_id") @db.Uuid
+  incidentId  String                 @map("incident_id") @db.Uuid
+  guardianId  String                 @map("guardian_id") @db.Uuid
+  outcome     IncidentContactOutcome
+  contactedAt DateTime               @map("contacted_at") @db.Timestamptz(6)
+  note        String?                @db.VarChar(500)
+  recordedBy  String                 @map("recorded_by") @db.Uuid
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  incident Incident @relation(fields: [tenantId, incidentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardian Guardian @relation(fields: [tenantId, guardianId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  recorder User     @relation(fields: [tenantId, recordedBy], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, incidentId])
+  @@map("incident_contacts")
+}
+
+/// Domain Part 3 row 31. Written once for each guardian.
+/// @kf-tenancy tenant-scoped
+model IncidentAcknowledgment {
+  id         String              @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId   String              @map("tenant_id") @db.Uuid
+  incidentId String              @map("incident_id") @db.Uuid
+  guardianId String              @map("guardian_id") @db.Uuid
+  channel    NotificationChannel @default(IN_APP)
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  incident Incident @relation(fields: [tenantId, incidentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardian Guardian @relation(fields: [tenantId, guardianId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, incidentId, guardianId])
+  @@map("incident_acknowledgments")
+}
+
+/// Domain Part 3 row 44. Between one parent and one teacher, or one parent and the office
+/// of a branch, about one child. Whether it is still open is worked out each time.
+/// @kf-tenancy tenant-scoped
+model Conversation {
+  id            String           @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId      String           @map("tenant_id") @db.Uuid
+  kind          ConversationKind
+  childId       String           @map("child_id") @db.Uuid
+  branchId      String           @map("branch_id") @db.Uuid
+  parentUserId  String           @map("parent_user_id") @db.Uuid
+  /// NULL for the office.
+  teacherUserId String?          @map("teacher_user_id") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  child       Child                    @relation(fields: [tenantId, childId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  branch      Branch                   @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  parent      User                     @relation("ConversationParent", fields: [tenantId, parentUserId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  teacher     User?                    @relation("ConversationTeacher", fields: [tenantId, teacherUserId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  messages    Message[]
+  escalations ConversationEscalation[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, childId])
+  @@index([tenantId, parentUserId])
+  @@index([tenantId, teacherUserId])
+  @@map("conversations")
+}
+
+/// Domain Part 3 row 45 (BR-18). The other side sees it from `deliver_at` on, unless its
+/// author recalled it.
+/// @kf-tenancy tenant-scoped
+model Message {
+  id              String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  conversationId  String    @map("conversation_id") @db.Uuid
+  senderId        String    @map("sender_id") @db.Uuid
+  /// Whether the parent wrote it, or the nursery.
+  fromParent      Boolean   @map("from_parent")
+  clientMessageId String    @map("client_message_id") @db.Uuid
+  body            String    @db.VarChar(4000)
+  /// The end of the quiet hours, or when it was sent.
+  deliverAt       DateTime  @map("deliver_at") @db.Timestamptz(6)
+  /// When the other side was told of it. NULL while it waits, and for a recalled one.
+  announcedAt     DateTime? @map("announced_at") @db.Timestamptz(6)
+  readAt          DateTime? @map("read_at") @db.Timestamptz(6)
+  recalledAt      DateTime? @map("recalled_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [tenantId, conversationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  sender       User         @relation(fields: [tenantId, senderId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, senderId, clientMessageId])
+  @@index([tenantId, conversationId, createdAt])
+  @@map("messages")
+}
+
+/// FL-09: an owner or a branch manager may read a conversation for an hour, because of an
+/// incident.
+/// @kf-tenancy tenant-scoped
+model ConversationEscalation {
+  id             String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  incidentId     String   @map("incident_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  reason         String   @db.VarChar(500)
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [tenantId, conversationId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  incident     Incident     @relation(fields: [tenantId, incidentId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  user         User         @relation(fields: [tenantId, userId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, conversationId, userId, expiresAt])
+  @@map("conversation_escalations")
+}
+
+/// Domain Part 3 row 46 — SD, OL. A draft until `published_at`, and then it never changes.
+/// To a classroom, to a branch, or to the whole nursery when both are NULL.
+/// @kf-tenancy tenant-scoped
+model Announcement {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  branchId    String?   @map("branch_id") @db.Uuid
+  classroomId String?   @map("classroom_id") @db.Uuid
+  titleAr     String?   @map("title_ar") @db.VarChar(200)
+  bodyAr      String?   @map("body_ar") @db.VarChar(4000)
+  titleEn     String?   @map("title_en") @db.VarChar(200)
+  bodyEn      String?   @map("body_en") @db.VarChar(4000)
+  /// The published one that this one corrects.
+  followsId   String?   @map("follows_id") @db.Uuid
+  authorId    String    @map("author_id") @db.Uuid
+  publishedBy String?   @map("published_by") @db.Uuid
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  branch    Branch?        @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  classroom Classroom?     @relation(fields: [tenantId, branchId, classroomId], references: [tenantId, branchId, id], onDelete: Restrict, onUpdate: Restrict)
+  author    User           @relation(fields: [tenantId, authorId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  follows   Announcement?  @relation("Correction", fields: [tenantId, followsId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  followers Announcement[] @relation("Correction")
+
+  @@unique([tenantId, id])
+  @@index([tenantId, branchId, publishedAt])
+  @@map("announcements")
 }
