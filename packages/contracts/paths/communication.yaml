@@ -1,4 +1,4 @@
-# API Contract §2.12. The rest of it is Sprint 5.
+# API Contract §2.12.
 
 notifications:
   get:
@@ -18,6 +18,12 @@ notifications:
         in: query
         required: false
         description: Only those not read yet.
+        schema:
+          type: boolean
+      - name: filter[unacknowledged]
+        in: query
+        required: false
+        description: Only safety alerts that the caller has not acknowledged, which are pinned.
         schema:
           type: boolean
     responses:
@@ -73,5 +79,792 @@ notificationsMarkRead:
         $ref: '../components/responses.yaml#/responses/Forbidden'
       '422':
         $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+notificationAcknowledge:
+  post:
+    tags: [communication]
+    operationId: notificationAcknowledge
+    summary: Acknowledge a safety alert
+    description: >-
+      Also marks it as read. The first time counts.
+    x-permission-code: notification:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Acknowledged. It is no longer pinned.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/Notification'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        description: >-
+          VALIDATION_FAILED. Only a notification of the category SAFETY is acknowledged.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+notificationPreferences:
+  get:
+    tags: [communication]
+    operationId: notificationPreferencesGet
+    summary: What the caller is told, and how
+    x-permission-code: notification:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: Every category with every channel.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/NotificationPreferences'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  put:
+    tags: [communication]
+    operationId: notificationPreferencesUpdate
+    summary: Change what the caller is told
+    description: >-
+      What is left out stays as it is. It counts from the next notification on. SAFETY cannot be switched
+      off.
+    x-permission-code: notification:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/communication.yaml#/NotificationPreferencesUpdateRequest'
+    responses:
+      '200':
+        description: Changed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/NotificationPreferences'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+pushSubscriptions:
+  post:
+    tags: [communication]
+    operationId: pushSubscriptionCreate
+    summary: Let this browser receive push notifications
+    description: >-
+      Takes what `PushSubscription.toJSON()` gives. The same browser again answers with the same
+      subscription.
+    x-permission-code: notification:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/communication.yaml#/PushSubscriptionCreateRequest'
+    responses:
+      '201':
+        description: Subscribed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/PushSubscription'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+pushSubscription:
+  delete:
+    tags: [communication]
+    operationId: pushSubscriptionRemove
+    summary: Stop push notifications to a browser
+    x-permission-code: notification:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '204':
+        description: Removed.
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+childMessageContacts:
+  get:
+    tags: [communication]
+    operationId: childMessageContactList
+    summary: Whom the caller may write to about a child
+    description: >-
+      A parent gets the teachers of the classroom and the office of the branch. A teacher and the reception
+      get the guardians with an account. Empty for everyone else.
+    x-permission-code: message:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The contacts, and the conversation with each if there is one.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/communication.yaml#/MessageContact'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+conversations:
+  get:
+    tags: [communication]
+    operationId: conversationList
+    summary: Conversations
+    description: >-
+      The latest message first. Owners and branch managers see who writes to whom and when, and never what
+      (FL-09).
+    x-permission-code: message:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[child_id]
+        in: query
+        required: false
+        description: Only about this child.
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: A page of conversations.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/communication.yaml#/Conversation'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [communication]
+    operationId: conversationCreate
+    summary: Open a conversation
+    description: >-
+      Between a parent and a teacher of the child’s classroom, or a parent and the office of the branch. The
+      same two about the same child have one conversation, and opening it again answers with it.
+    x-permission-code: message:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/communication.yaml#/ConversationCreateRequest'
+    responses:
+      '201':
+        description: The conversation.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/Conversation'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        description: >-
+          CONVERSATION_NOT_ALLOWED for any other pair. VALIDATION_FAILED otherwise.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+conversation:
+  get:
+    tags: [communication]
+    operationId: conversationGet
+    summary: One conversation
+    x-permission-code: message:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The conversation, without its messages.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/Conversation'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+conversationMessages:
+  get:
+    tags: [communication]
+    operationId: conversationMessageList
+    summary: Messages of a conversation
+    description: >-
+      Newest first. For those who take part, and for an owner or a branch manager while their escalation
+      lasts. Without one they get SCOPE_DENIED. The recipient does not see a message that waits for the end
+      of the quiet hours, or one that was recalled.
+    x-permission-code: message:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-MSG-001]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+    responses:
+      '200':
+        description: A page of messages.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/communication.yaml#/Message'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [communication]
+    operationId: conversationMessageCreate
+    summary: Send a message
+    description: >-
+      A parent’s message to a teacher during the quiet hours waits, and `queued_until` says until when
+      (BR-18). The same `client_message_id` answers with the first message.
+    x-permission-code: message:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/communication.yaml#/MessageCreateRequest'
+    responses:
+      '201':
+        description: Sent, or waiting.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/Message'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        description: >-
+          CONVERSATION_NOT_ALLOWED when the conversation is CLOSED. VALIDATION_FAILED otherwise.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+conversationMessageRecall:
+  post:
+    tags: [communication]
+    operationId: conversationMessageRecall
+    summary: Recall a message
+    description: >-
+      By its author, within 15 minutes. Recalling twice changes nothing.
+    x-permission-code: message:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/MessageIdParam'
+    responses:
+      '200':
+        description: Recalled. The other side no longer sees it.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/Message'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          STATE_TRANSITION_INVALID. The 15 minutes are over.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+conversationRead:
+  post:
+    tags: [communication]
+    operationId: conversationRead
+    summary: Mark messages as read
+    description: >-
+      The messages of the other side up to this one. Only for those who take part.
+    x-permission-code: message:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/communication.yaml#/ConversationReadRequest'
+    responses:
+      '204':
+        description: Read.
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+conversationEscalate:
+  post:
+    tags: [communication]
+    operationId: conversationEscalate
+    summary: Open the content of a conversation because of an incident
+    description: >-
+      For an owner or a branch manager, for one hour (FL-09). The incident has to be about the same child.
+      Every view of the messages is recorded.
+    x-permission-code: message:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-MSG-001]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/communication.yaml#/ConversationEscalateRequest'
+    responses:
+      '201':
+        description: The caller may read the messages until `expires_at`.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/ConversationEscalation'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+announcements:
+  get:
+    tags: [communication]
+    operationId: announcementList
+    summary: Announcements
+    description: >-
+      Newest first. Owners and branch managers see drafts too. Everyone else sees what was published to
+      them.
+    x-permission-code: announcement:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[status]
+        in: query
+        required: false
+        description: Only announcements in this state.
+        schema:
+          type: string
+          enum: [DRAFT, PUBLISHED]
+    responses:
+      '200':
+        description: A page of announcements.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/communication.yaml#/Announcement'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [communication]
+    operationId: announcementCreate
+    summary: Write an announcement
+    description: >-
+      Always a draft. The audience is within the author’s scope: a teacher writes to a classroom of theirs,
+      and a branch manager to their branch.
+    x-permission-code: announcement:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ANNOUNCEMENT-CREATED]
+    x-idempotency: optional
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/communication.yaml#/AnnouncementCreateRequest'
+    responses:
+      '201':
+        description: The draft. A branch manager or an owner publishes it.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/Announcement'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+announcement:
+  get:
+    tags: [communication]
+    operationId: announcementGet
+    summary: One announcement
+    x-permission-code: announcement:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The announcement.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/Announcement'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [communication]
+    operationId: announcementUpdate
+    summary: Change a draft
+    description: >-
+      A published announcement never changes. Write another one that follows it.
+    x-permission-code: announcement:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ANNOUNCEMENT-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/communication.yaml#/AnnouncementUpdateRequest'
+    responses:
+      '200':
+        description: Changed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/Announcement'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  delete:
+    tags: [communication]
+    operationId: announcementRemove
+    summary: Delete a draft
+    x-permission-code: announcement:delete
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ANNOUNCEMENT-REMOVED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '204':
+        description: Deleted.
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+announcementPublish:
+  post:
+    tags: [communication]
+    operationId: announcementPublish
+    summary: Approve and publish an announcement
+    description: >-
+      The families in the audience are told.
+    x-permission-code: announcement:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [ANNOUNCEMENT-PUBLISHED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '200':
+        description: Published, for good.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/communication.yaml#/Announcement'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
       '429':
         $ref: '../components/responses.yaml#/responses/TooManyRequests'

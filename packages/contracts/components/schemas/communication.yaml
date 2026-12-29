@@ -2,11 +2,11 @@
 
 NotificationCategory:
   type: string
-  enum: [SAFETY, ATTENDANCE, REPORTS]
+  enum: [SAFETY, ATTENDANCE, REPORTS, INCIDENTS, MESSAGES, ANNOUNCEMENTS]
 
 Notification:
   type: object
-  required: [id, type, category, child, data, read_at, created_at]
+  required: [id, type, category, child, data, read_at, acknowledged_at, created_at]
   properties:
     id:
       $ref: './common.yaml#/Uuid'
@@ -29,6 +29,10 @@ Notification:
     read_at:
       type: [string, 'null']
       format: date-time
+    acknowledged_at:
+      type: [string, 'null']
+      format: date-time
+      description: Only a safety alert is acknowledged. Until then it stays pinned, read or not.
     created_at:
       type: string
       format: date-time
@@ -36,7 +40,7 @@ Notification:
 
 NotificationListMeta:
   type: object
-  required: [limit, next_cursor, unread_count]
+  required: [limit, next_cursor, unread_count, unacknowledged_count]
   properties:
     limit:
       type: integer
@@ -47,6 +51,9 @@ NotificationListMeta:
     unread_count:
       type: integer
       description: Of all the caller’s notifications, not only this page.
+    unacknowledged_count:
+      type: integer
+      description: Safety alerts that the caller has not acknowledged.
   additionalProperties: false
 
 NotificationMarkReadRequest:
@@ -59,4 +66,408 @@ NotificationMarkReadRequest:
       maxItems: 100
       items:
         $ref: './common.yaml#/Uuid'
+  additionalProperties: false
+
+NotificationChannel:
+  type: string
+  enum: [IN_APP, PUSH, EMAIL, SMS]
+
+NotificationPreference:
+  type: object
+  required: [category, channel, enabled, is_locked]
+  properties:
+    category:
+      $ref: '#/NotificationCategory'
+    channel:
+      $ref: '#/NotificationChannel'
+    enabled:
+      type: boolean
+    is_locked:
+      type: boolean
+      description: True for SAFETY, which nobody can switch off.
+  additionalProperties: false
+
+NotificationPreferences:
+  type: object
+  required: [channels, push_public_key, preferences]
+  properties:
+    channels:
+      type: array
+      description: The channels that work at the moment. The others keep their setting and send nothing.
+      items:
+        $ref: '#/NotificationChannel'
+    push_public_key:
+      type: [string, 'null']
+      description: The `applicationServerKey` for a push subscription. Null while there is no push.
+    preferences:
+      type: array
+      items:
+        $ref: '#/NotificationPreference'
+  additionalProperties: false
+
+NotificationPreferencesUpdateRequest:
+  type: object
+  required: [preferences]
+  properties:
+    preferences:
+      type: array
+      minItems: 1
+      maxItems: 50
+      items:
+        type: object
+        required: [category, channel, enabled]
+        properties:
+          category:
+            $ref: '#/NotificationCategory'
+          channel:
+            $ref: '#/NotificationChannel'
+          enabled:
+            type: boolean
+        additionalProperties: false
+  additionalProperties: false
+
+PushSubscriptionCreateRequest:
+  type: object
+  required: [endpoint, keys]
+  properties:
+    endpoint:
+      type: string
+      format: uri
+      maxLength: 1000
+      description: At the push service of a browser. Any other address is refused.
+    expirationTime:
+      type: [number, 'null']
+      description: Ignored.
+    keys:
+      type: object
+      required: [p256dh, auth]
+      properties:
+        p256dh:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{87}$'
+        auth:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{22}$'
+      additionalProperties: false
+  additionalProperties: false
+
+PushSubscription:
+  type: object
+  required: [id, created_at]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    created_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+ConversationKind:
+  type: string
+  enum: [TEACHER, OFFICE]
+  description: With one teacher, or with whoever answers for the office of the branch.
+
+ConversationPerson:
+  type: object
+  required: [id, name]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+      description: Of the account.
+    name:
+      type: string
+  additionalProperties: false
+
+Conversation:
+  type: object
+  required:
+    - id
+    - kind
+    - status
+    - child
+    - parent
+    - teacher
+    - last_message_at
+    - unread_count
+    - can_send
+    - delivers_at
+    - content_access
+    - created_at
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    kind:
+      $ref: '#/ConversationKind'
+    status:
+      type: string
+      enum: [OPEN, CLOSED]
+      description: >-
+        CLOSED when the child left, or the teacher no longer teaches the child. The parent can still read it,
+        the teacher cannot, and a new teacher starts a new conversation.
+    child:
+      $ref: './children.yaml#/ChildReference'
+    parent:
+      $ref: '#/ConversationPerson'
+    teacher:
+      oneOf:
+        - $ref: '#/ConversationPerson'
+        - type: 'null'
+      description: Null for the office.
+    last_message_at:
+      type: [string, 'null']
+      format: date-time
+      description: Of the last message that the caller could see.
+    unread_count:
+      type: integer
+      description: Of the other side’s messages. Zero for someone who takes no part.
+    can_send:
+      type: boolean
+      description: The conversation is OPEN and the caller takes part in it.
+    delivers_at:
+      type: [string, 'null']
+      format: date-time
+      description: >-
+        When a message that the caller sent now would arrive, because of the quiet hours (BR-18). Null when it
+        would arrive at once.
+    content_access:
+      type: string
+      enum: [participant, escalated, none]
+      description: Whether the caller may read the messages. `escalated` ends by itself (FL-09).
+    created_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+MessageContact:
+  type: object
+  required: [kind, person, conversation_id]
+  properties:
+    kind:
+      $ref: '#/ConversationKind'
+    person:
+      oneOf:
+        - $ref: '#/ConversationPerson'
+        - type: 'null'
+      description: The other side. Null for the office.
+    conversation_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+  additionalProperties: false
+
+ConversationCreateRequest:
+  type: object
+  required: [child_id, kind]
+  properties:
+    child_id:
+      $ref: './common.yaml#/Uuid'
+    kind:
+      $ref: '#/ConversationKind'
+    person_id:
+      $ref: './common.yaml#/Uuid'
+      description: The teacher or the parent, as `childMessageContactList` gives it. Left out for the office.
+  additionalProperties: false
+
+Message:
+  type: object
+  required:
+    - id
+    - sender
+    - is_mine
+    - body
+    - status
+    - sent_at
+    - queued_until
+    - read_at
+    - recalled_at
+    - recallable_until
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    sender:
+      $ref: '#/ConversationPerson'
+    is_mine:
+      type: boolean
+    body:
+      type: [string, 'null']
+      description: Null for a message that its author recalled.
+    status:
+      type: string
+      enum: [QUEUED, DELIVERED, READ]
+    sent_at:
+      type: string
+      format: date-time
+    queued_until:
+      type: [string, 'null']
+      format: date-time
+      description: Set while the message waits for the end of the quiet hours.
+    read_at:
+      type: [string, 'null']
+      format: date-time
+    recalled_at:
+      type: [string, 'null']
+      format: date-time
+    recallable_until:
+      type: [string, 'null']
+      format: date-time
+      description: Until when the caller may recall it. Null for the messages of others.
+  additionalProperties: false
+
+MessageCreateRequest:
+  type: object
+  required: [client_message_id, body]
+  properties:
+    client_message_id:
+      $ref: './common.yaml#/Uuid'
+      description: Made once by the client for each message.
+    body:
+      type: string
+      minLength: 1
+      maxLength: 4000
+  additionalProperties: false
+
+ConversationReadRequest:
+  type: object
+  required: [message_id]
+  properties:
+    message_id:
+      $ref: './common.yaml#/Uuid'
+      description: The latest message that the caller has seen.
+  additionalProperties: false
+
+ConversationEscalateRequest:
+  type: object
+  required: [incident_id, reason]
+  properties:
+    incident_id:
+      $ref: './common.yaml#/Uuid'
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+  additionalProperties: false
+
+ConversationEscalation:
+  type: object
+  required: [id, conversation_id, incident_id, expires_at]
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    conversation_id:
+      $ref: './common.yaml#/Uuid'
+    incident_id:
+      $ref: './common.yaml#/Uuid'
+    expires_at:
+      type: string
+      format: date-time
+  additionalProperties: false
+
+AnnouncementContent:
+  type: object
+  description: In one language, or in both. A reader without theirs gets the other.
+  required: [ar, en]
+  properties:
+    ar:
+      oneOf:
+        - $ref: '#/AnnouncementText'
+        - type: 'null'
+    en:
+      oneOf:
+        - $ref: '#/AnnouncementText'
+        - type: 'null'
+  additionalProperties: false
+
+AnnouncementText:
+  type: object
+  required: [title, body]
+  properties:
+    title:
+      type: string
+      minLength: 1
+      maxLength: 200
+    body:
+      type: string
+      minLength: 1
+      maxLength: 4000
+  additionalProperties: false
+
+AnnouncementAudience:
+  type: object
+  description: The families of a classroom, of a branch, or of the whole nursery when both are null.
+  required: [branch_id, classroom_id]
+  properties:
+    branch_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+    classroom_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: With the branch of the classroom beside it.
+  additionalProperties: false
+
+Announcement:
+  type: object
+  required:
+    - id
+    - status
+    - content
+    - audience
+    - follows_id
+    - author
+    - published_at
+    - created_at
+    - version
+  properties:
+    id:
+      $ref: './common.yaml#/Uuid'
+    status:
+      type: string
+      enum: [DRAFT, PUBLISHED]
+    content:
+      $ref: '#/AnnouncementContent'
+    audience:
+      $ref: '#/AnnouncementAudience'
+    follows_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+      description: The published announcement that this one corrects.
+    author:
+      oneOf:
+        - $ref: '#/ConversationPerson'
+        - type: 'null'
+      description: Null for a parent, who hears from the nursery.
+    published_at:
+      type: [string, 'null']
+      format: date-time
+    created_at:
+      type: string
+      format: date-time
+    version:
+      type: integer
+  additionalProperties: false
+
+AnnouncementCreateRequest:
+  type: object
+  required: [content, audience]
+  properties:
+    content:
+      $ref: '#/AnnouncementContent'
+    audience:
+      $ref: '#/AnnouncementAudience'
+    follows_id:
+      oneOf:
+        - $ref: './common.yaml#/Uuid'
+        - type: 'null'
+  additionalProperties: false
+
+AnnouncementUpdateRequest:
+  type: object
+  properties:
+    content:
+      $ref: '#/AnnouncementContent'
+    audience:
+      $ref: '#/AnnouncementAudience'
   additionalProperties: false

@@ -9,6 +9,8 @@ export * from './auth.js';
 export * from './children.js';
 export * from './attendance.js';
 export * from './activities.js';
+export * from './ai.js';
 export * from './communication.js';
+export * from './incidents.js';
 export * from './media.js';
 export * from './analytics.js';

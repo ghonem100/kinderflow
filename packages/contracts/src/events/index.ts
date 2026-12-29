@@ -52,6 +52,7 @@ export const DOMAIN_EVENTS = Object.freeze({
     'ReportsExported',
     'MedicationAdministered',
     'IncidentFiled',
+    'IncidentApproved',
     'IncidentAcknowledged',
   ],
   billing: ['InvoiceIssued', 'InvoiceOverdue', 'PaymentRecorded', 'CreditIssued', 'FeePlanChanged'],

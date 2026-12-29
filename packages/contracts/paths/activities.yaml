@@ -528,7 +528,9 @@ dailyReportDraftRequest:
     operationId: dailyReportDraftRequest
     summary: Write the draft anew
     description: >-
-      From the activities as they are now. It replaces the text, also one that a person edited.
+      From the activities as they are now. It replaces the text, also one that a person edited. With AI it can
+      take up to 25 seconds. When AI is unavailable the standard template writes it, and
+      `drafting.is_fallback` says so.
     x-permission-code: report:update
     x-rate-limit-tier: RL-B
     x-audit-events: [REPORT-DRAFTED]
@@ -560,7 +562,8 @@ dailyReportDraftRequest:
         $ref: '../components/responses.yaml#/responses/Conflict'
       '422':
         description: >-
-          REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise.
+          REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. AI_QUOTA_EXCEEDED when the
+          quota of today is used up; the text stays as it was. VALIDATION_FAILED otherwise.
         content:
           application/problem+json:
             schema:

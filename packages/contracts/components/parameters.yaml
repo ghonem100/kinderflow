@@ -152,6 +152,14 @@ AuthorizationIdParam:
     type: string
     format: uuid
 
+MessageIdParam:
+  name: messageId
+  in: path
+  required: true
+  schema:
+    type: string
+    format: uuid
+
 DateParam:
   name: date
   in: path

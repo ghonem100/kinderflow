@@ -1,0 +1,103 @@
+# API Contract §2.14. Drafting itself is under the daily reports (§2.7).
+
+usage:
+  get:
+    tags: [ai]
+    operationId: aiUsageGet
+    summary: AI use and quota of this nursery
+    description: >-
+      Today and the 30 days before it, by the nursery’s time zone.
+    x-permission-code: ai:read
+    x-rate-limit-tier: RL-C
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: What was used.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/ai.yaml#/AiUsage'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+settings:
+  get:
+    tags: [ai]
+    operationId: aiSettingsGet
+    summary: AI settings of this nursery
+    x-permission-code: ai:read
+    x-rate-limit-tier: RL-C
+    x-audit-events: []
+    x-idempotency: optional
+    responses:
+      '200':
+        description: The settings.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/ai.yaml#/AiSettings'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [ai]
+    operationId: aiSettingsUpdate
+    summary: Change the AI settings of this nursery
+    description: >-
+      For the owner. The model, the prompts and the quota belong to the platform and are refused here.
+      `ai:configure` is held by the platform alone (DISC-047).
+    x-permission-code: settings:update
+    x-rate-limit-tier: RL-C
+    x-audit-events: [AI-SETTINGS-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/ai.yaml#/AiSettingsUpdateRequest'
+    responses:
+      '200':
+        description: Changed. Drafts follow it from the next one on.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/ai.yaml#/AiSettings'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

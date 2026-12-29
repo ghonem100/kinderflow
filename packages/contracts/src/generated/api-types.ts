@@ -1398,7 +1398,7 @@ export interface paths {
         put?: never;
         /**
          * Write the draft anew
-         * @description From the activities as they are now. It replaces the text, also one that a person edited.
+         * @description From the activities as they are now. It replaces the text, also one that a person edited. With AI it can take up to 25 seconds. When AI is unavailable the standard template writes it, and `drafting.is_fallback` says so.
          */
         post: operations["dailyReportDraftRequest"];
         delete?: never;
@@ -1657,6 +1657,461 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/notifications/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge a safety alert
+         * @description Also marks it as read. The first time counts.
+         */
+        post: operations["notificationAcknowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the caller is told, and how */
+        get: operations["notificationPreferencesGet"];
+        /**
+         * Change what the caller is told
+         * @description What is left out stays as it is. It counts from the next notification on. SAFETY cannot be switched off.
+         */
+        put: operations["notificationPreferencesUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/push-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let this browser receive push notifications
+         * @description Takes what `PushSubscription.toJSON()` gives. The same browser again answers with the same subscription.
+         */
+        post: operations["pushSubscriptionCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/push-subscriptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop push notifications to a browser */
+        delete: operations["pushSubscriptionRemove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/message-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whom the caller may write to about a child
+         * @description A parent gets the teachers of the classroom and the office of the branch. A teacher and the reception get the guardians with an account. Empty for everyone else.
+         */
+        get: operations["childMessageContactList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conversations
+         * @description The latest message first. Owners and branch managers see who writes to whom and when, and never what (FL-09).
+         */
+        get: operations["conversationList"];
+        put?: never;
+        /**
+         * Open a conversation
+         * @description Between a parent and a teacher of the child’s classroom, or a parent and the office of the branch. The same two about the same child have one conversation, and opening it again answers with it.
+         */
+        post: operations["conversationCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One conversation */
+        get: operations["conversationGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Messages of a conversation
+         * @description Newest first. For those who take part, and for an owner or a branch manager while their escalation lasts. Without one they get SCOPE_DENIED. The recipient does not see a message that waits for the end of the quiet hours, or one that was recalled.
+         */
+        get: operations["conversationMessageList"];
+        put?: never;
+        /**
+         * Send a message
+         * @description A parent’s message to a teacher during the quiet hours waits, and `queued_until` says until when (BR-18). The same `client_message_id` answers with the first message.
+         */
+        post: operations["conversationMessageCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/messages/{messageId}/recall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recall a message
+         * @description By its author, within 15 minutes. Recalling twice changes nothing.
+         */
+        post: operations["conversationMessageRecall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark messages as read
+         * @description The messages of the other side up to this one. Only for those who take part.
+         */
+        post: operations["conversationRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the content of a conversation because of an incident
+         * @description For an owner or a branch manager, for one hour (FL-09). The incident has to be about the same child. Every view of the messages is recorded.
+         */
+        post: operations["conversationEscalate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Announcements
+         * @description Newest first. Owners and branch managers see drafts too. Everyone else sees what was published to them.
+         */
+        get: operations["announcementList"];
+        put?: never;
+        /**
+         * Write an announcement
+         * @description Always a draft. The audience is within the author’s scope: a teacher writes to a classroom of theirs, and a branch manager to their branch.
+         */
+        post: operations["announcementCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/announcements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One announcement */
+        get: operations["announcementGet"];
+        put?: never;
+        post?: never;
+        /** Delete a draft */
+        delete: operations["announcementRemove"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a draft
+         * @description A published announcement never changes. Write another one that follows it.
+         */
+        patch: operations["announcementUpdate"];
+        trace?: never;
+    };
+    "/announcements/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve and publish an announcement
+         * @description The families in the audience are told.
+         */
+        post: operations["announcementPublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incidents
+         * @description Newest first, but the review queue has the oldest first. Staff see those of the children in their scope, and with `filter[waiting]` the review queue. A parent sees those of their own children, once they are approved.
+         */
+        get: operations["incidentList"];
+        put?: never;
+        /**
+         * File an incident
+         * @description Writes one record for each child, and none names another child. A text that names another child of the request is refused with the code `names_other_child`. A branch manager is told at once, and the family after the approval. Photos are added afterwards, with `owner_type` `incident`.
+         */
+        post: operations["incidentCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One incident */
+        get: operations["incidentGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct an incident during its review
+         * @description By a branch manager, until the approval. The first correction moves it to UNDER_REVIEW.
+         */
+        patch: operations["incidentUpdate"];
+        trace?: never;
+    };
+    "/incidents/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve an incident and tell the family
+         * @description The guardians are told right after it. A SERIOUS one reaches them whatever they switched off, and by email too.
+         */
+        post: operations["incidentApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge an incident as a guardian
+         * @description Only a guardian of the child. The first time counts.
+         */
+        post: operations["incidentAcknowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents/{id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a phone call to the family
+         * @description Before or after the approval, until the incident is closed. Not in §2.9 (DISC-047).
+         */
+        post: operations["incidentContactCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/incidents/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close an incident
+         * @description A SERIOUS one needs a phone call that REACHED a guardian. One that was filed by mistake can be closed before the approval, and then the family never sees it. Not in §2.9 (DISC-047).
+         */
+        post: operations["incidentClose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI use and quota of this nursery
+         * @description Today and the 30 days before it, by the nursery’s time zone.
+         */
+        get: operations["aiUsageGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AI settings of this nursery */
+        get: operations["aiSettingsGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the AI settings of this nursery
+         * @description For the owner. The model, the prompts and the quota belong to the platform and are refused here. `ai:configure` is held by the platform alone (DISC-047).
+         */
+        patch: operations["aiSettingsUpdate"];
         trace?: never;
     };
     "/analytics/exports": {
@@ -3357,7 +3812,7 @@ export interface components {
              * @description Who wrote the text as it is now. Null without a text.
              * @enum {string|null}
              */
-            content_source: "TEMPLATE" | "EDITED" | null;
+            content_source: "TEMPLATE" | "AI" | "EDITED" | null;
             coverage: components["schemas"]["ReportCoverage"];
             /**
              * Format: date-time
@@ -3383,7 +3838,7 @@ export interface components {
              * @description Who wrote the text as it is now. Null without a text.
              * @enum {string|null}
              */
-            content_source: "TEMPLATE" | "EDITED" | null;
+            content_source: "TEMPLATE" | "AI" | "EDITED" | null;
             coverage: components["schemas"]["ReportCoverage"];
             /**
              * Format: date-time
@@ -3400,6 +3855,7 @@ export interface components {
             content: components["schemas"]["ReportContent"] | null;
             /** @description Activities changed after the text was drafted. `request-draft` writes it anew. */
             is_stale: boolean;
+            drafting: components["schemas"]["ReportDrafting"];
             approved_by: components["schemas"]["ActivityAuthor"] | null;
             /** @description Those the text is made of, oldest first. No doses. */
             activities: components["schemas"]["ActivityEntry"][];
@@ -3471,7 +3927,7 @@ export interface components {
             branch_id?: components["schemas"]["Uuid"];
         };
         /** @enum {string} */
-        NotificationCategory: "SAFETY" | "ATTENDANCE" | "REPORTS";
+        NotificationCategory: "SAFETY" | "ATTENDANCE" | "REPORTS" | "INCIDENTS" | "MESSAGES" | "ANNOUNCEMENTS";
         Notification: {
             id: components["schemas"]["Uuid"];
             /** @description The name of the domain event, such as `ReportPublished`. The client makes the text of it, in the reader’s language, and shows a general one for a name it does not know. */
@@ -3485,6 +3941,11 @@ export interface components {
             };
             /** Format: date-time */
             read_at: string | null;
+            /**
+             * Format: date-time
+             * @description Only a safety alert is acknowledged. Until then it stays pinned, read or not.
+             */
+            acknowledged_at: string | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -3493,9 +3954,361 @@ export interface components {
             next_cursor: string | null;
             /** @description Of all the caller’s notifications, not only this page. */
             unread_count: number;
+            /** @description Safety alerts that the caller has not acknowledged. */
+            unacknowledged_count: number;
         };
         NotificationMarkReadRequest: {
             ids: components["schemas"]["Uuid"][];
+        };
+        /** @description What `request-draft` does at the moment. Nothing here names a model or its cost (FL-10). */
+        ReportDrafting: {
+            /** @description AI writes the next draft. False means the standard template. */
+            uses_ai: boolean;
+            /** @description False once the report is approved, on a day without activities, and when the quota is used up. */
+            can_redraft: boolean;
+            /** @description About how many drafts the quota of today still allows. Null without a limit. */
+            redrafts_left: number | null;
+            /** @description AI was unavailable, so the last draft is by the standard template. False while AI is switched off. */
+            is_fallback: boolean;
+            /** @description The activities that the last draft was made from, oldest first. Empty without a draft. */
+            activity_ids: components["schemas"]["Uuid"][];
+        };
+        /** @enum {string} */
+        NotificationChannel: "IN_APP" | "PUSH" | "EMAIL" | "SMS";
+        NotificationPreference: {
+            category: components["schemas"]["NotificationCategory"];
+            channel: components["schemas"]["NotificationChannel"];
+            enabled: boolean;
+            /** @description True for SAFETY, which nobody can switch off. */
+            is_locked: boolean;
+        };
+        NotificationPreferences: {
+            /** @description The channels that work at the moment. The others keep their setting and send nothing. */
+            channels: components["schemas"]["NotificationChannel"][];
+            /** @description The `applicationServerKey` for a push subscription. Null while there is no push. */
+            push_public_key: string | null;
+            preferences: components["schemas"]["NotificationPreference"][];
+        };
+        NotificationPreferencesUpdateRequest: {
+            preferences: {
+                category: components["schemas"]["NotificationCategory"];
+                channel: components["schemas"]["NotificationChannel"];
+                enabled: boolean;
+            }[];
+        };
+        PushSubscriptionCreateRequest: {
+            /**
+             * Format: uri
+             * @description At the push service of a browser. Any other address is refused.
+             */
+            endpoint: string;
+            /** @description Ignored. */
+            expirationTime?: number | null;
+            keys: {
+                p256dh: string;
+                auth: string;
+            };
+        };
+        PushSubscription: {
+            id: components["schemas"]["Uuid"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description With one teacher, or with whoever answers for the office of the branch.
+         * @enum {string}
+         */
+        ConversationKind: "TEACHER" | "OFFICE";
+        ConversationPerson: {
+            /** @description Of the account. */
+            id: components["schemas"]["Uuid"];
+            name: string;
+        };
+        MessageContact: {
+            kind: components["schemas"]["ConversationKind"];
+            /** @description The other side. Null for the office. */
+            person: components["schemas"]["ConversationPerson"] | null;
+            conversation_id: components["schemas"]["Uuid"] | null;
+        };
+        Conversation: {
+            id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["ConversationKind"];
+            /**
+             * @description CLOSED when the child left, or the teacher no longer teaches the child. The parent can still read it, the teacher cannot, and a new teacher starts a new conversation.
+             * @enum {string}
+             */
+            status: "OPEN" | "CLOSED";
+            child: components["schemas"]["ChildReference"];
+            parent: components["schemas"]["ConversationPerson"];
+            /** @description Null for the office. */
+            teacher: components["schemas"]["ConversationPerson"] | null;
+            /**
+             * Format: date-time
+             * @description Of the last message that the caller could see.
+             */
+            last_message_at: string | null;
+            /** @description Of the other side’s messages. Zero for someone who takes no part. */
+            unread_count: number;
+            /** @description The conversation is OPEN and the caller takes part in it. */
+            can_send: boolean;
+            /**
+             * Format: date-time
+             * @description When a message that the caller sent now would arrive, because of the quiet hours (BR-18). Null when it would arrive at once.
+             */
+            delivers_at: string | null;
+            /**
+             * @description Whether the caller may read the messages. `escalated` ends by itself (FL-09).
+             * @enum {string}
+             */
+            content_access: "participant" | "escalated" | "none";
+            /** Format: date-time */
+            created_at: string;
+        };
+        ConversationCreateRequest: {
+            child_id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["ConversationKind"];
+            /** @description The teacher or the parent, as `childMessageContactList` gives it. Left out for the office. */
+            person_id?: components["schemas"]["Uuid"];
+        };
+        Message: {
+            id: components["schemas"]["Uuid"];
+            sender: components["schemas"]["ConversationPerson"];
+            is_mine: boolean;
+            /** @description Null for a message that its author recalled. */
+            body: string | null;
+            /** @enum {string} */
+            status: "QUEUED" | "DELIVERED" | "READ";
+            /** Format: date-time */
+            sent_at: string;
+            /**
+             * Format: date-time
+             * @description Set while the message waits for the end of the quiet hours.
+             */
+            queued_until: string | null;
+            /** Format: date-time */
+            read_at: string | null;
+            /** Format: date-time */
+            recalled_at: string | null;
+            /**
+             * Format: date-time
+             * @description Until when the caller may recall it. Null for the messages of others.
+             */
+            recallable_until: string | null;
+        };
+        MessageCreateRequest: {
+            /** @description Made once by the client for each message. */
+            client_message_id: components["schemas"]["Uuid"];
+            body: string;
+        };
+        ConversationReadRequest: {
+            /** @description The latest message that the caller has seen. */
+            message_id: components["schemas"]["Uuid"];
+        };
+        ConversationEscalateRequest: {
+            incident_id: components["schemas"]["Uuid"];
+            reason: string;
+        };
+        ConversationEscalation: {
+            id: components["schemas"]["Uuid"];
+            conversation_id: components["schemas"]["Uuid"];
+            incident_id: components["schemas"]["Uuid"];
+            /** Format: date-time */
+            expires_at: string;
+        };
+        AnnouncementText: {
+            title: string;
+            body: string;
+        };
+        /** @description In one language, or in both. A reader without theirs gets the other. */
+        AnnouncementContent: {
+            ar: components["schemas"]["AnnouncementText"] | null;
+            en: components["schemas"]["AnnouncementText"] | null;
+        };
+        /** @description The families of a classroom, of a branch, or of the whole nursery when both are null. */
+        AnnouncementAudience: {
+            branch_id: components["schemas"]["Uuid"] | null;
+            /** @description With the branch of the classroom beside it. */
+            classroom_id: components["schemas"]["Uuid"] | null;
+        };
+        Announcement: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED";
+            content: components["schemas"]["AnnouncementContent"];
+            audience: components["schemas"]["AnnouncementAudience"];
+            /** @description The published announcement that this one corrects. */
+            follows_id: components["schemas"]["Uuid"] | null;
+            /** @description Null for a parent, who hears from the nursery. */
+            author: components["schemas"]["ConversationPerson"] | null;
+            /** Format: date-time */
+            published_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            version: number;
+        };
+        AnnouncementCreateRequest: {
+            content: components["schemas"]["AnnouncementContent"];
+            audience: components["schemas"]["AnnouncementAudience"];
+            follows_id?: components["schemas"]["Uuid"] | null;
+        };
+        AnnouncementUpdateRequest: {
+            content?: components["schemas"]["AnnouncementContent"];
+            audience?: components["schemas"]["AnnouncementAudience"];
+        };
+        /** @enum {string} */
+        IncidentType: "FALL" | "INJURY" | "BITE" | "ALLERGY" | "ILLNESS" | "BEHAVIOR" | "OTHER";
+        /** @enum {string} */
+        IncidentSeverity: "MINOR" | "SERIOUS";
+        /** @enum {string} */
+        IncidentStatus: "FILED" | "UNDER_REVIEW" | "APPROVED" | "NOTIFIED" | "ACKNOWLEDGED" | "CLOSED";
+        IncidentAcknowledgment: {
+            guardian_name: string;
+            /** @enum {string} */
+            channel: "IN_APP";
+            /** Format: date-time */
+            acknowledged_at: string;
+        };
+        /**
+         * @description MISSED is a call that nobody answered.
+         * @enum {string}
+         */
+        IncidentContactOutcome: "REACHED" | "MISSED";
+        IncidentContact: {
+            id: components["schemas"]["Uuid"];
+            guardian: {
+                id: components["schemas"]["Uuid"];
+                name: string;
+            };
+            outcome: components["schemas"]["IncidentContactOutcome"];
+            /** Format: date-time */
+            contacted_at: string;
+            note: string | null;
+            recorded_by: components["schemas"]["ActivityAuthor"];
+        };
+        IncidentReview: {
+            branch_id: components["schemas"]["Uuid"];
+            classroom_id: components["schemas"]["Uuid"] | null;
+            filed_by: components["schemas"]["ActivityAuthor"];
+            /**
+             * Format: date-time
+             * @description The age of a waiting incident counts from here.
+             */
+            filed_at: string;
+            approved_by: components["schemas"]["ActivityAuthor"] | null;
+            /** @description Phone calls to the family, oldest first. */
+            contacts: components["schemas"]["IncidentContact"][];
+            /** Format: date-time */
+            closed_at: string | null;
+            close_note: string | null;
+            /** @description Goes back in `If-Match`. */
+            version: number;
+        };
+        Incident: {
+            id: components["schemas"]["Uuid"];
+            child: components["schemas"]["ChildReference"];
+            type: components["schemas"]["IncidentType"];
+            severity: components["schemas"]["IncidentSeverity"];
+            status: components["schemas"]["IncidentStatus"];
+            /** Format: date-time */
+            occurred_at: string;
+            description: string;
+            /** @description What the nursery did about it. */
+            actions_taken: string | null;
+            /** @description Photos of this child, if the family consents to photos (BR-19). */
+            media: components["schemas"]["MediaRef"][];
+            /** Format: date-time */
+            approved_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the family was told.
+             */
+            notified_at: string | null;
+            /** @description Oldest first. */
+            acknowledgments: components["schemas"]["IncidentAcknowledgment"][];
+            /** @description Whether the caller, as a guardian, acknowledged it. */
+            acknowledged_by_me: boolean;
+            /** @description For staff. Always null for a parent. */
+            review: components["schemas"]["IncidentReview"] | null;
+        };
+        IncidentChild: {
+            child_id: components["schemas"]["Uuid"];
+            /** @description What this child’s family reads. It names no other child. */
+            description: string;
+            /** @description The same. */
+            actions_taken?: string | null;
+        };
+        IncidentCreateRequest: {
+            /** @description Each child once. Each gets a record of its own, with its own text. */
+            children: components["schemas"]["IncidentChild"][];
+            type: components["schemas"]["IncidentType"];
+            severity: components["schemas"]["IncidentSeverity"];
+            /**
+             * Format: date-time
+             * @description Not in the future, and at most seven days ago.
+             */
+            occurred_at: string;
+        };
+        IncidentText: string;
+        IncidentUpdateRequest: {
+            type?: components["schemas"]["IncidentType"];
+            severity?: components["schemas"]["IncidentSeverity"];
+            /** Format: date-time */
+            occurred_at?: string;
+            description?: components["schemas"]["IncidentText"];
+            actions_taken?: string | null;
+        };
+        IncidentContactCreateRequest: {
+            guardian_id: components["schemas"]["Uuid"];
+            outcome: components["schemas"]["IncidentContactOutcome"];
+            /**
+             * Format: date-time
+             * @description Not in the future, and not before the incident.
+             */
+            contacted_at: string;
+            note?: string | null;
+        };
+        IncidentCloseRequest: {
+            /** @description Never shown to the family. */
+            note: string;
+        };
+        AiUsageDay: {
+            /** Format: date */
+            date: string;
+            input_tokens: number;
+            output_tokens: number;
+            draft_count: number;
+            /** @description An estimate, in millionths of a US dollar. */
+            cost_usd_micros: number;
+        };
+        AiUsage: {
+            /** @description Null while the plan has no limit. */
+            tokens_daily_limit: number | null;
+            tokens_used_today: number;
+            tokens_left_today: number | null;
+            /**
+             * Format: date-time
+             * @description The next midnight at the nursery.
+             */
+            resets_at: string;
+            /** @description Oldest first. A day without use is left out. */
+            days: components["schemas"]["AiUsageDay"][];
+        };
+        /**
+         * @description The languages in which AI writes a report. A family without one of them reads the other.
+         * @enum {string}
+         */
+        AiOutputLanguage: "BOTH" | "AR" | "EN";
+        AiSettings: {
+            /** @description Whether the platform offers AI at the moment. While it does not, reports use the standard template, whatever `drafting_enabled` says. */
+            is_available: boolean;
+            /** @description False until the owner turns it on. The standard template writes the drafts otherwise. */
+            drafting_enabled: boolean;
+            output_language: components["schemas"]["AiOutputLanguage"];
+            version: number;
+        };
+        AiSettingsUpdateRequest: {
+            drafting_enabled?: boolean;
+            output_language?: components["schemas"]["AiOutputLanguage"];
         };
         AuditFieldChange: {
             before: string | number | boolean | null;
@@ -3626,6 +4439,7 @@ export interface components {
         AcceptLanguageHeader: "ar" | "en";
         /** @description The value of the `kf_csrf` cookie. */
         CsrfTokenHeader: string;
+        MessageIdParam: string;
     };
     requestBodies: never;
     headers: {
@@ -6762,7 +7576,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. VALIDATION_FAILED otherwise. */
+            /** @description REPORT_ALREADY_APPROVED (FL-07) when the report of the day is approved. AI_QUOTA_EXCEEDED when the quota of today is used up; the text stays as it was. VALIDATION_FAILED otherwise. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -7240,6 +8054,8 @@ export interface operations {
                 limit?: components["parameters"]["LimitParam"];
                 /** @description Only those not read yet. */
                 "filter[unread]"?: boolean;
+                /** @description Only safety alerts that the caller has not acknowledged, which are pinned. */
+                "filter[unacknowledged]"?: boolean;
             };
             header?: never;
             path?: never;
@@ -7289,6 +8105,1030 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    notificationAcknowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acknowledged. It is no longer pinned. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Notification"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description VALIDATION_FAILED. Only a notification of the category SAFETY is acknowledged. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    notificationPreferencesGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every category with every channel. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationPreferences"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    notificationPreferencesUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferencesUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationPreferences"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    pushSubscriptionCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Subscribed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PushSubscription"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    pushSubscriptionRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childMessageContactList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The contacts, and the conversation with each if there is one. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MessageContact"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    conversationList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only about this child. */
+                "filter[child_id]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of conversations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Conversation"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    conversationCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The conversation. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Conversation"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description CONVERSATION_NOT_ALLOWED for any other pair. VALIDATION_FAILED otherwise. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    conversationGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The conversation, without its messages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Conversation"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    conversationMessageList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of messages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Message"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    conversationMessageCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent, or waiting. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Message"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description CONVERSATION_NOT_ALLOWED when the conversation is CLOSED. VALIDATION_FAILED otherwise. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    conversationMessageRecall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+                messageId: components["parameters"]["MessageIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recalled. The other side no longer sees it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Message"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description STATE_TRANSITION_INVALID. The 15 minutes are over. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    conversationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Read. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    conversationEscalate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationEscalateRequest"];
+            };
+        };
+        responses: {
+            /** @description The caller may read the messages until `expires_at`. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConversationEscalation"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    announcementList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only announcements in this state. */
+                "filter[status]"?: "DRAFT" | "PUBLISHED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of announcements. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Announcement"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    announcementCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft. A branch manager or an owner publishes it. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Announcement"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    announcementGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The announcement. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Announcement"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    announcementRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    announcementUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Announcement"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    announcementPublish: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published, for good. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Announcement"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    incidentList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only incidents in this state. */
+                "filter[status]"?: "FILED" | "UNDER_REVIEW" | "APPROVED" | "NOTIFIED" | "ACKNOWLEDGED" | "CLOSED";
+                /** @description Only those that wait for the approval. FILED or UNDER_REVIEW. */
+                "filter[waiting]"?: boolean;
+                /** @description Only this severity. */
+                "filter[severity]"?: "MINOR" | "SERIOUS";
+                /** @description Only this branch. */
+                "filter[branch_id]"?: string;
+                /** @description Only this child. */
+                "filter[child_id]"?: string;
+                /** @description Only those that the family was told of and nobody acknowledged. */
+                "filter[unacknowledged]"?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of incidents. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Incident"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    incidentCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Filed, in the order of the request. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Incident"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    incidentGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The incident. A parent finds it only after the approval. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Incident"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    incidentUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Corrected. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Incident"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    incidentApprove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approved. It becomes NOTIFIED within seconds. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Incident"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    incidentAcknowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acknowledged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Incident"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    incidentContactCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentContactCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded, for good. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Incident"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    incidentClose: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description Closed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Incident"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description VALIDATION_FAILED. The code `contact_required` says that a SERIOUS incident has no phone call that reached a guardian. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    aiUsageGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was used. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiUsage"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    aiSettingsGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiSettings"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    aiSettingsUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSettingsUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. Drafts follow it from the next one on. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AiSettings"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };

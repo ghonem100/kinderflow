@@ -254,6 +254,53 @@ paths:
     $ref: './paths/communication.yaml#/notifications'
   /notifications/mark-read:
     $ref: './paths/communication.yaml#/notificationsMarkRead'
+  /notifications/{id}/acknowledge:
+    $ref: './paths/communication.yaml#/notificationAcknowledge'
+  /notification-preferences:
+    $ref: './paths/communication.yaml#/notificationPreferences'
+  /push-subscriptions:
+    $ref: './paths/communication.yaml#/pushSubscriptions'
+  /push-subscriptions/{id}:
+    $ref: './paths/communication.yaml#/pushSubscription'
+
+  /children/{id}/message-contacts:
+    $ref: './paths/communication.yaml#/childMessageContacts'
+  /conversations:
+    $ref: './paths/communication.yaml#/conversations'
+  /conversations/{id}:
+    $ref: './paths/communication.yaml#/conversation'
+  /conversations/{id}/messages:
+    $ref: './paths/communication.yaml#/conversationMessages'
+  /conversations/{id}/messages/{messageId}/recall:
+    $ref: './paths/communication.yaml#/conversationMessageRecall'
+  /conversations/{id}/read:
+    $ref: './paths/communication.yaml#/conversationRead'
+  /conversations/{id}/escalate:
+    $ref: './paths/communication.yaml#/conversationEscalate'
+  /announcements:
+    $ref: './paths/communication.yaml#/announcements'
+  /announcements/{id}:
+    $ref: './paths/communication.yaml#/announcement'
+  /announcements/{id}/publish:
+    $ref: './paths/communication.yaml#/announcementPublish'
+
+  /incidents:
+    $ref: './paths/incidents.yaml#/incidents'
+  /incidents/{id}:
+    $ref: './paths/incidents.yaml#/incident'
+  /incidents/{id}/approve:
+    $ref: './paths/incidents.yaml#/incidentApprove'
+  /incidents/{id}/acknowledge:
+    $ref: './paths/incidents.yaml#/incidentAcknowledge'
+  /incidents/{id}/contacts:
+    $ref: './paths/incidents.yaml#/incidentContacts'
+  /incidents/{id}/close:
+    $ref: './paths/incidents.yaml#/incidentClose'
+
+  /ai/usage:
+    $ref: './paths/ai.yaml#/usage'
+  /ai/settings:
+    $ref: './paths/ai.yaml#/settings'
 
   /analytics/exports:
     $ref: './paths/analytics.yaml#/analyticsExports'

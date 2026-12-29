@@ -1,0 +1,385 @@
+# API Contract §2.9 (BR-14). One record for each child: no record names another.
+
+incidents:
+  get:
+    tags: [incidents]
+    operationId: incidentList
+    summary: Incidents
+    description: >-
+      Newest first, but the review queue has the oldest first. Staff see those of the children in their
+      scope, and with `filter[waiting]` the review queue. A parent sees those of their own children, once
+      they are approved.
+    x-permission-code: incident:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/CursorParam'
+      - $ref: '../components/parameters.yaml#/LimitParam'
+      - name: filter[status]
+        in: query
+        required: false
+        description: Only incidents in this state.
+        schema:
+          type: string
+          enum: [FILED, UNDER_REVIEW, APPROVED, NOTIFIED, ACKNOWLEDGED, CLOSED]
+      - name: filter[waiting]
+        in: query
+        required: false
+        description: Only those that wait for the approval. FILED or UNDER_REVIEW.
+        schema:
+          type: boolean
+      - name: filter[severity]
+        in: query
+        required: false
+        description: Only this severity.
+        schema:
+          type: string
+          enum: [MINOR, SERIOUS]
+      - name: filter[branch_id]
+        in: query
+        required: false
+        description: Only this branch.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[child_id]
+        in: query
+        required: false
+        description: Only this child.
+        schema:
+          type: string
+          format: uuid
+      - name: filter[unacknowledged]
+        in: query
+        required: false
+        description: Only those that the family was told of and nobody acknowledged.
+        schema:
+          type: boolean
+    responses:
+      '200':
+        description: A page of incidents.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data, meta]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/incidents.yaml#/Incident'
+                meta:
+                  $ref: '../components/schemas/common.yaml#/PaginatedMeta'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  post:
+    tags: [incidents]
+    operationId: incidentCreate
+    summary: File an incident
+    description: >-
+      Writes one record for each child, and none names another child. A text that names another child of the
+      request is refused with the code `names_other_child`. A branch manager is told at once, and the family
+      after the approval. Photos are added afterwards, with `owner_type` `incident`.
+    x-permission-code: incident:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SAFE-002]
+    x-idempotency: required
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdempotencyKeyRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/incidents.yaml#/IncidentCreateRequest'
+    responses:
+      '201':
+        description: Filed, in the order of the request.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/incidents.yaml#/Incident'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+incident:
+  get:
+    tags: [incidents]
+    operationId: incidentGet
+    summary: One incident
+    x-permission-code: incident:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The incident. A parent finds it only after the approval.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/incidents.yaml#/Incident'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+  patch:
+    tags: [incidents]
+    operationId: incidentUpdate
+    summary: Correct an incident during its review
+    description: >-
+      By a branch manager, until the approval. The first correction moves it to UNDER_REVIEW.
+    x-permission-code: incident:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [INCIDENT-UPDATED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/incidents.yaml#/IncidentUpdateRequest'
+    responses:
+      '200':
+        description: Corrected.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/incidents.yaml#/Incident'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+incidentApprove:
+  post:
+    tags: [incidents]
+    operationId: incidentApprove
+    summary: Approve an incident and tell the family
+    description: >-
+      The guardians are told right after it. A SERIOUS one reaches them whatever they switched off, and by
+      email too.
+    x-permission-code: incident:approve
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SAFE-002]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    responses:
+      '200':
+        description: Approved. It becomes NOTIFIED within seconds.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/incidents.yaml#/Incident'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+incidentAcknowledge:
+  post:
+    tags: [incidents]
+    operationId: incidentAcknowledge
+    summary: Acknowledge an incident as a guardian
+    description: >-
+      Only a guardian of the child. The first time counts.
+    x-permission-code: incident:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-SAFE-002]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: Acknowledged.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/incidents.yaml#/Incident'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+incidentContacts:
+  post:
+    tags: [incidents]
+    operationId: incidentContactCreate
+    summary: Record a phone call to the family
+    description: >-
+      Before or after the approval, until the incident is closed. Not in §2.9 (DISC-047).
+    x-permission-code: incident:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [INCIDENT-CONTACT-RECORDED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/incidents.yaml#/IncidentContactCreateRequest'
+    responses:
+      '201':
+        description: Recorded, for good.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/incidents.yaml#/Incident'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+incidentClose:
+  post:
+    tags: [incidents]
+    operationId: incidentClose
+    summary: Close an incident
+    description: >-
+      A SERIOUS one needs a phone call that REACHED a guardian. One that was filed by mistake can be closed
+      before the approval, and then the family never sees it. Not in §2.9 (DISC-047).
+    x-permission-code: incident:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [INCIDENT-CLOSED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - $ref: '../components/parameters.yaml#/IfMatchRequiredHeader'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/incidents.yaml#/IncidentCloseRequest'
+    responses:
+      '200':
+        description: Closed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/incidents.yaml#/Incident'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../components/responses.yaml#/responses/Conflict'
+      '422':
+        description: >-
+          VALIDATION_FAILED. The code `contact_required` says that a SERIOUS incident has no phone call that
+          reached a guardian.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

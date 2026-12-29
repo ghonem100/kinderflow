@@ -576,6 +576,18 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-047 — What Sprint 5 needs and API Contract §2.9, §2.12 and §2.14 do not say
+
+| Field | Content |
+|---|---|
+| Document | API Contract §2.9, §2.12, §2.14; RBAC §3, §5, FL-09; Domain Model §1.5, §2.6, §2.9; `KF-S5-AI-007`, `KF-S5-COMM-002` to `-007`, `KF-S5-NOTIF-001` to `-004` |
+| Current implementation | **AI settings** are changed with `settings:update`, because RBAC §5 gives the switch and the language to the OWNER while `ai:configure` belongs to the platform alone. **Incidents**: a record of a phone call and closing have endpoints, under `incident:update`; one filed by mistake is closed before the approval and never reaches the family. A new event, `IncidentApproved`, tells the family. **Conversations**: with one teacher (`TEACHER`), or with the office of the branch (`OFFICE`). `message:create` belongs to the reception and not to the BRANCH_MANAGER, so the reception answers for the office. Whether a conversation is open is worked out each time: when a teacher no longer teaches the child, the teacher loses it, and the next one starts anew. Recalling, marking as read and the list of allowed contacts have endpoints. **Announcements**: a TEACHER holds `announcement:create` alone, and so does not see their draft again. **Notifications**: push subscriptions and the acknowledgment of a safety alert have endpoints. OWNER and BRANCH_MANAGER hold no `notification:update` and cannot change their own preferences |
+| Approved design | §2.14 gives `PATCH /ai/settings` to `ai:configure (tenant subset)`, which no tenant role holds. §2.9 has no endpoint for the phone call that BR-14 demands. The rest is silent |
+| Impact | Medium. A branch without a reception has nobody to answer the office conversation. A manager without preferences gets the defaults |
+| Recommended resolution | Founder decides whether a BRANCH_MANAGER may answer parents, and whether OWNER and BRANCH_MANAGER may change their own notification preferences. Both are one line in the matrix of RBAC §3 |
+| ADR required | No |
+| Priority | **P2** |
+
 ---
 
 ## Summary
@@ -584,7 +596,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
-| P2 | 13 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044 (plus items contained within DISC-006/007) |
+| P2 | 14 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044, DISC-047 (plus items contained within DISC-006/007) |
 | P3 | 20 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045, DISC-046 |
 | Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 

@@ -71,6 +71,7 @@ test('FE-PAR-003 — the family hears of the report, once, without what is in it
     category: 'REPORTS',
     child: { id: child.id, name: child.name },
     read_at: null,
+    acknowledged_at: null,
   });
   assert.equal(event.report_id, report.id);
   assert.doesNotMatch(JSON.stringify(event), /ليلى|Laila/, 'ids, no names');
