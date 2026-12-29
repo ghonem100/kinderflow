@@ -1,19 +1,40 @@
 /**
  * The service worker (Blueprint §2). It serves two things without a network:
- * the build's static files, and the pages of the offline surfaces.
+ * the build's static files, and the pages of the offline surfaces. It also shows
+ * the push notifications.
  *
  * It never stores an API response. Those carry children's data, and what may be
  * kept on a device is decided per query (`meta: { offline: true }`).
  */
+import { pushText } from '@kf/i18n/push';
 import { NetworkFirst, Serwist, type PrecacheEntry } from 'serwist';
 import { OFFLINE_PAGE, PAGE_CACHE, worksOffline } from '../lib/offline/pages';
+import { insideApp, readLocale } from '../lib/push/worker';
 
 // The app compiles against the DOM library, which has no worker scope.
+interface Later {
+  waitUntil(work: Promise<unknown>): void;
+}
+interface PageClient {
+  focus(): Promise<PageClient>;
+  navigate(url: string): Promise<PageClient | null>;
+}
 declare const self: {
+  readonly location: Location;
+  readonly registration: ServiceWorkerRegistration;
+  readonly clients: {
+    matchAll(options: { type: 'window' }): Promise<PageClient[]>;
+    openWindow(url: string): Promise<PageClient | null>;
+  };
   readonly __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
+  addEventListener(type: 'activate', listener: (event: Later) => void): void;
   addEventListener(
-    type: 'activate',
-    listener: (event: { waitUntil(work: Promise<unknown>): void }) => void,
+    type: 'push',
+    listener: (event: Later & { readonly data: { json(): unknown } | null }) => void,
+  ): void;
+  addEventListener(
+    type: 'notificationclick',
+    listener: (event: Later & { readonly notification: Notification }) => void,
   ): void;
 };
 
@@ -22,6 +43,33 @@ const NETWORK_TIMEOUT_S = 5;
 
 // Stored pages point at the previous build's files, which are about to go.
 self.addEventListener('activate', (event) => event.waitUntil(caches.delete(PAGE_CACHE)));
+
+self.addEventListener('push', (event) => {
+  const { type, url } = (event.data?.json() ?? {}) as { type?: unknown; url?: unknown };
+  const show = async () => {
+    const locale = await readLocale();
+    await self.registration.showNotification('KinderFlow', {
+      body: pushText(type, locale),
+      lang: locale,
+      dir: locale === 'ar' ? 'rtl' : 'ltr',
+      icon: '/icons/192',
+      data: insideApp(url, self.location.origin),
+    });
+  };
+  event.waitUntil(show());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data as string;
+  const open = async () => {
+    const [page] = await self.clients.matchAll({ type: 'window' });
+    // A page that this worker does not control yet cannot be moved.
+    const moved = await page?.navigate(url).catch(() => null);
+    return moved ? moved.focus() : self.clients.openWindow(url);
+  };
+  event.waitUntil(open());
+});
 
 new Serwist({
   precacheEntries: self.__SW_MANIFEST ?? [],

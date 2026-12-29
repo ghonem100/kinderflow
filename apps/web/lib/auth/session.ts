@@ -14,6 +14,7 @@ import { createAccessTokens } from '../api/tokens';
 import { clearRosters } from '../attendance/roster';
 import { forgetGateLock } from '../gate/lock';
 import { PAGE_CACHE } from '../offline/pages';
+import { stopPush } from '../push/browser';
 import {
   browserCookie,
   browserSession,
@@ -125,6 +126,8 @@ export const tokens = createAccessTokens(async () => (await requestToken()) ?? s
 
 /** Pages and answers kept for offline use. Unsent events stay: they are somebody's work. */
 async function clearDevice(): Promise<void> {
+  // The next person here must not get this one's notifications.
+  await stopPush();
   forgetGateLock();
   await Promise.all([
     'caches' in window ? caches.delete(PAGE_CACHE) : undefined,

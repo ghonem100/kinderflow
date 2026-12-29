@@ -103,6 +103,20 @@ A draft says what wrote it (`content_source`), from which activities (`drafting.
 - Owners and branch managers see who writes to whom. Each request for the messages of an escalated conversation is written to the audit log, so that page asks once and does not refresh.
 - A teacher has no Messages tab (Design §06). The way to them is on top of the inbox.
 
+## Announcements
+
+`components/announcements`. Everything starts as a draft, and only a branch manager or an owner publishes it. A published one never changes: a correction is another announcement with `follows_id`. A teacher holds only `announcement:create`, so their page has a form and no list. Drafts wait among the approvals.
+
+## Notification settings and push
+
+- `components/notifications/preferences.tsx` saves each box when it is ticked, and shows only the channels that work (`channels`).
+- Push belongs to a browser. `lib/push/browser.ts` starts and stops it, and signing out stops it, so the next person on the device gets nothing of the last one's.
+- The worker writes the text from `@kf/i18n/push` by the type of the event. A locked phone shows it to anyone, so none of these texts names a child. The language is the one of the last visit to the settings page.
+
+## AI settings
+
+`components/settings/ai.tsx`: an owner switches AI drafts on and off, chooses the language and sees the usage. While the platform offers no AI (`is_available`), it cannot be switched on.
+
 ## Medicines
 
 `components/children/medications.tsx` holds a guardian's signed permissions: a tab in the child's record, and the manager's approval queue. The teacher's list of the day is `components/teacher/care.tsx`. Neither is kept on the device, and a dose is recorded online only, because the server checks the permission at that moment (BR-06).

@@ -1,9 +1,12 @@
+import { AnnouncementSection } from '@/components/announcements/announcements';
 import { Admission } from '@/components/admission/admission';
 import { ManagerAttendance } from '@/components/attendance/manager/manager';
 import { ApprovalQueue, Children } from '@/components/children/children';
 import { IncidentSection } from '@/components/incidents/incidents';
 import { MessageSection } from '@/components/messages/messages';
 import { Inbox } from '@/components/notifications/inbox';
+import { Preferences } from '@/components/notifications/preferences-section';
+import { Settings } from '@/components/settings/settings';
 import { Reports } from '@/components/reports/reports';
 import { SectionPage } from '@/components/section-page';
 import { requirePage } from '@/lib/require-access';
@@ -14,7 +17,12 @@ export default async function Page({ params }: { params: Promise<{ section?: str
   if (section === 'attendance') return <ManagerAttendance />;
   if (section === 'incidents') return <IncidentSection surface="console" record={record} />;
   if (section === 'inbox') return <Inbox surface="console" />;
+  if (section === 'preferences') return <Preferences surface="console" />;
+  if (section === 'settings') return <Settings />;
   if (section === 'messages') return <MessageSection surface="console" record={record} />;
+  if (section === 'announcements') {
+    return <AnnouncementSection surface="console" record={record} />;
+  }
   if (section === 'reports') return <Reports surface="console" record={record} />;
   if (section === 'approvals') return <ApprovalQueue />;
   return section === 'children' ? (

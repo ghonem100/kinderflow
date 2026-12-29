@@ -48,7 +48,7 @@ const NAVIGATION: readonly (readonly [Role, string, readonly string[]])[] = [
     [
       ...['Dashboard', 'Branches', 'Children', 'Staff', 'Billing', 'Reports', 'Messages'],
       // Not in §06: BR-14 has the owner see what waits in every branch.
-      ...['Incidents', 'Settings', 'Audit log', 'Subscription', 'Exports'],
+      ...['Incidents', 'Announcements', 'Settings', 'Audit log', 'Subscription', 'Exports'],
     ],
   ],
   [
@@ -57,7 +57,7 @@ const NAVIGATION: readonly (readonly [Role, string, readonly string[]])[] = [
     [
       ...['Dashboard', 'Classrooms', 'Children', 'Attendance', 'Incidents', 'Staff', 'Messages'],
       // Not in §06: KF-S4-RPT-003 lets the manager approve a report for the teacher.
-      ...['Reports', 'Approvals'],
+      ...['Reports', 'Approvals', 'Announcements'],
     ],
   ],
   [
@@ -65,7 +65,7 @@ const NAVIGATION: readonly (readonly [Role, string, readonly string[]])[] = [
     'ar',
     [
       ...['لوحة المتابعة', 'الفروع', 'الأطفال', 'الموظفون', 'الفوترة', 'التقارير', 'الرسائل'],
-      ...['الحوادث', 'الإعدادات', 'سجل التدقيق', 'الاشتراك', 'التصدير'],
+      ...['الحوادث', 'الإعلانات', 'الإعدادات', 'سجل التدقيق', 'الاشتراك', 'التصدير'],
     ],
   ],
 ];

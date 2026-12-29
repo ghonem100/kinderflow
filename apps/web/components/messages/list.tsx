@@ -1,9 +1,16 @@
 'use client';
 
 import { formatDateTime } from '@kf/i18n';
-import { Badge, Button } from '@kf/ui';
+import { Badge, Button, buttonVariants, cn } from '@kf/ui';
 import { useMutation } from '@tanstack/react-query';
-import { Archive, ChevronRight, MessageCircle, MessageCirclePlus, School } from 'lucide-react';
+import {
+  Archive,
+  ChevronRight,
+  Megaphone,
+  MessageCircle,
+  MessageCirclePlus,
+  School,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -22,7 +29,7 @@ import { useTitle } from './parts';
 /** Who writes to whom. Owners and managers see no more than that (FL-09). */
 export function Conversations() {
   const t = useTranslations();
-  const { can } = useViewer();
+  const { can, surface } = useViewer();
   const query = useConversations();
   const [open, setOpen] = useState(false);
   const writes = can('message:create');
@@ -36,6 +43,15 @@ export function Conversations() {
           </Button>
         ) : null}
       </div>
+      {surface === 'parent' ? (
+        <Link
+          href="/parent/announcements"
+          className={cn(buttonVariants({ variant: 'secondary' }), 'mb-4 min-h-touch-lg w-full')}
+        >
+          <Megaphone aria-hidden className="size-5" />
+          {t('messages.toAnnouncements')}
+        </Link>
+      ) : null}
       {writes ? null : <p className="mb-4 text-secondary">{t('messages.metadataOnly')}</p>}
       <PagedList query={query} empty={t('messages.empty')}>
         {(conversation) => <ConversationCard key={conversation.id} conversation={conversation} />}
