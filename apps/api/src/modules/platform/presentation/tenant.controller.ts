@@ -21,7 +21,7 @@ import {
   TenantReactivateDto,
   TenantSuspendDto,
 } from './tenant.dto.ts';
-import { detailView, tenantView } from './views.ts';
+import { detailView, setupView, tenantView } from './views.ts';
 
 type Schemas = components['schemas'];
 
@@ -80,6 +80,12 @@ export class TenantController {
   @ApiContract(fromContract(OPERATIONS, 'platformTenantGet', { scope }))
   async get(@Param('id', IdParamPipe) id: string) {
     return { data: detailView(await this.lifecycle.get(id)) };
+  }
+
+  @Get(':id/setup')
+  @ApiContract(fromContract(OPERATIONS, 'platformTenantSetupGet', { scope }))
+  async setup(@Param('id', IdParamPipe) id: string) {
+    return { data: setupView(await this.lifecycle.get(id)) };
   }
 
   @Post(':id/suspend')

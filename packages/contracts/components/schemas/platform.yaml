@@ -454,6 +454,7 @@ TenantHealth:
     - errors_24h
     - usage
     - limits
+    - setup
   properties:
     tenant_id:
       $ref: './common.yaml#/Uuid'
@@ -480,6 +481,15 @@ TenantHealth:
       oneOf:
         - $ref: '#/TenantLimits'
         - type: 'null'
+    setup:
+      type: object
+      required: [done, steps]
+      properties:
+        done:
+          type: integer
+        steps:
+          type: integer
+      additionalProperties: false
   additionalProperties: false
 
 TenantExportRequest:
@@ -531,4 +541,38 @@ TenantExportDownload:
     key:
       type: string
       description: What opens the archive. Send it to the nursery by another way than the file.
+  additionalProperties: false
+
+TenantSetup:
+  type: object
+  required: [started_at, first_invoice_at, steps]
+  properties:
+    started_at:
+      type: string
+      format: date-time
+      description: When the nursery was provisioned.
+    first_invoice_at:
+      type: [string, 'null']
+      format: date-time
+      description: When its first invoice was issued. BRD O8 wants that within 7 days.
+    steps:
+      type: array
+      items:
+        $ref: '#/TenantSetupStep'
+  additionalProperties: false
+
+TenantSetupStep:
+  type: object
+  required: [step, done, count, total]
+  properties:
+    step:
+      type: string
+      enum: [owner, branches, classrooms, staff, children, fee_plans, assignments, first_invoice]
+    done:
+      type: boolean
+    count:
+      type: integer
+    total:
+      type: [integer, 'null']
+      description: Out of how many, where that is known.
   additionalProperties: false

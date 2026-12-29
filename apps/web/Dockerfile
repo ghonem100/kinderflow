@@ -49,6 +49,7 @@ WORKDIR /app
 # Standalone output mirrors the monorepo layout under outputFileTracingRoot.
 COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
 COPY --chown=node:node apps/web/docker/healthcheck.mjs ./docker/healthcheck.mjs
 USER node
 EXPOSE 3001

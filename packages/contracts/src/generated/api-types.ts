@@ -613,6 +613,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/children/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import children, their guardians and their fee plans from a workbook
+         * @description For an owner. Without `confirm` nothing is written: the answer says what would be, and every problem in the file. With it, families are written one transaction each, a limited number in one call; send the same request again while `remaining` is above zero. While the file has an error, nothing is written at all. A family that is there already is left as it is, so the same file can be sent any number of times. The file is not kept.
+         */
+        post: operations["childImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/children/{id}": {
         parameters: {
             query?: never;
@@ -2440,6 +2460,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/tenants/{id}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How far a nursery is set up
+         * @description The steps from an empty nursery to its first invoice, in order. They are worked out from what the nursery has, so everybody of the platform sees the same. Counts only.
+         */
+        get: operations["platformTenantSetupGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/tenants/{id}/import-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a workbook before the owner imports it
+         * @description Reads the file against the names of the branches, classrooms and fee plans of the nursery. It writes nothing, keeps nothing, and does not look at the children or guardians that are there, because that takes a break-glass grant (BR-17).
+         */
+        post: operations["platformTenantImportCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform/tenants/{id}/suspend": {
         parameters: {
             query?: never;
@@ -3847,6 +3907,10 @@ export interface components {
             errors_24h: number;
             usage: components["schemas"]["TenantUsage"];
             limits: components["schemas"]["TenantLimits"] | null;
+            setup: {
+                done: number;
+                steps: number;
+            };
         };
         TenantExportRequest: {
             reason: components["schemas"]["PlatformReason"];
@@ -5920,6 +5984,54 @@ export interface components {
                 en: string;
             } | null;
         };
+        /** @description The bytes of an .xlsx file in base64. At most 2 MB before encoding. */
+        WorkbookFile: string;
+        ChildImportRequest: {
+            file: components["schemas"]["WorkbookFile"];
+            /** @description Write. Without it, only look. */
+            confirm?: boolean;
+        };
+        ImportCount: {
+            new: number;
+            existing: number;
+        };
+        /**
+         * @description What is wrong with a cell, a row or the file. None of them repeats what the cell says.
+         * @enum {string}
+         */
+        ImportProblemCode: "sheet_missing" | "column_missing" | "no_rows" | "too_many_rows" | "missing" | "too_long" | "bad_value" | "bad_date" | "bad_phone" | "bad_email" | "bad_amount" | "bad_choice" | "duplicate_child" | "phone_of_another" | "same_guardian_twice" | "branch_needed" | "unknown_branch" | "unknown_classroom" | "classroom_closed" | "classroom_full" | "age_outside" | "unknown_plan" | "plan_exists" | "over_plan_limit" | "not_written";
+        ImportProblem: {
+            /**
+             * @description An error keeps the whole file from being written.
+             * @enum {string}
+             */
+            level: "error" | "warning";
+            /** @enum {string|null} */
+            sheet: "children" | "fee_plans" | null;
+            /** @description As the spreadsheet counts them, from 1. */
+            row: number | null;
+            /** @description The id of the column. */
+            column: string | null;
+            code: components["schemas"]["ImportProblemCode"];
+        };
+        ChildImport: {
+            children: components["schemas"]["ImportCount"];
+            guardians: components["schemas"]["ImportCount"];
+            fee_plans: components["schemas"]["ImportCount"];
+            /** @description Children who get a fee plan. */
+            assignments: number;
+            /** @description The first 500, errors before warnings. */
+            problems: components["schemas"]["ImportProblem"][];
+            problem_count: number;
+            /** @description By this call. The other counts are of what was still to do when it began. */
+            written: {
+                children: number;
+                fee_plans: number;
+                assignments: number;
+            };
+            /** @description Children, plans and assignments that are still to be written. */
+            remaining: number;
+        };
         /** @description What `request-draft` does at the moment. Nothing here names a model or its cost (FL-10). */
         ReportDrafting: {
             /** @description AI writes the next draft. False means the standard template. */
@@ -6300,6 +6412,38 @@ export interface components {
             trace_id: string;
             /** @description The grant under which platform staff did it. Null for everything else. */
             break_glass_id: components["schemas"]["Uuid"] | null;
+        };
+        TenantSetupStep: {
+            /** @enum {string} */
+            step: "owner" | "branches" | "classrooms" | "staff" | "children" | "fee_plans" | "assignments" | "first_invoice";
+            done: boolean;
+            count: number;
+            /** @description Out of how many, where that is known. */
+            total: number | null;
+        };
+        TenantSetup: {
+            /**
+             * Format: date-time
+             * @description When the nursery was provisioned.
+             */
+            started_at: string;
+            /**
+             * Format: date-time
+             * @description When its first invoice was issued. BRD O8 wants that within 7 days.
+             */
+            first_invoice_at: string | null;
+            steps: components["schemas"]["TenantSetupStep"][];
+        };
+        ImportCheckRequest: {
+            file: components["schemas"]["WorkbookFile"];
+        };
+        ImportCheck: {
+            children: number;
+            guardians: number;
+            fee_plans: number;
+            /** @description The first 500, errors before warnings. */
+            problems: components["schemas"]["ImportProblem"][];
+            problem_count: number;
         };
     };
     responses: {
@@ -7749,6 +7893,37 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildImportRequest"];
+            };
+        };
+        responses: {
+            /** @description What the file holds, and what was written. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChildImport"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -11795,6 +11970,68 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformTenantSetupGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The steps. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TenantSetup"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    platformTenantImportCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description What the file holds. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ImportCheck"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };
     };

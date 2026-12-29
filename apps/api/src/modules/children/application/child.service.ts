@@ -112,53 +112,60 @@ export class ChildService {
 
   /** One transaction. Whatever fails, nothing of the form is left behind. */
   admit(tenantId: string, access: Access, form: AdmissionForm): Promise<ChildRow> {
-    const errors = [...checkGuardians(form.guardians), ...checkConsents(form.consents ?? [])];
-    if (errors.length > 0) throw new AppError('VALIDATION_FAILED', { errors });
     return this.prisma.unitOfWork(tenantId, async () => {
-      await this.placement.requireRoomInPlan();
-      const branch = await this.placement.openBranch(access, form.branch_id);
-      const today = todayIn(branch.timezone);
-      requireValid(checkBirth(form.date_of_birth, today));
-      const dateOfBirth = dayOf(form.date_of_birth);
-      const classroomId = form.classroom_id ?? null;
-      const overrideReason =
-        classroomId === null
-          ? null
-          : await this.placement.take(access, {
-              branch,
-              classroomId,
-              dateOfBirth,
-              today,
-              override: form.placement_override,
-            });
-
-      const child = await this.prisma.client.child.create({
-        data: {
-          tenantId,
-          branchId: branch.id,
-          classroomId,
-          nameAr: form.name.ar,
-          nameEn: form.name.en,
-          dateOfBirth,
-          status: classroomId === null ? 'ADMITTED' : 'ENROLLED',
-          enrolledOn: classroomId === null ? null : today,
-          placementOverrideReason: overrideReason,
-        },
-      });
-      const links = [];
-      for (const [i, link] of form.guardians.entries())
-        links.push(await this.guardians.link(access, child, link, `/guardians/${i}`));
-      for (const fields of form.medical_records ?? []) await this.medical.record(child, fields);
-      const { guardianId } = links.find(({ isPrimary }) => isPrimary)!;
-      await this.consents.record(child, guardianId, form.consents ?? []);
-      await this.enrolled(null, child);
-      await this.audited('SEC-DATA-003', null, child, {
-        guardians: links.length,
-        medical_records: form.medical_records?.length ?? 0,
-        consents: form.consents?.length ?? 0,
-      });
+      const child = await this.admitHere(access, form);
       return this.children.find(access, child.id);
     });
+  }
+
+  /** The same inside a unit of work. `id`: for a child who must not be admitted twice. */
+  async admitHere(access: Access, form: AdmissionForm, id?: string): Promise<Child> {
+    const errors = [...checkGuardians(form.guardians), ...checkConsents(form.consents ?? [])];
+    if (errors.length > 0) throw new AppError('VALIDATION_FAILED', { errors });
+    await this.placement.requireRoomInPlan();
+    const branch = await this.placement.openBranch(access, form.branch_id);
+    const today = todayIn(branch.timezone);
+    requireValid(checkBirth(form.date_of_birth, today));
+    const dateOfBirth = dayOf(form.date_of_birth);
+    const classroomId = form.classroom_id ?? null;
+    const overrideReason =
+      classroomId === null
+        ? null
+        : await this.placement.take(access, {
+            branch,
+            classroomId,
+            dateOfBirth,
+            today,
+            override: form.placement_override,
+          });
+
+    const child = await this.prisma.client.child.create({
+      data: {
+        ...present({ id }),
+        tenantId: branch.tenantId,
+        branchId: branch.id,
+        classroomId,
+        nameAr: form.name.ar,
+        nameEn: form.name.en,
+        dateOfBirth,
+        status: classroomId === null ? 'ADMITTED' : 'ENROLLED',
+        enrolledOn: classroomId === null ? null : today,
+        placementOverrideReason: overrideReason,
+      },
+    });
+    const links = [];
+    for (const [i, link] of form.guardians.entries())
+      links.push(await this.guardians.link(access, child, link, `/guardians/${i}`));
+    for (const fields of form.medical_records ?? []) await this.medical.record(child, fields);
+    const { guardianId } = links.find(({ isPrimary }) => isPrimary)!;
+    await this.consents.record(child, guardianId, form.consents ?? []);
+    await this.enrolled(null, child);
+    await this.audited('SEC-DATA-003', null, child, {
+      guardians: links.length,
+      medical_records: form.medical_records?.length ?? 0,
+      consents: form.consents?.length ?? 0,
+    });
+    return child;
   }
 
   update(

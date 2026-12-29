@@ -11,6 +11,7 @@ import { ChildrenModule } from './modules/children/index.ts';
 import { CommunicationModule } from './modules/communication/index.ts';
 import { GrantScopeResolver, IamModule, SessionPrincipalResolver } from './modules/iam/index.ts';
 import { MediaModule } from './modules/media/index.ts';
+import { OnboardingModule } from './modules/onboarding/index.ts';
 import { PlatformModule } from './modules/platform/index.ts';
 import { StaffModule } from './modules/staff/index.ts';
 import { TenancyModule } from './modules/tenancy/index.ts';
@@ -77,6 +78,7 @@ export class AppModule {
         BillingModule,
         AnalyticsModule,
         StaffModule,
+        OnboardingModule,
         PlatformModule,
         AuditLogModule,
         MailModule,

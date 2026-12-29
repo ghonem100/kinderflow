@@ -1081,6 +1081,8 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   roleList: 'reference data',
   analyticsExportList: OWN_TENANT,
   auditLogExportCreate: 'a foreign user in the filter gives an empty file; exports.integration.mjs',
+  childImport:
+    'names places by their text, looked up in the tenant of the token; import.integration.mjs',
   auditLogList: 'a foreign user in the filter gives an empty list; audit-log.integration.mjs',
   breakGlassGrantList: OWN_TENANT,
   platformTenantExportCreate: PLATFORM,
@@ -1090,7 +1092,10 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   platformBreakGlassCreate: PLATFORM,
   platformBreakGlassGet: PLATFORM,
   platformBreakGlassList: PLATFORM,
+  platformTenantImportCheck:
+    'platform plane: reads the names of places and plans of one nursery, and no family; import.integration.mjs',
   platformTenantList: PLATFORM,
+  platformTenantSetupGet: PLATFORM,
   platformTenantGet: PLATFORM,
   platformTenantCreate: PLATFORM,
   platformFlagList: PLATFORM,

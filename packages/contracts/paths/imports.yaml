@@ -1,0 +1,91 @@
+# Guided data import (KF-S8-PLAT-001, DISC-051).
+
+childImport:
+  post:
+    tags: [children]
+    operationId: childImport
+    summary: Import children, their guardians and their fee plans from a workbook
+    description: >-
+      For an owner. Without `confirm` nothing is written: the answer says what would be, and every
+      problem in the file. With it, families are written one transaction each, a limited number in
+      one call; send the same request again while `remaining` is above zero. While the file has an
+      error, nothing is written at all. A family that is there already is left as it is, so the
+      same file can be sent any number of times. The file is not kept.
+    x-permission-code: child:create
+    x-rate-limit-tier: RL-B
+    x-audit-events: [DATA-IMPORTED, SEC-DATA-003, FEE-PLAN-CREATED, FEE-ASSIGNMENT-CREATED]
+    x-idempotency: optional
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/imports.yaml#/ChildImportRequest'
+    responses:
+      '200':
+        description: What the file holds, and what was written.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/imports.yaml#/ChildImport'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+tenantImportCheck:
+  post:
+    tags: [platform]
+    operationId: platformTenantImportCheck
+    summary: Check a workbook before the owner imports it
+    description: >-
+      Reads the file against the names of the branches, classrooms and fee plans of the nursery. It writes nothing, keeps
+      nothing, and does not look at the children or guardians that are there, because that takes a
+      break-glass grant (BR-17).
+    x-permission-code: platform:tenant:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/imports.yaml#/ImportCheckRequest'
+    responses:
+      '200':
+        description: What the file holds.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/imports.yaml#/ImportCheck'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

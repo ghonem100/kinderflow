@@ -628,6 +628,18 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P3** |
 
+## DISC-051 — The owner imports the data of a nursery, and the platform's staff only check the file
+
+| Field | Content |
+|---|---|
+| Document | `KF-S8-PLAT-001`, `-002`; BRD BR-17; RBAC §3; API Contract §2.17; Database Architecture (pickup authorizations) |
+| Current implementation | **Who**: `POST /children/import` belongs to the OWNER, because it needs `child:create` in the whole nursery. The platform's staff have `POST /platform/tenants/{id}/import-check`, which says what is wrong with a workbook and compares it only with the names of branches, classrooms and fee plans. It does not say who is registered already, whose phone a number is, or whether a classroom is full. **The file** is read in memory and never stored or logged; the audit log keeps its SHA-256 and the counts. **Rules**: a row with an error keeps the whole file out. A child is recognised by name and birthday, a guardian by phone, so the same file can be sent again. An import cannot go over the capacity or the ages of a classroom; the admission form can, with a reason. **Left out of the workbook**: national ids, consents, discounts, attendance and old balances. **New endpoint**: `GET /platform/tenants/{id}/setup`, counts only |
+| Approved design | `KF-S8-PLAT-001` speaks of a guided import by customer success. BR-17 closes the data of a nursery to the platform's staff without break-glass, and break-glass is for reading only. A pickup authorization names a user of the nursery as the one who gave it |
+| Impact | Medium. Customer success guides the import and cannot press the button for the owner |
+| Recommended resolution | Keep for the pilot. Founder decides whether customer success may import on behalf of an owner; it would need a written permission of the nursery and a grant that can write |
+| ADR required | If the platform's staff are to write |
+| Priority | **P2** |
+
 ---
 
 ## Summary
@@ -636,7 +648,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
-| P2 | 16 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044, DISC-047, DISC-048, DISC-049 (plus items contained within DISC-006/007) |
+| P2 | 17 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044, DISC-047, DISC-048, DISC-049, DISC-051 (plus items contained within DISC-006/007) |
 | P3 | 21 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045, DISC-046, DISC-050 |
 | Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 

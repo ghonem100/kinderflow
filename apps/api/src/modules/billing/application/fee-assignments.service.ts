@@ -57,22 +57,39 @@ export class FeeAssignmentsService {
     childId: string,
     input: AssignmentInput,
   ): Promise<SeenAssignment> {
-    return this.prisma.unitOfWork(tenantId, async () => {
-      const child = await this.children.hold(access, childId);
-      await lockPlan(input.fee_plan_id);
-      const plan = await this.prisma.client.feePlan.findFirst({ where: { id: input.fee_plan_id } });
-      if (!plan) throw await this.tripwire.notFound('fee_plans', input.fee_plan_id);
-      if (plan.archivedAt !== null)
-        requireValid({ pointer: '/fee_plan_id', code: 'archived', message: 'is archived' });
-      const days = daysOf(input.starts_on, input.ends_on ?? null);
-      await this.requireFree(childId, days, null);
-      const row = await this.prisma.client.feeAssignment.create({
-        data: { tenantId, childId, feePlanId: plan.id, ...days },
-        include: WITH_PLAN,
-      });
-      await this.store.audited('FEE-ASSIGNMENT-CREATED', child, null, row);
-      return seenBy(access, child, row);
+    return this.prisma.unitOfWork(tenantId, () => this.createHere(access, childId, input));
+  }
+
+  /** Inside a unit of work. */
+  async createHere(
+    access: Access,
+    childId: string,
+    input: AssignmentInput,
+  ): Promise<SeenAssignment> {
+    const child = await this.children.hold(access, childId);
+    await lockPlan(input.fee_plan_id);
+    const plan = await this.prisma.client.feePlan.findFirst({ where: { id: input.fee_plan_id } });
+    if (!plan) throw await this.tripwire.notFound('fee_plans', input.fee_plan_id);
+    if (plan.archivedAt !== null)
+      requireValid({ pointer: '/fee_plan_id', code: 'archived', message: 'is archived' });
+    const days = daysOf(input.starts_on, input.ends_on ?? null);
+    await this.requireFree(childId, days, null);
+    const row = await this.prisma.client.feeAssignment.create({
+      data: { tenantId: child.tenantId, childId, feePlanId: plan.id, ...days },
+      include: WITH_PLAN,
     });
+    await this.store.audited('FEE-ASSIGNMENT-CREATED', child, null, row);
+    return seenBy(access, child, row);
+  }
+
+  /** Inside a unit of work: the children who have, or had, a plan. Or only whether this one has. */
+  async assigned(childId?: string): Promise<ReadonlySet<string>> {
+    const rows = await this.prisma.client.feeAssignment.findMany({
+      where: childId === undefined ? {} : { childId },
+      distinct: ['childId'],
+      select: { childId: true },
+    });
+    return new Set(rows.map(({ childId }) => childId));
   }
 
   /** The latest one. Those before it are history. */
