@@ -73,7 +73,9 @@ test('the list is grouped by day, and an unknown event has a general text', asyn
     'أمس',
     /5\D* يناير \D*2026/,
   ]);
-  await expect(main.getByRole('listitem').nth(0)).toContainText('صُدّرت تقارير يومية إلى ملف.');
+  await expect(main.getByRole('listitem').nth(0)).toContainText(
+    'صُدّرت بيانات من الحضانة إلى ملف.',
+  );
   await expect(main.getByRole('listitem').nth(1)).toContainText('لديك إشعار جديد من الحضانة.');
   await expect(main.getByRole('listitem').nth(2).getByRole('link')).toHaveAttribute(
     'href',
