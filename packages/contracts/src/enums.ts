@@ -225,7 +225,7 @@ export type NotificationChannel = (typeof NOTIFICATION_CHANNEL)[number];
  * What a notification is about (DISC-041). Nobody can switch SAFETY off (API Contract
  * §2.12). The sprints that send others add them.
  */
-export const NOTIFICATION_CATEGORY = ['SAFETY', 'ATTENDANCE'] as const;
+export const NOTIFICATION_CATEGORY = ['SAFETY', 'ATTENDANCE', 'REPORTS'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORY)[number];
 
 /** Domain Model §2.4 L. Whether a day needs review is a flag beside it. */

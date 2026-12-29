@@ -2,7 +2,7 @@
 
 NotificationCategory:
   type: string
-  enum: [SAFETY, ATTENDANCE]
+  enum: [SAFETY, ATTENDANCE, REPORTS]
 
 Notification:
   type: object

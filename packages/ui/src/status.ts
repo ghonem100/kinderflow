@@ -262,6 +262,7 @@ export const STATUS = {
   NotificationCategory: {
     SAFETY: as('danger', ShieldAlert, 'السلامة', 'Safety'),
     ATTENDANCE: as('neutral', Clock, 'الحضور والانصراف', 'Attendance'),
+    REPORTS: as('neutral', FilePen, 'التقارير اليومية', 'Daily reports'),
   },
 } as const satisfies {
   readonly [E in StatusEnum]: Readonly<Record<StatusValue<E>, StatusPresentation>>;

@@ -5,6 +5,7 @@ import { ActivitiesModule } from './modules/activities/index.ts';
 import { AttendanceModule } from './modules/attendance/index.ts';
 import { AuditLogModule } from './modules/audit/index.ts';
 import { ChildrenModule } from './modules/children/index.ts';
+import { CommunicationModule } from './modules/communication/index.ts';
 import { GrantScopeResolver, IamModule, SessionPrincipalResolver } from './modules/iam/index.ts';
 import { MediaModule } from './modules/media/index.ts';
 import { PlatformModule } from './modules/platform/index.ts';
@@ -66,6 +67,7 @@ export class AppModule {
         TenancyModule,
         MediaModule,
         ChildrenModule,
+        CommunicationModule,
         AttendanceModule,
         ActivitiesModule,
         StaffModule,
