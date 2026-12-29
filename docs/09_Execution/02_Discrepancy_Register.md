@@ -630,13 +630,27 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 
 ---
 
+## DISC-051 — The second factor comes before the session, and before the MVP for platform staff
+
+| Field | Content |
+|---|---|
+| Document | API Contract §2.1; RBAC §1.1, SEC-AUTH-006; Domain Part 3 row 10; finding 1 of `20_Security_Self_Assessment.md` |
+| Current implementation | A SUPER_ADMIN needs an authenticator app at every sign-in. After the right password, `/auth/login` and `/auth/invitations/accept` answer with a challenge for ten minutes and open no session. `/auth/mfa/enroll` and `/auth/mfa/verify` are public and take that challenge: a signed-in user calling them, as §2.1 has it with `user:update`, would already be in. Verifying opens the session. A code or a recovery code works once, and five wrong ones lock the step for longer each time (`AUTH_MFA_CODE_INVALID` is new). There are ten recovery codes, shown once. For a lost phone without them an operator runs `reset-second-factor.js`. The person gets an email when an app is set up or removed |
+| Approved design | Enrollment only, by a signed-in user, with enforcement after the MVP, first for SuperAdmin and Owner |
+| Impact | Medium. Platform staff cannot sign in without the app. Nothing changes for nurseries |
+| Recommended resolution | Founder decides when owners follow. It is one role in `session-policy.ts`; before that, somebody has to be able to help an owner who lost the phone, from the platform console |
+| ADR required | No |
+| Priority | **P2** |
+
+---
+
 ## Summary
 
 | Priority | Count | IDs |
 |---|---|---|
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
-| P2 | 16 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044, DISC-047, DISC-048, DISC-049 (plus items contained within DISC-006/007) |
+| P2 | 17 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044, DISC-047, DISC-048, DISC-049, DISC-051 (plus items contained within DISC-006/007) |
 | P3 | 21 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045, DISC-046, DISC-050 |
 | Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 

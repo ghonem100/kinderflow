@@ -38,10 +38,19 @@ export interface LinkClaims {
   readonly nonce: string;
 }
 
+/** A right password that still needs the second factor. Opens nothing by itself. */
+export interface MfaClaims {
+  readonly sub: string;
+  readonly tid: string | null;
+  /** Fingerprint of the password hash it was given for. */
+  readonly pwd: string;
+}
+
 export interface TokenClaims {
   readonly access: AccessClaims;
   readonly refresh: RefreshClaims;
   readonly invite: LinkClaims;
   readonly reset: LinkClaims;
+  readonly mfa: MfaClaims;
 }
 export type TokenKind = keyof TokenClaims;

@@ -56,7 +56,7 @@ export interface paths {
         put?: never;
         /**
          * Email + password sign-in
-         * @description Returns an access token; the refresh token is set as an httpOnly cookie.
+         * @description Returns an access token; the refresh token is set as an httpOnly cookie. An account that needs a second factor (platform staff) gets a challenge instead and no session: it goes on with `/auth/mfa/enroll` or `/auth/mfa/verify`.
          */
         post: operations["authLogin"];
         delete?: never;
@@ -157,7 +157,7 @@ export interface paths {
         put?: never;
         /**
          * Activate an account from a signed invitation link
-         * @description Parent and staff activation (§2.1).
+         * @description Parent and staff activation (§2.1). Platform staff get a challenge, as at sign-in.
          */
         post: operations["authInvitationsAccept"];
         delete?: never;
@@ -196,8 +196,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Begin TOTP enrollment
-         * @description Self-service only. Enforcement is post-MVP (§2.1).
+         * Set up an authenticator app
+         * @description For an account that has none yet. Each call makes a new secret, and the one before it stops counting. It is in use once `/auth/mfa/verify` has seen a code of it.
          */
         post: operations["authMfaEnroll"];
         delete?: never;
@@ -215,7 +215,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Confirm TOTP enrollment */
+        /**
+         * Give the second factor and sign in
+         * @description The code that the authenticator app shows, or a recovery code. Each works once. The first code after `/auth/mfa/enroll` also puts the app in use, and that answer alone carries the recovery codes.
+         */
         post: operations["authMfaVerify"];
         delete?: never;
         options?: never;
@@ -3327,14 +3330,42 @@ export interface components {
                 classroom_id: components["schemas"]["Uuid"] | null;
             }[];
         };
+        MfaChallenge: {
+            /** @description Proves that the password was right. Good for `/auth/mfa` only. */
+            mfa_token: string;
+            /**
+             * @description Whether the account has to set up an authenticator app first.
+             * @enum {string}
+             */
+            mfa_step: "enroll" | "verify";
+            /** @description Seconds until the password has to be entered again. */
+            expires_in: number;
+        };
+        MfaEnrollRequest: {
+            mfa_token: string;
+        };
         MfaEnrollResponse: {
-            /** @description TOTP shared secret. Stored encrypted (Domain Part 3 row 10). */
+            /** @description TOTP shared secret in base32. Stored encrypted (Domain Part 3 row 10). */
             secret: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description The same for a QR code.
+             */
             otpauth_url: string;
         };
         MfaVerifyRequest: {
+            mfa_token: string;
+            /** @description Six digits, or a recovery code. Spaces, hyphens and case do not matter. */
             code: string;
+        };
+        MfaVerifyResponse: {
+            access_token: string;
+            /** @enum {string} */
+            token_type: "Bearer";
+            /** @description Seconds until the access token expires. */
+            expires_in: number;
+            /** @description Only after the authenticator app was set up, and never shown again. Each signs in once without the app. */
+            recovery_codes?: string[];
         };
         HealthResponse: {
             /** @enum {string} */
@@ -6489,7 +6520,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["LoginResponse"];
+                        data: components["schemas"]["LoginResponse"] | components["schemas"]["MfaChallenge"];
                     };
                 };
             };
@@ -6664,7 +6695,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["LoginResponse"];
+                        data: components["schemas"]["LoginResponse"] | components["schemas"]["MfaChallenge"];
                     };
                 };
             };
@@ -6714,7 +6745,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaEnrollRequest"];
+            };
+        };
         responses: {
             /** @description Enrollment secret issued. */
             200: {
@@ -6727,8 +6762,26 @@ export interface operations {
                     };
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            /** @description AUTH_TOKEN_EXPIRED or AUTH_TOKEN_INVALID. Sign in again. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description MFA_REQUIRED, when the account already has an authenticator app. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     authMfaVerify: {
@@ -6744,16 +6797,37 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Enrollment verified. */
-            204: {
+            /** @description Signed in. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MfaVerifyResponse"];
+                    };
+                };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            /** @description AUTH_MFA_CODE_INVALID for a wrong or used code. AUTH_TOKEN_EXPIRED or AUTH_TOKEN_INVALID when the password has to be entered again. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description AUTH_ACCOUNT_LOCKED after five wrong codes, as at sign-in. TENANT_SUSPENDED. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     organizationGet: {

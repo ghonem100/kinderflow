@@ -12,6 +12,7 @@ import { ParentAccounts } from './application/parent-accounts.ts';
 import { PasswordResetService } from './application/password-reset.service.ts';
 import { PasswordService } from './application/password.service.ts';
 import { RoleGrants } from './application/role-grants.ts';
+import { SecondFactorService } from './application/second-factor.service.ts';
 import { SessionPrincipalResolver } from './application/session-principal.resolver.ts';
 import { SessionService } from './application/session.service.ts';
 import { TokenService } from './application/token.service.ts';
@@ -44,6 +45,7 @@ import { UsersController } from './presentation/users.controller.ts';
     PasswordService,
     RoleGrants,
     RolePermissions,
+    SecondFactorService,
     SessionPrincipalResolver,
     SessionRegistry,
     SessionService,
@@ -60,6 +62,7 @@ import { UsersController } from './presentation/users.controller.ts';
     ParentAccounts,
     RoleGrants,
     GrantScopeResolver,
+    SecondFactorService,
     SessionPrincipalResolver,
     SessionService,
     StaffReach,

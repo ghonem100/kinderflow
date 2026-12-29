@@ -9,7 +9,10 @@ login:
     tags: [auth]
     operationId: authLogin
     summary: Email + password sign-in
-    description: Returns an access token; the refresh token is set as an httpOnly cookie.
+    description: >-
+      Returns an access token; the refresh token is set as an httpOnly cookie. An account
+      that needs a second factor (platform staff) gets a challenge instead and no session:
+      it goes on with `/auth/mfa/enroll` or `/auth/mfa/verify`.
     security: []
     x-permission-code: public
     x-rate-limit-tier: RL-A
@@ -31,7 +34,9 @@ login:
               required: [data]
               properties:
                 data:
-                  $ref: '../components/schemas/auth.yaml#/LoginResponse'
+                  oneOf:
+                    - $ref: '../components/schemas/auth.yaml#/LoginResponse'
+                    - $ref: '../components/schemas/auth.yaml#/MfaChallenge'
               additionalProperties: false
       '400':
         $ref: '../components/responses.yaml#/responses/BadRequest'
@@ -186,7 +191,7 @@ invitationsAccept:
     tags: [auth]
     operationId: authInvitationsAccept
     summary: Activate an account from a signed invitation link
-    description: Parent and staff activation (§2.1).
+    description: Parent and staff activation (§2.1). Platform staff get a challenge, as at sign-in.
     security: []
     x-permission-code: public
     x-rate-limit-tier: RL-A
@@ -208,7 +213,9 @@ invitationsAccept:
               required: [data]
               properties:
                 data:
-                  $ref: '../components/schemas/auth.yaml#/LoginResponse'
+                  oneOf:
+                    - $ref: '../components/schemas/auth.yaml#/LoginResponse'
+                    - $ref: '../components/schemas/auth.yaml#/MfaChallenge'
               additionalProperties: false
       '401':
         description: AUTH_INVITE_EXPIRED.
@@ -252,12 +259,21 @@ mfaEnroll:
   post:
     tags: [auth]
     operationId: authMfaEnroll
-    summary: Begin TOTP enrollment
-    description: Self-service only. Enforcement is post-MVP (§2.1).
-    x-permission-code: user:update
+    summary: Set up an authenticator app
+    description: >-
+      For an account that has none yet. Each call makes a new secret, and the one before it
+      stops counting. It is in use once `/auth/mfa/verify` has seen a code of it.
+    security: []
+    x-permission-code: public
     x-rate-limit-tier: RL-A
-    x-audit-events: [SEC-AUTH-006]
+    x-audit-events: []
     x-idempotency: optional
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/auth.yaml#/MfaEnrollRequest'
     responses:
       '200':
         description: Enrollment secret issued.
@@ -271,18 +287,35 @@ mfaEnroll:
                   $ref: '../components/schemas/auth.yaml#/MfaEnrollResponse'
               additionalProperties: false
       '401':
-        $ref: '../components/responses.yaml#/responses/Unauthorized'
+        description: AUTH_TOKEN_EXPIRED or AUTH_TOKEN_INVALID. Sign in again.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
       '403':
-        $ref: '../components/responses.yaml#/responses/Forbidden'
+        description: MFA_REQUIRED, when the account already has an authenticator app.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
 
 mfaVerify:
   post:
     tags: [auth]
     operationId: authMfaVerify
-    summary: Confirm TOTP enrollment
-    x-permission-code: user:update
+    summary: Give the second factor and sign in
+    description: >-
+      The code that the authenticator app shows, or a recovery code. Each works once. The
+      first code after `/auth/mfa/enroll` also puts the app in use, and that answer alone
+      carries the recovery codes.
+    security: []
+    x-permission-code: public
     x-rate-limit-tier: RL-A
-    x-audit-events: [SEC-AUTH-006]
+    x-audit-events: [SEC-AUTH-001, SEC-AUTH-002, SEC-AUTH-004, SEC-AUTH-006]
     x-idempotency: optional
     requestBody:
       required: true
@@ -291,11 +324,32 @@ mfaVerify:
           schema:
             $ref: '../components/schemas/auth.yaml#/MfaVerifyRequest'
     responses:
-      '204':
-        description: Enrollment verified.
+      '200':
+        description: Signed in.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/auth.yaml#/MfaVerifyResponse'
+              additionalProperties: false
       '401':
-        $ref: '../components/responses.yaml#/responses/Unauthorized'
+        description: >-
+          AUTH_MFA_CODE_INVALID for a wrong or used code. AUTH_TOKEN_EXPIRED or
+          AUTH_TOKEN_INVALID when the password has to be entered again.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
       '403':
-        $ref: '../components/responses.yaml#/responses/Forbidden'
+        description: AUTH_ACCOUNT_LOCKED after five wrong codes, as at sign-in. TENANT_SUSPENDED.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
       '422':
         $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'

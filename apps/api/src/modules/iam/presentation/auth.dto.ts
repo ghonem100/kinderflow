@@ -29,6 +29,18 @@ export class InvitationAcceptDto extends PasswordResetDto {
   readonly display_name?: string;
 }
 
+export class MfaEnrollDto {
+  @IsString()
+  @MinLength(1)
+  readonly mfa_token!: string;
+}
+
+export class MfaVerifyDto extends MfaEnrollDto {
+  @IsString()
+  @Length(6, 32)
+  readonly code!: string;
+}
+
 export class LoginDto {
   @IsEmail()
   @MaxLength(320)

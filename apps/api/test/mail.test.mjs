@@ -15,6 +15,7 @@ const LINK = 'https://app.example.test/reset-password#token=abc';
 const PARAMS = {
   'password-reset': { name: 'Mona', nursery: { ar: 'حضانة النور', en: 'Al Nour' }, link: LINK },
   'password-changed': { name: 'Mona' },
+  'second-factor-changed': { name: 'Mona', change: 'removed' },
   'account-locked': { name: 'Mona', minutes: 5 },
   'pickup-list-changed': {
     name: 'Mona',

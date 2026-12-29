@@ -9,10 +9,18 @@ import { InvitationService } from '../application/invitation.service.ts';
 import { LoginService } from '../application/login.service.ts';
 import { MeService } from '../application/me.service.ts';
 import { PasswordResetService } from '../application/password-reset.service.ts';
+import { SecondFactorService, type SignIn } from '../application/second-factor.service.ts';
 import { SessionService, type SessionTokens } from '../application/session.service.ts';
 import { TokenService } from '../application/token.service.ts';
 import { ROLE_SCOPE } from '../domain/session-policy.ts';
-import { InvitationAcceptDto, LoginDto, PasswordForgotDto, PasswordResetDto } from './auth.dto.ts';
+import {
+  InvitationAcceptDto,
+  LoginDto,
+  MfaEnrollDto,
+  MfaVerifyDto,
+  PasswordForgotDto,
+  PasswordResetDto,
+} from './auth.dto.ts';
 import { deviceOf } from './device.ts';
 import {
   clearSessionCookies,
@@ -42,6 +50,22 @@ function respond(res: Response, session: SessionTokens): TokenBody {
   };
 }
 
+interface ChallengeBody {
+  readonly data: {
+    readonly mfa_token: string;
+    readonly mfa_step: 'enroll' | 'verify';
+    readonly expires_in: number;
+  };
+}
+
+function respondToPassword(res: Response, result: SignIn): TokenBody | ChallengeBody {
+  if (!('mfaToken' in result)) return respond(res, result);
+  res.setHeader('Cache-Control', 'no-store');
+  return {
+    data: { mfa_token: result.mfaToken, mfa_step: result.step, expires_in: result.expiresIn },
+  };
+}
+
 /** After these the cookie is worthless, so the browser should drop it. */
 const SESSION_IS_OVER = new Set([
   'AUTH_TOKEN_INVALID',
@@ -57,6 +81,7 @@ export class AuthController {
     private readonly logins: LoginService,
     private readonly profiles: MeService,
     private readonly resets: PasswordResetService,
+    private readonly secondFactor: SecondFactorService,
     private readonly sessions: SessionService,
     private readonly tokens: TokenService,
   ) {}
@@ -68,8 +93,34 @@ export class AuthController {
     @Body() body: LoginDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<TokenBody> {
-    return respond(res, await this.logins.login(body, deviceOf(req)));
+  ): Promise<TokenBody | ChallengeBody> {
+    return respondToPassword(res, await this.logins.login(body, deviceOf(req)));
+  }
+
+  @Post('mfa/enroll')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @ApiContract(fromContract(OPERATIONS, 'authMfaEnroll'))
+  async enroll(@Body() body: MfaEnrollDto) {
+    const { secret, otpauthUrl } = await this.secondFactor.enroll(body.mfa_token);
+    return { data: { secret, otpauth_url: otpauthUrl } };
+  }
+
+  @Post('mfa/verify')
+  @HttpCode(200)
+  @ApiContract(fromContract(OPERATIONS, 'authMfaVerify'))
+  async verify(
+    @Body() body: MfaVerifyDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { session, recoveryCodes } = await this.secondFactor.verify(
+      body.mfa_token,
+      body.code,
+      deviceOf(req),
+    );
+    const { data } = respond(res, session);
+    return { data: { ...data, ...(recoveryCodes && { recovery_codes: recoveryCodes }) } };
   }
 
   @Post('invitations/accept')
@@ -79,9 +130,10 @@ export class AuthController {
     @Body() body: InvitationAcceptDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<TokenBody> {
+  ): Promise<TokenBody | ChallengeBody> {
     const { token, password, display_name: name } = body;
-    return respond(res, await this.invitations.accept(token, password, name, deviceOf(req)));
+    const result = await this.invitations.accept(token, password, name, deviceOf(req));
+    return respondToPassword(res, result);
   }
 
   @Post('password/forgot')

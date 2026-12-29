@@ -508,10 +508,16 @@ components:
       $ref: './components/schemas/auth.yaml#/InvitationAcceptRequest'
     CurrentUserResponse:
       $ref: './components/schemas/auth.yaml#/CurrentUserResponse'
+    MfaChallenge:
+      $ref: './components/schemas/auth.yaml#/MfaChallenge'
+    MfaEnrollRequest:
+      $ref: './components/schemas/auth.yaml#/MfaEnrollRequest'
     MfaEnrollResponse:
       $ref: './components/schemas/auth.yaml#/MfaEnrollResponse'
     MfaVerifyRequest:
       $ref: './components/schemas/auth.yaml#/MfaVerifyRequest'
+    MfaVerifyResponse:
+      $ref: './components/schemas/auth.yaml#/MfaVerifyResponse'
     HealthResponse:
       $ref: './components/schemas/health.yaml#/HealthResponse'
     ReadinessResponse:

@@ -143,23 +143,75 @@ CurrentUserResponse:
         additionalProperties: false
   additionalProperties: false
 
+MfaChallenge:
+  type: object
+  required: [mfa_token, mfa_step, expires_in]
+  properties:
+    mfa_token:
+      type: string
+      description: Proves that the password was right. Good for `/auth/mfa` only.
+    mfa_step:
+      type: string
+      enum: [enroll, verify]
+      description: Whether the account has to set up an authenticator app first.
+    expires_in:
+      type: integer
+      description: Seconds until the password has to be entered again.
+  additionalProperties: false
+
+MfaEnrollRequest:
+  type: object
+  required: [mfa_token]
+  properties:
+    mfa_token:
+      type: string
+      minLength: 1
+  additionalProperties: false
+
 MfaEnrollResponse:
   type: object
   required: [secret, otpauth_url]
   properties:
     secret:
       type: string
-      description: TOTP shared secret. Stored encrypted (Domain Part 3 row 10).
+      description: TOTP shared secret in base32. Stored encrypted (Domain Part 3 row 10).
     otpauth_url:
       type: string
       format: uri
+      description: The same for a QR code.
   additionalProperties: false
 
 MfaVerifyRequest:
   type: object
-  required: [code]
+  required: [mfa_token, code]
   properties:
+    mfa_token:
+      type: string
+      minLength: 1
     code:
       type: string
-      pattern: '^[0-9]{6}$'
+      minLength: 6
+      maxLength: 32
+      description: Six digits, or a recovery code. Spaces, hyphens and case do not matter.
+  additionalProperties: false
+
+MfaVerifyResponse:
+  type: object
+  required: [access_token, expires_in, token_type]
+  properties:
+    access_token:
+      type: string
+    token_type:
+      type: string
+      enum: [Bearer]
+    expires_in:
+      type: integer
+      description: Seconds until the access token expires.
+    recovery_codes:
+      type: array
+      items:
+        type: string
+      description: >-
+        Only after the authenticator app was set up, and never shown again. Each signs in
+        once without the app.
   additionalProperties: false
