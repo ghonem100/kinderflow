@@ -8,7 +8,7 @@ import { generateRequestDetails, type RequestDetails } from 'web-push';
 import type { PushSubscription } from '../../../generated/prisma/client.ts';
 import { APP_CONFIG, type AppConfig } from '../../../shared-kernel/config/config.schema.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
-import { isPushService } from '../domain/notification.ts';
+import { isLocked, isPushService } from '../domain/notification.ts';
 import type { Delivery, Outcome, OutsideChannel } from './channels.ts';
 
 const TIMEOUT_MS = 10_000;
@@ -37,7 +37,7 @@ export class PushChannel implements OutsideChannel {
     );
     const payload = JSON.stringify({ type, url: path });
     const answers = await Promise.all(
-      devices.map((device) => this.post(device, payload, category === 'SAFETY')),
+      devices.map((device) => this.post(device, payload, isLocked(category))),
     );
     // The browser unsubscribed, or was removed.
     const gone = devices.filter((_, i) => answers[i] === 'GONE').map(({ id }) => id);

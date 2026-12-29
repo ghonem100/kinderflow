@@ -1,0 +1,58 @@
+/**
+ * The owners hear at once that platform staff opened their nursery (BR-17; SEC-PLAT-001;
+ * KF-S7-PLAT-002 AC2), in the app and by email. Worker process only.
+ */
+import { Injectable } from '@nestjs/common';
+
+import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
+import { mailLocale, Mailer } from '../../../shared-kernel/mail/mailer.ts';
+import { DomainEvents } from '../../../shared-kernel/outbox/domain-events.ts';
+import { BranchLeads } from '../../iam/index.ts';
+import { Notifier } from './notifier.ts';
+
+@Injectable()
+export class SecurityNotices {
+  constructor(
+    events: DomainEvents,
+    prisma: PrismaService,
+    leads: BranchLeads,
+    notifier: Notifier,
+    mailer: Mailer,
+  ) {
+    events.on('BreakGlassAccessed', async (event) => {
+      const owners = await leads.owners();
+      const notify = await notifier.tell(
+        'SECURITY',
+        event,
+        owners.map(({ userId }) => userId),
+      );
+      const { reason, expiresAt, organization } =
+        await prisma.client.breakGlassGrant.findFirstOrThrow({
+          where: { id: event.data.grant_id },
+          include: { organization: { include: { settings: true } } },
+        });
+      const { settings } = organization;
+      return async () => {
+        await notify();
+        const queued = await Promise.all(
+          owners.map(({ email, fullName, locale }) =>
+            mailer.send({
+              template: 'nursery-opened-to-staff',
+              to: email,
+              locale: mailLocale(locale ?? settings?.locale),
+              params: {
+                name: fullName,
+                nursery: { ar: organization.nameAr, en: organization.nameEn },
+                reason,
+                at: expiresAt.toISOString(),
+                timezone: settings?.timezone ?? 'UTC',
+              },
+            }),
+          ),
+        );
+        // The event comes again. Better the same email twice than none.
+        if (queued.includes(false)) throw new Error('a security notice could not be queued');
+      };
+    });
+  }
+}

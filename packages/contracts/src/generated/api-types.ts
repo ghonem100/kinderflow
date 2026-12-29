@@ -5317,7 +5317,7 @@ export interface components {
             allowed_kinds: components["schemas"]["ExportKind"][];
         };
         /** @enum {string} */
-        NotificationCategory: "SAFETY" | "ATTENDANCE" | "REPORTS" | "INCIDENTS" | "MESSAGES" | "ANNOUNCEMENTS" | "BILLING";
+        NotificationCategory: "SAFETY" | "ATTENDANCE" | "REPORTS" | "INCIDENTS" | "MESSAGES" | "ANNOUNCEMENTS" | "BILLING" | "SECURITY";
         Notification: {
             id: components["schemas"]["Uuid"];
             /** @description The name of the domain event, such as `ReportPublished`. The client makes the text of it, in the reader’s language, and shows a general one for a name it does not know. */

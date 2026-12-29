@@ -15,8 +15,15 @@ const BY_EMAIL: readonly NotificationCategory[] = [
   'BILLING',
 ];
 
-/** Nobody switches a safety alert off (BR-01, BR-14). */
-export const isLocked = (category: NotificationCategory): boolean => category === 'SAFETY';
+const LOCKED = ['SAFETY', 'SECURITY'] as const satisfies readonly NotificationCategory[];
+export type LockedCategory = (typeof LOCKED)[number];
+
+/**
+ * Nobody switches a safety alert off (BR-01, BR-14), nor word of who was let into the nursery
+ * (BR-17). They do not wait for quiet hours, and whoever handles the event emails what happened.
+ */
+export const isLocked = (category: NotificationCategory): category is LockedCategory =>
+  (LOCKED as readonly NotificationCategory[]).includes(category);
 
 /** Until the person chooses. The same for every role. An SMS costs money, so it is asked for. */
 function isOnByDefault(category: NotificationCategory, channel: NotificationChannel): boolean {

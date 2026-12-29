@@ -290,9 +290,9 @@ describe('guard pipeline order (requirement 8)', () => {
     assert.equal(r.body.code, 'AUTH_REQUIRED');
   });
 
-  test('principal without tenant, permission or scope → tenant context fails next (AUTH_TOKEN_INVALID)', async () => {
+  test('principal without tenant, permission or scope → tenant context fails next (RESOURCE_NOT_FOUND)', async () => {
     const r = await call({ userId: 'u1', permissions: [], scope: false });
-    assert.equal(r.body.code, 'AUTH_TOKEN_INVALID');
+    assert.equal(r.body.code, 'RESOURCE_NOT_FOUND');
   });
 
   test('tenant but no permission and no scope → permission fails next (PERMISSION_DENIED)', async () => {

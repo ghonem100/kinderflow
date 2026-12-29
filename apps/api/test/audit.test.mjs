@@ -40,6 +40,7 @@ const content = (chainSeq, over = {}) => ({
   traceId: 'trace-0001',
   ip: '10.0.0.1',
   occurredAt: new Date('2026-12-28T10:00:00.123Z'),
+  breakGlassId: null,
   ...over,
 });
 
@@ -88,6 +89,7 @@ test('AC1 — altering any field of entry 2 fails and names entry 2', async () =
     traceId: 'trace-0002',
     ip: null,
     occurredAt: new Date('2026-12-28T10:00:00.124Z'),
+    breakGlassId: USER,
   };
   // Every hashed field must be here, so a field dropped from the digest is caught.
   assert.deepEqual(Object.keys(altered).concat('chainSeq').sort(), Object.keys(content(1)).sort());

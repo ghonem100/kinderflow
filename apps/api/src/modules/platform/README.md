@@ -30,6 +30,26 @@ gets a new link.
 - The audit entry `SEC-PLAT-002` is in the log of the nursery, with the reason, and the owners get
   an email.
 
+## Break-glass (`KF-S7-PLAT-002`, BR-17)
+
+Platform staff have no tenant, so every route of a nursery answers them 404. A grant opens one nursery
+to the person who asked, for 15 minutes to 4 hours, to read only.
+
+1. `POST /platform/break-glass` writes the grant, `SEC-PLAT-001` and the event `BreakGlassAccessed` in one
+   transaction of the nursery. The worker tells the owners in the app (`SECURITY`, which cannot be
+   switched off) and by email, with the reason.
+2. A request names the grant in `X-Break-Glass`. `TenantContextGuard` looks it up by its id and the
+   caller, and takes the tenant from the row. The request goes on with `BREAK_GLASS_PERMISSIONS`
+   (`shared-kernel/auth/break-glass.ts`), which is RBAC §3 "R (bg)" without the content of conversations.
+   Anything but GET is refused.
+3. `AuditContextInterceptor` writes `BREAK-GLASS-READ` before the handler runs. Every entry of the
+   request carries `break_glass_id`, which is part of its hash.
+4. Every unit of work sets `app.tenant_id` from the row of the grant, if it is still open. So one that
+   ends in the middle of a request stops the next look at the database, and nobody has to sign in again.
+
+Nothing runs when a grant expires: the entry of its opening says when it ends. A trigger keeps the row
+as it was given. A link to a file that was read under a grant works until it expires by itself.
+
 ## Flags (`KF-S7-PLAT-003`)
 
 The flags are in the code (`modules/tenancy/domain/flags.ts`); the database holds only what somebody

@@ -59,3 +59,13 @@ export class TenantMismatchError extends Error {
     this.received = received;
   }
 }
+
+/** The break-glass grant of this request is over, or it was never the caller's. */
+export class BreakGlassEndedError extends Error {
+  readonly code = 'BREAK_GLASS_ENDED';
+
+  constructor() {
+    super('No open break-glass grant of the caller for this tenant.');
+    this.name = 'BreakGlassEndedError';
+  }
+}

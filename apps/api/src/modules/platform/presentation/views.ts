@@ -1,16 +1,19 @@
 /** Rows to the bodies `@kf/contracts` describes. */
 import type { components } from '@kf/contracts';
 
+import type { BreakGlassGrant } from '../../../generated/prisma/client.ts';
 import type { Tenant } from '../../tenancy/index.ts';
 import type { AdminFlag } from '../application/flag-admin.service.ts';
+import type { PlatformGrant } from '../application/break-glass.service.ts';
 import type { TenantHealth } from '../application/health.service.ts';
 import type { TenantDetail } from '../application/lifecycle.service.ts';
 import type { TenantState } from '../application/tenant-state.ts';
+import { statusOf } from '../domain/grant.ts';
 
 type Schemas = components['schemas'];
 
 const iso = (date: Date | null): string | null => date?.toISOString() ?? null;
-const nameOf = (row: Tenant) => ({ ar: row.nameAr, en: row.nameEn });
+const nameOf = (row: Pick<Tenant, 'nameAr' | 'nameEn'>) => ({ ar: row.nameAr, en: row.nameEn });
 
 export const tenantView = (row: Tenant): Schemas['PlatformTenant'] => ({
   id: row.id,
@@ -81,3 +84,24 @@ export const flagView = (flag: AdminFlag): Schemas['PlatformFlag'] => ({
     updated_at: updatedAt.toISOString(),
   })),
 });
+
+type GrantTimes = Pick<BreakGlassGrant, 'id' | 'reason' | 'startsAt' | 'expiresAt' | 'closedAt'>;
+
+/** To the nursery, the platform is one: which member of its staff it was is not said. */
+export const ownGrantView = (row: GrantTimes): Schemas['NurseryBreakGlassGrant'] => ({
+  id: row.id,
+  reason: row.reason,
+  status: statusOf(row, new Date()),
+  starts_at: row.startsAt.toISOString(),
+  expires_at: row.expiresAt.toISOString(),
+  closed_at: iso(row.closedAt),
+});
+
+export const grantView =
+  (callerId: string) =>
+  (row: PlatformGrant): Schemas['BreakGlassGrant'] => ({
+    ...ownGrantView(row),
+    tenant: { id: row.tenantId, name: nameOf(row) },
+    requested_by: { id: row.requestedBy, name: row.requesterName },
+    is_mine: row.requestedBy === callerId,
+  });

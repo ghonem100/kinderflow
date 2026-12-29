@@ -25,6 +25,7 @@ import { Notifier } from './application/notifier.ts';
 import { PushChannel } from './application/push-channel.ts';
 import { PushSubscriptionsService } from './application/push-subscriptions.service.ts';
 import { ReportNotices } from './application/report-notices.ts';
+import { SecurityNotices } from './application/security-notices.ts';
 import { AnnouncementsController } from './presentation/announcements.controller.ts';
 import { ConversationsController } from './presentation/conversations.controller.ts';
 import { IncidentsController } from './presentation/incidents.controller.ts';
@@ -73,6 +74,7 @@ export class CommunicationModule {}
     Notifier,
     PushChannel,
     ReportNotices,
+    SecurityNotices,
   ],
 })
 export class CommunicationWorkerModule {}

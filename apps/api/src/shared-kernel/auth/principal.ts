@@ -25,6 +25,8 @@ export interface Principal {
   readonly permissions: ReadonlySet<PermissionCode>;
   /** The nursery is suspended and lets its guardians read for a while. */
   readonly readOnly?: boolean;
+  /** Platform staff inside a nursery, under this grant (`break-glass.ts`). */
+  readonly breakGlassId?: string;
 }
 
 /**

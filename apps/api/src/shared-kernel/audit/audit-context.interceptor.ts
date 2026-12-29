@@ -15,12 +15,16 @@ import {
   type ExecutionContext,
   type NestInterceptor,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { Observable } from 'rxjs';
+import { from, mergeMap, Observable } from 'rxjs';
 
+import { API_CONTRACT_METADATA, type ApiContractSpec } from '../auth/api-contract.decorator.ts';
 import { kfContext } from '../auth/principal.ts';
+import { PrismaService } from '../database/prisma.service.ts';
 import { traceIdOf } from '../logging/request-id.ts';
 import { runWithAuditContext, type AuditContext } from './audit-context.ts';
+import { AuditWriter } from './audit-writer.ts';
 
 /** `::ffff:10.0.0.1` and `10.0.0.1` are the same client; store one spelling. */
 export function normaliseIp(raw: string | undefined): string | null {
@@ -30,21 +34,58 @@ export function normaliseIp(raw: string | undefined): string | null {
 }
 
 export function auditContextOf(req: Request): AuditContext {
+  const { principal } = kfContext(req);
   return {
-    actorId: kfContext(req).principal?.userId ?? null,
+    actorId: principal?.userId ?? null,
     traceId: traceIdOf(req),
     ip: normaliseIp(req.ip),
+    ...(principal?.breakGlassId && { breakGlassId: principal.breakGlassId }),
   };
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/**
+ * Whatever platform staff read under a grant is in the log of the nursery BEFORE they get it
+ * (KF-S7-PLAT-002 AC3). No entry, no answer.
+ */
 @Injectable()
 export class AuditContextInterceptor implements NestInterceptor {
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditWriter,
+  ) {}
+
   intercept(ctx: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (ctx.getType() !== 'http') return next.handle();
     const req = ctx.switchToHttp().getRequest<Request>();
     const context = auditContextOf(req);
+    const { principal, tenantId } = kfContext(req);
+    const handled = () =>
+      principal?.breakGlassId && tenantId
+        ? from(this.recordRead(ctx, req, tenantId)).pipe(mergeMap(() => next.handle()))
+        : next.handle();
     return new Observable((subscriber) =>
-      runWithAuditContext(context, () => next.handle().subscribe(subscriber)),
+      runWithAuditContext(context, () => handled().subscribe(subscriber)),
+    );
+  }
+
+  private recordRead(ctx: ExecutionContext, req: Request, tenantId: string): Promise<void> {
+    const spec = this.reflector.get<ApiContractSpec | undefined>(
+      API_CONTRACT_METADATA,
+      ctx.getHandler(),
+    );
+    const id = Object.values(req.params).find(
+      (it): it is string => typeof it === 'string' && UUID.test(it),
+    );
+    return this.prisma.unitOfWork(tenantId, () =>
+      this.audit.write({
+        action: 'BREAK-GLASS-READ',
+        entityId: id ?? null,
+        after: { operation: spec?.operationId ?? null },
+        recordValues: ['operation'],
+      }),
     );
   }
 }

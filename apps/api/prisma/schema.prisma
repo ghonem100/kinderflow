@@ -108,6 +108,8 @@ enum NotificationCategory {
   MESSAGES
   ANNOUNCEMENTS
   BILLING
+  /// The nursery's own security. It cannot be switched off.
+  SECURITY
 
   @@map("notification_category")
 }
@@ -631,6 +633,7 @@ model Organization {
   settings      TenantSettings?
   users         User[]
   aiUsage       AiUsageDaily[]
+  breakGlass    BreakGlassGrant[]
 
   @@map("organizations")
 }
@@ -857,6 +860,7 @@ model User {
   issuedInvoices       Invoice[]                  @relation("InvoiceIssuer")
   payments             Payment[]
   creditNotes          CreditNote[]               @relation("CreditNoteCreator")
+  breakGlass           BreakGlassGrant[]
   decidedCreditNotes   CreditNote[]               @relation("CreditNoteDecider")
 
   @@unique([tenantId, email])
@@ -1406,6 +1410,27 @@ model OutboxEvent {
   @@map("outbox_events")
 }
 
+/// KF-S7-PLAT-002, BR-17 — platform staff may read this nursery until then. Nothing but
+/// `closed_at` changes, once, and no row is removed.
+/// @kf-tenancy tenant-scoped
+model BreakGlassGrant {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  /// Platform staff, whom the nursery cannot look up.
+  requestedBy String    @map("requested_by") @db.Uuid
+  reason      String    @db.VarChar(500)
+  startsAt    DateTime  @default(now()) @map("starts_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  closedAt    DateTime? @map("closed_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requester    User         @relation(fields: [requestedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, id])
+  @@index([requestedBy, expiresAt])
+  @@map("break_glass_grants")
+}
+
 // ---------------------------------------------------------------------------
 // Audit. Domain Part 3 row 52, brought forward from M-007 (DISC-027).
 // ---------------------------------------------------------------------------
@@ -1418,24 +1443,26 @@ model OutboxEvent {
 /// `created_at`/`updated_at`: `occurred_at` is the only time an immutable row has.
 /// @kf-tenancy tenant-scoped
 model AuditLog {
-  id         String   @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
-  tenantId   String?  @map("tenant_id") @db.Uuid
+  id           String   @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  tenantId     String?  @map("tenant_id") @db.Uuid
   /// 1-based position in the tenant's chain. `occurred_at` cannot order it: two
   /// entries may share a millisecond.
-  chainSeq   BigInt   @map("chain_seq")
+  chainSeq     BigInt   @map("chain_seq")
   /// Branch the event concerns, or NULL for a tenant-wide one. It is what the
   /// BRANCH_MANAGER subset filters on (RBAC §6). No FK: the log outlives rows.
-  branchId   String?  @map("branch_id") @db.Uuid
-  actorId    String?  @map("actor_id") @db.Uuid
-  action     String   @db.VarChar(64)
-  entityType String?  @map("entity_type") @db.VarChar(63)
-  entityId   String?  @map("entity_id") @db.Uuid
-  diff       Json     @db.JsonB
-  traceId    String   @map("trace_id") @db.VarChar(128)
-  ip         String?  @db.VarChar(64)
-  occurredAt DateTime @map("occurred_at") @db.Timestamptz(3)
-  prevHash   String   @map("prev_hash") @db.Char(64)
-  rowHash    String   @map("row_hash") @db.Char(64)
+  branchId     String?  @map("branch_id") @db.Uuid
+  actorId      String?  @map("actor_id") @db.Uuid
+  action       String   @db.VarChar(64)
+  entityType   String?  @map("entity_type") @db.VarChar(63)
+  entityId     String?  @map("entity_id") @db.Uuid
+  diff         Json     @db.JsonB
+  traceId      String   @map("trace_id") @db.VarChar(128)
+  ip           String?  @db.VarChar(64)
+  occurredAt   DateTime @map("occurred_at") @db.Timestamptz(3)
+  prevHash     String   @map("prev_hash") @db.Char(64)
+  rowHash      String   @map("row_hash") @db.Char(64)
+  /// The grant under which platform staff did it (KF-S7-PLAT-002).
+  breakGlassId String?  @map("break_glass_id") @db.Uuid
 
   /// The partition key has to be part of the primary key.
   @@id([id, occurredAt])

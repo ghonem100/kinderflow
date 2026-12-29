@@ -24,7 +24,11 @@
  */
 import { TENANT_SCOPED_MODELS, TENANT_FIELD } from './model-manifest.generated.ts';
 import { getTenantStore, runWithTenantStore, type TenantStore } from './tenant-context.ts';
-import { TenantContextMissingError, TenantMismatchError } from './tenancy-errors.ts';
+import {
+  BreakGlassEndedError,
+  TenantContextMissingError,
+  TenantMismatchError,
+} from './tenancy-errors.ts';
 
 /** `SpikeChild` -> `spikeChild`, matching the client's property names. */
 const clientKey = (model: string): string => model.charAt(0).toLowerCase() + model.slice(1);
@@ -75,6 +79,7 @@ interface TenancyHookArgs {
 /** Minimal surface of an interactive transaction client. */
 type TxLike = Record<string, unknown> & {
   $executeRaw: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<number>;
+  $queryRaw: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 };
 
 /** Minimal surface of a PrismaClient, so the kernel avoids generated types. */
@@ -185,6 +190,27 @@ export interface WithTenantOptions {
   /** Interactive transaction ceiling, ms. */
   timeout?: number;
   maxWait?: number;
+  /** The caller is platform staff. It opens only while this grant of theirs does. */
+  grant?: { readonly id: string; readonly userId: string };
+}
+
+/**
+ * The tenant id is set FROM the row of the grant. When that is over, nothing is set, and
+ * row-level security shows nothing (KF-S7-PLAT-002).
+ */
+async function enterUnder(
+  tx: TxLike,
+  tenantId: string,
+  grant: NonNullable<WithTenantOptions['grant']>,
+): Promise<void> {
+  await tx.$executeRaw`SELECT set_config('app.platform', 'on', true)`;
+  const entered = (await tx.$queryRaw`
+    SELECT set_config('app.tenant_id', tenant_id::text, true)
+      FROM break_glass_grants
+     WHERE id = ${grant.id}::uuid AND requested_by = ${grant.userId}::uuid
+       AND tenant_id = ${tenantId}::uuid AND closed_at IS NULL AND expires_at > now()`) as unknown[];
+  await tx.$executeRaw`SELECT set_config('app.platform', '', true)`;
+  if (entered.length === 0) throw new BreakGlassEndedError();
 }
 
 /**
@@ -212,7 +238,8 @@ export async function withTenant<T>(
 ): Promise<T> {
   return prisma.$transaction(
     async (tx: TxLike) => {
-      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}::text, true)`;
+      if (options.grant) await enterUnder(tx, tenantId, options.grant);
+      else await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}::text, true)`;
       return runWithTenantStore({ tenantId, tx, origin: options.origin ?? 'system' }, async () =>
         fn(),
       );
@@ -228,8 +255,8 @@ export async function withTenant<T>(
  * `TENANT_OR_PLATFORM` table the policy admits NULL-tenant rows only, and on a
  * `TENANT_STANDARD` table it admits nothing. The one cross-tenant read is the
  * registry itself: `organizations` can be listed, not changed. What is inside a
- * tenant is NOT reachable from here. That is break-glass (BR-17), which is audited and time-boxed
- * and does not exist yet.
+ * tenant is NOT reachable from here. That is break-glass (BR-17), which is audited and
+ * time-boxed: `withTenant` with a `grant`.
  *
  * Used for platform staff accounts and for audit entries that have no tenant,
  * such as a failed login for an unknown address.
