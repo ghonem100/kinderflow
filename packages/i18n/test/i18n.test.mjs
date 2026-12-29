@@ -5,10 +5,13 @@ import {
   CALENDAR,
   DEFAULT_LOCALE,
   MESSAGES,
+  amountText,
   directionOf,
   formatDate,
   formatDateTime,
+  formatDay,
   formatMoney,
+  formatMonth,
   formatNumber,
   formatPercent,
   formatTime,
@@ -90,4 +93,24 @@ test('both catalogs hold the same keys and no empty text', () => {
     en.map(([key]) => key),
   );
   for (const [key, value] of [...ar, ...en]) assert.ok(value.trim(), key);
+});
+
+test('the value of an amount field is plain digits that read back as the same amount', () => {
+  for (const [minor, text] of [
+    [0, '0'],
+    [1, '0.01'],
+    [29, '0.29'],
+    [125050, '1250.50'],
+    [125000, '1250'],
+    [-50, '-0.50'],
+  ]) {
+    assert.equal(amountText(minor, 'EGP'), text);
+  }
+  assert.equal(amountText(1005, 'KWD'), '1.005');
+});
+
+test('months and calendar days do not move with the time zone', () => {
+  assert.equal(formatMonth('2027-01', 'en'), 'January 2027');
+  assert.equal(formatMonth('2027-01', 'ar'), 'يناير 2027');
+  assert.equal(formatDay('2027-01-01', 'en'), '1 January 2027');
 });

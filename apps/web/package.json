@@ -16,6 +16,7 @@
     "@fontsource/ibm-plex-sans-arabic": "6.0.0",
     "@kf/contracts": "workspace:*",
     "@kf/i18n": "workspace:*",
+    "@kf/shared": "workspace:*",
     "@kf/tokens": "workspace:*",
     "@kf/ui": "workspace:*",
     "@serwist/turbopack": "9.6.0",

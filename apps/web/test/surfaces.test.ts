@@ -77,6 +77,15 @@ test('a record has a page only in a section that has records', () => {
     ['PARENT', `/console/children/${id}`, false],
     ['PARENT', `/parent/children/${id}`, true],
     ['PARENT', '/parent/children', true],
+    ['ACCOUNTANT', `/console/invoices/${id}`, true],
+    ['ACCOUNTANT', '/console/cycle', true],
+    ['ACCOUNTANT', '/console/attendance', false],
+    ['OWNER', '/console/cycle', false],
+    ['OWNER', '/console/record-payment', false],
+    ['RECEPTIONIST', '/console/record-payment', true],
+    ['RECEPTIONIST', `/console/payments/${id}`, true],
+    ['PARENT', `/parent/invoices/${id}`, true],
+    ['TEACHER', `/teacher/invoices/${id}`, false],
   ] as const) {
     expect(canOpen([role], path), `${role} ${path}`).toBe(open);
   }

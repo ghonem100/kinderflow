@@ -163,6 +163,9 @@ importers:
       '@kf/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@kf/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@kf/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens

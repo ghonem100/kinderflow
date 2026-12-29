@@ -115,13 +115,26 @@ export function formatMoney({ amount_minor, currency }: Money, locale: Locale): 
   if (fraction !== 0) {
     const parts = numberFormat(locale, { minimumFractionDigits: 1 }).formatToParts(0);
     const separator = parts.find(({ type }) => type === 'decimal')?.value ?? '.';
-    const minorDigits = numberFormat(locale, {
+    const written = numberFormat(locale, {
       minimumIntegerDigits: digits,
       useGrouping: false,
     }).format(fraction);
-    amount += separator + minorDigits;
+    amount += separator + written;
   }
   return signed(locale, amount_minor < 0, amount) + NO_BREAK_SPACE + label;
+}
+
+/** What stands beside an amount: `ج.م`, or `EGP` in English. */
+export const currencyLabel = (currency: string, locale: Locale): string =>
+  currencyInfo(currency, locale).label;
+
+/** The value of an amount field: `125050` becomes `1250.50`, and whole amounts have no fraction. */
+export function amountText(amount_minor: number, currency: string): string {
+  const { digits } = currencyInfo(currency, 'en');
+  const text = String(Math.abs(amount_minor)).padStart(digits + 1, '0');
+  const whole = text.slice(0, text.length - digits);
+  const fraction = text.slice(text.length - digits);
+  return (amount_minor < 0 ? '-' : '') + whole + (/[1-9]/.test(fraction) ? `.${fraction}` : '');
 }
 
 export interface DateOptions {
@@ -151,6 +164,16 @@ export const formatTime = (
     hourCycle: 'h23',
     timeZone,
   }).format(toDate(value));
+
+/** `January 2027`, from the `2027-01` of the API. */
+export const formatMonth = (month: string, locale: Locale): string =>
+  dateFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${month}-01T00:00:00Z`),
+  );
+
+/** `3 January 2027`, from a calendar day of the API. It is the same day in every time zone. */
+export const formatDay = (day: string, locale: Locale): string =>
+  formatDate(`${day}T00:00:00Z`, locale, { timeZone: 'UTC' });
 
 export const formatDateTime = (
   value: Date | string,
