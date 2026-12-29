@@ -124,6 +124,27 @@ export function formatMoney({ amount_minor, currency }: Money, locale: Locale): 
   return signed(locale, amount_minor < 0, amount) + NO_BREAK_SPACE + label;
 }
 
+/**
+ * `120 ألف ج.م` or `120K EGP`, for the axis of a chart and nowhere else: it is
+ * rounded. Only the digits are isolated, so that the Arabic word follows them.
+ */
+export function formatMoneyShort({ amount_minor, currency }: Money, locale: Locale): string {
+  const { digits, label } = currencyInfo(currency, locale);
+  const parts = numberFormat(locale, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).formatToParts(Math.abs(amount_minor) / 10 ** digits);
+  const isNumber = ({ type }: Intl.NumberFormatPart) =>
+    type === 'integer' || type === 'decimal' || type === 'fraction' || type === 'group';
+  const join = (list: Intl.NumberFormatPart[]) => list.map(({ value }) => value).join('');
+  return (
+    signed(locale, amount_minor < 0, join(parts.filter(isNumber))) +
+    join(parts.filter((part) => !isNumber(part))) +
+    NO_BREAK_SPACE +
+    label
+  );
+}
+
 /** What stands beside an amount: `ج.م`, or `EGP` in English. */
 export const currencyLabel = (currency: string, locale: Locale): string =>
   currencyInfo(currency, locale).label;
@@ -174,6 +195,22 @@ export const formatMonth = (month: string, locale: Locale): string =>
 /** `3 January 2027`, from a calendar day of the API. It is the same day in every time zone. */
 export const formatDay = (day: string, locale: Locale): string =>
   formatDate(`${day}T00:00:00Z`, locale, { timeZone: 'UTC' });
+
+/** `3 Jan`, for the axis of a chart. */
+export const formatDayShort = (day: string, locale: Locale): string =>
+  dateFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
+
+/** `Jan 2027`, for the axis of a chart. */
+export const formatMonthShort = (month: string, locale: Locale): string =>
+  dateFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${month}-01T00:00:00Z`),
+  );
+
+/** `Sunday`, of a calendar day of the API. */
+export const formatWeekday = (day: string, locale: Locale): string =>
+  dateFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 
 export const formatDateTime = (
   value: Date | string,

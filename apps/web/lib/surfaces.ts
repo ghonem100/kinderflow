@@ -118,8 +118,9 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
       // A manager approves a report when the teacher cannot (KF-S4-RPT-003).
       // RBAC §6: managers and accountants read their part of the audit log.
       ['reports', 'approvals', 'announcements', 'audit'],
-      // An invoice or a receipt opens from the fees in a child's record.
-      ['admissions', 'inbox', 'preferences', 'invoices', 'payments'],
+      // An invoice or a receipt opens from the fees in a child's record. The figures
+      // of the first page lead to `analytics`, which holds no money for a manager.
+      ['admissions', 'inbox', 'preferences', 'invoices', 'payments', 'analytics'],
     ),
   ],
   ACCOUNTANT: [

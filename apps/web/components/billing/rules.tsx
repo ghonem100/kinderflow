@@ -312,11 +312,15 @@ function RuleSheet({
 
 /** Typed as a percentage, sent as basis points (`lib/forms.ts`). */
 export function PercentInput({
+  label,
+  helper,
   name,
   value,
   error,
   className,
 }: {
+  label?: string;
+  helper?: string;
   name: string;
   value: number | null;
   error: string | undefined;
@@ -325,7 +329,8 @@ export function PercentInput({
   const t = useTranslations();
   return (
     <Input
-      label={t('billing.percent')}
+      label={label ?? t('billing.percent')}
+      {...(helper ? { helper } : {})}
       name={name}
       data-percent
       inputMode="decimal"

@@ -134,6 +134,15 @@ A draft says what wrote it (`content_source`), from which activities (`drafting.
 
 `components/approvals` puts everything that waits for a branch manager on one page (KF-S7-FE-004). `useApprovals` reads the six lists and `waitingIn` counts them, for the inbox and for the first page alike. Each list is the same query and the same card as on the page it comes from, so a decision made anywhere shows everywhere. A new kind of approval needs an entry in `APPROVAL_KINDS`, `useApprovals` and `SINCE`. A list that could not be read says so: silence would read as "nothing waits".
 
+## Figures and charts
+
+- `components/analytics` reads `/analytics`: the owner's first page (`components/dashboard/owner.tsx`), the figures on the manager's first page, and `/console/analytics` behind both. The API leaves out what a role may not see, so no page checks for money. Period and branch are in the address (`useScope`), and links between these pages take them along.
+- The figures are counted in the background. `Freshness` says how old they are, and says so when they were never counted.
+- `components/charts` holds the charts: plain SVG and CSS grid, no library (DISC-050). Time runs from left to right in Arabic too (`TIME_AXIS`, UXD-01). `dir` and a logical inset never go on the same element: the inset would count from the other side.
+- A chart goes into a `Figure`, which wants the same figures as a table. Two series is the most that a line chart takes; text never has the color of a series.
+- Targets and alert limits: `components/settings/analytics.tsx`, hidden until the server serves `analytics`.
+- `e2e/analytics-api.ts` is the stand-in.
+
 ## Audit log
 
 `components/audit` shows owners, branch managers and accountants their part of the log. Nothing on the page changes an entry. Reading is itself written to the log (RBAC §6), so the page asks only when somebody filters, asks for more, or refreshes. An action without a text in the messages shows by its code: add one to `audit.actions` with every new action.

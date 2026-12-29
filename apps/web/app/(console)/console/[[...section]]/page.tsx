@@ -1,5 +1,6 @@
 import { AnnouncementSection } from '@/components/announcements/announcements';
 import { Admission } from '@/components/admission/admission';
+import { Analytics } from '@/components/analytics/analytics';
 import { Approvals } from '@/components/approvals/approvals';
 import { ManagerAttendance } from '@/components/attendance/manager/manager';
 import { AuditLog } from '@/components/audit/audit';
@@ -33,6 +34,7 @@ export default async function Page({ params }: { params: Promise<{ section?: str
   }
   if (section === 'reports') return <Reports surface="console" record={record} />;
   if (section === 'audit') return <AuditLog />;
+  if (section === 'analytics') return <Analytics />;
   if (section === 'approvals') return <Approvals />;
   return section === 'children' ? (
     <Children surface="console" record={record} />

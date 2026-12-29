@@ -616,6 +616,18 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | No |
 | Priority | **P2** |
 
+## DISC-050 — Charts are drawn without Recharts
+
+| Field | Content |
+|---|---|
+| Document | Design System §05, §19; `KF-S7-FE-001`; DISC-007 (UXD-01) |
+| Current implementation | `apps/web/components/charts` draws lines, bars, a stacked bar and a calendar with plain SVG and CSS grid, about 600 lines and no dependency. Every chart has a sentence for screen readers, arrow keys and a table in its place. Occupancy by branch is a bar chart and not a donut, because shares of several branches are compared. The time axis runs from left to right in Arabic too, behind the constant `TIME_AXIS`: the recommendation of UXD-01, which the founder has not confirmed |
+| Approved design | Recharts, themed, with a layer for right-to-left labels |
+| Impact | Low. No page loads a chart library, a chart is in the first paint without being measured, and labels in Arabic need no layer |
+| Recommended resolution | Keep. Take a library when a chart is needed that these parts cannot draw, such as the forecast band of Phase 2 |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -625,7 +637,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
 | P2 | 16 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044, DISC-047, DISC-048, DISC-049 (plus items contained within DISC-006/007) |
-| P3 | 20 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045, DISC-046 |
+| P3 | 21 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045, DISC-046, DISC-050 |
 | Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 
 **No discrepancy requires reversing an approved architectural decision.**
