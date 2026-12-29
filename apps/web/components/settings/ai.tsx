@@ -119,7 +119,8 @@ function UsageCard({ usage }: { usage: Usage }) {
     formatNumber(micros / MICROS, locale, {
       style: 'currency',
       currency: 'USD',
-      maximumFractionDigits: 2,
+      // A day of a few drafts costs less than a cent.
+      maximumFractionDigits: micros > 0 && micros < MICROS / 100 ? 4 : 2,
     });
   const total = days.reduce((sum, { cost_usd_micros }) => sum + cost_usd_micros, 0);
   const count = (value: number) => formatNumber(value, locale);

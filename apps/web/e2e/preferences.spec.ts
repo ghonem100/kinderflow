@@ -11,6 +11,10 @@ const CATEGORIES = [
   ...(['SAFETY', 'ATTENDANCE', 'REPORTS'] as const),
   ...(['INCIDENTS', 'MESSAGES', 'ANNOUNCEMENTS'] as const),
 ];
+interface Kept {
+  shown: unknown[][];
+  readonly registration: ServiceWorkerRegistration;
+}
 const SUBSCRIPTION = '0198f2c4-7d1e-7abc-8def-0000004c0001';
 
 async function fakePreferences(context: BrowserContext, { push = false } = {}) {
@@ -177,10 +181,18 @@ test('a push shows a text without a child’s name, and an address outside the a
   context,
 }) => {
   await signIn(context, 'PARENT');
-  await context.grantPermissions(['notifications']);
   await fakePreferences(context, { push: true });
   await page.goto('/parent/preferences');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  // The headless browser of CI shows no notifications, so the worker's request to show one is kept.
+  const [worker] = context.serviceWorkers();
+  await worker!.evaluate(() => {
+    const scope = globalThis as unknown as Kept;
+    scope.shown = [];
+    scope.registration.showNotification = async (_title, options) => {
+      scope.shown.push([options?.body, options?.data]);
+    };
+  });
   const devtools = await context.newCDPSession(page);
   const registration = new Promise<string>((resolve) => {
     devtools.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
@@ -200,19 +212,11 @@ test('a push shows a text without a child’s name, and an address outside the a
   await push({ type: 'ReportPublished', url: '/parent/inbox' });
   await push({ type: 'SomethingNew', url: 'https://evil.test/' });
   await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        const ready = await navigator.serviceWorker.ready;
-        const shown = await ready.getNotifications();
-        return shown.map(({ body, data }) => [body, data as string]).sort();
-      }),
-    )
-    .toEqual(
-      [
-        ['تقرير يومي جديد', '/parent/inbox'],
-        ['لديك إشعار جديد من الحضانة', '/'],
-      ].sort(),
-    );
+    .poll(() => worker!.evaluate(() => (globalThis as unknown as Kept).shown))
+    .toEqual([
+      ['تقرير يومي جديد', '/parent/inbox'],
+      ['لديك إشعار جديد من الحضانة', '/'],
+    ]);
 });
 
 for (const locale of ['ar', 'en'] as const) {
