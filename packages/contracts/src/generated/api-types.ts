@@ -2293,6 +2293,550 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fee-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fee plans
+         * @description Oldest first. A receptionist sees their names.
+         */
+        get: operations["feePlanList"];
+        put?: never;
+        /** Create a fee plan */
+        post: operations["feePlanCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fee-plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One fee plan */
+        get: operations["feePlanGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a fee plan
+         * @description Issued invoices stay as they are, and drafts too until a run recalculates them.
+         */
+        patch: operations["feePlanUpdate"];
+        trace?: never;
+    };
+    "/fee-plans/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a fee plan
+         * @description Refused with VALIDATION_FAILED and the code `active_assignments` while a child has it, today or later.
+         */
+        post: operations["feePlanArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/discount-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Discount rules
+         * @description In the order in which they apply. For the owner, the accountant and branch managers.
+         */
+        get: operations["discountRuleList"];
+        put?: never;
+        /**
+         * Create a discount rule
+         * @description It applies by itself to every invoice that is made afterwards (BR-07). At most 50.
+         */
+        post: operations["discountRuleCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/discount-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a discount rule */
+        patch: operations["discountRuleUpdate"];
+        trace?: never;
+    };
+    "/discount-rules/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a discount rule */
+        post: operations["discountRuleArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/fee-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The fee plans of a child
+         * @description Newest first, with those that ended.
+         */
+        get: operations["childFeeAssignmentList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/children/{id}/fee-assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a child a fee plan
+         * @description For a change of plan, first set the last day of the current one. DUPLICATE_RESOURCE when the days overlap another assignment.
+         */
+        post: operations["childFeeAssignmentCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the days of the latest fee plan of a child */
+        patch: operations["childFeeAssignmentUpdate"];
+        trace?: never;
+    };
+    "/invoice-cycles/{cycle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where a billing cycle stands
+         * @description The preview before a run, and the summary after it.
+         */
+        get: operations["invoiceCycleGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoice-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The progress of a run */
+        get: operations["invoiceRunGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoice-aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open balances by age
+         * @description For the owner, the accountant and branch managers.
+         */
+        get: operations["invoiceAgingGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invoices
+         * @description Newest first. Staff see those of their branches, a receptionist without drafts and in the short form (FL-03). A parent sees the issued ones of their children, also of a child who left.
+         */
+        get: operations["invoiceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/generate-cycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make the drafts of a billing cycle
+         * @description One draft for each child with a fee plan in the cycle. A child who has one already keeps it, so a second run makes nothing twice. The cycle may start at most three months from now.
+         */
+        post: operations["invoiceGenerateCycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/issue-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue several invoices
+         * @description Those that can be issued get consecutive numbers. The others stay as they were, with a reason each.
+         */
+        post: operations["invoiceIssueBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One invoice */
+        get: operations["invoiceGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Adjust a draft
+         * @description INVOICE_IMMUTABLE once it is issued (BR-08). The fees and discounts come from the plan and the rules, and only adjustments are written by hand (BR-06).
+         */
+        patch: operations["invoiceUpdate"];
+        trace?: never;
+    };
+    "/invoices/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard a draft
+         * @description For a child who should not be billed. The next run of the cycle makes it again, unless the child has no fee plan by then. INVOICE_IMMUTABLE once it is issued.
+         */
+        post: operations["invoiceDiscard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/approve-discount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve the manual discounts of a draft
+         * @description Owner only (BR-07). A later change of the adjustments needs a new approval.
+         */
+        post: operations["invoiceDiscountApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue an invoice
+         * @description It gets its number and its due date, and never changes again. The family is told. VALIDATION_FAILED with the code `discount_not_approved` while a manual discount waits for the owner. Again for an issued one, it answers with the invoice.
+         */
+        post: operations["invoiceIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payments
+         * @description Newest first, with reversals. A parent sees their own.
+         */
+        get: operations["paymentList"];
+        put?: never;
+        /**
+         * Record a payment
+         * @description For good. A receptionist records CASH only (RBAC §3). VALIDATION_FAILED with the code `no_open_invoice` when the guardian owes nothing (BR-09), and ALLOCATION_EXCEEDS_BALANCE when an allocation is more than what is open.
+         */
+        post: operations["paymentCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One payment, as a receipt */
+        get: operations["paymentGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse a payment recorded by mistake
+         * @description Records a counter-entry. The payment stays, and every invoice it covered is open again. Accountant only.
+         */
+        post: operations["paymentReverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guardians/{id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a guardian owes
+         * @description A guardian who is out of reach is a 404. Open to reception.
+         */
+        get: operations["guardianBalanceGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guardians/{id}/apply-credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use the credit of a guardian for open invoices
+         * @description The oldest payments are used first. VALIDATION_FAILED with the code `not_enough_credit` or `no_open_invoice`.
+         */
+        post: operations["guardianCreditApply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What I owe
+         * @description For a parent. 404 for an account that is no guardian.
+         */
+        get: operations["myBalanceGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Credit notes
+         * @description Newest first. For the owner and the accountant.
+         */
+        get: operations["creditNoteList"];
+        put?: never;
+        /**
+         * Ask for a credit note
+         * @description It counts once an owner approves it. The invoice itself never changes (BR-08).
+         */
+        post: operations["creditNoteCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credit-notes/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a credit note
+         * @description Owner only. It lowers the balance of the invoice. What was paid already becomes credit of the guardian who paid. The family is told.
+         */
+        post: operations["creditNoteApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credit-notes/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a credit note
+         * @description Owner only.
+         */
+        post: operations["creditNoteReject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2470,6 +3014,8 @@ export interface components {
             retention_years: number;
             /** @description A daily report is approved only by someone who opened it (UXD-04). True unless changed. */
             require_report_open: boolean;
+            /** @description Missing until the server serves it. */
+            billing?: components["schemas"]["BillingSettings"];
             version: number;
             /** Format: date-time */
             updated_at: string;
@@ -2480,6 +3026,7 @@ export interface components {
             quiet_hours?: components["schemas"]["QuietHours"];
             billing_cycle_day?: number;
             require_report_open?: boolean;
+            billing?: components["schemas"]["BillingSettingsInput"];
         };
         GeoPoint: {
             latitude: number;
@@ -3959,6 +4506,576 @@ export interface components {
         };
         NotificationMarkReadRequest: {
             ids: components["schemas"]["Uuid"][];
+        };
+        /** @description ISO 4217. EGP at MVP. */
+        Currency: string;
+        /** @description Minor units, up to a million pounds. */
+        AmountInput: number;
+        /** @description A percentage as an integer. 1500 is 15%. */
+        BasisPoints: number;
+        /** @description The month a cycle starts in, such as 2026-07. A cycle runs from the nursery’s `billing_cycle_day` in this month to the day before it in the next one. */
+        CycleMonth: string;
+        /** @enum {string} */
+        FeeComponentType: "TUITION" | "REGISTRATION" | "MEALS" | "TRANSPORT" | "ACTIVITIES" | "OTHER";
+        /**
+         * @description MONTHLY is on the invoice of every cycle, for the days that the child had the plan. YEARLY is on the first invoice and then once in twelve cycles. ONCE is on the first invoice only. YEARLY and ONCE are never prorated.
+         * @enum {string}
+         */
+        FeePeriod: "MONTHLY" | "YEARLY" | "ONCE";
+        FeeComponent: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedText"];
+            type: components["schemas"]["FeeComponentType"];
+            amount_minor: number;
+            period: components["schemas"]["FeePeriod"];
+            /** @description Whether discount rules count it. */
+            discountable: boolean;
+        };
+        FeeComponentInput: {
+            /** @description Of a component that the plan has. Send it with each one that stays, or a ONCE fee counts as a new one and is billed again. */
+            id?: components["schemas"]["Uuid"];
+            name: components["schemas"]["NameInput"];
+            type: components["schemas"]["FeeComponentType"];
+            amount_minor: components["schemas"]["AmountInput"];
+            period: components["schemas"]["FeePeriod"];
+            /** @description True unless it says otherwise. */
+            discountable?: boolean;
+        };
+        FeePlan: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedText"];
+            currency: components["schemas"]["Currency"];
+            /** @description In the order of the plan. Null for a receptionist, who sees names only. */
+            components: components["schemas"]["FeeComponent"][] | null;
+            /** @description Children who have it today or later. Such a plan cannot be archived. */
+            active_assignments: number;
+            /** Format: date-time */
+            archived_at: string | null;
+            /** @description Goes back in `If-Match`. */
+            version: number;
+        };
+        FeePlanCreateRequest: {
+            name: components["schemas"]["NameInput"];
+            components: components["schemas"]["FeeComponentInput"][];
+        };
+        /** @description Counts for invoices that are made or recalculated afterwards. */
+        FeePlanUpdateRequest: {
+            name?: components["schemas"]["NameInput"];
+            /** @description The whole list. One that is left out is removed. */
+            components?: components["schemas"]["FeeComponentInput"][];
+        };
+        /** @enum {string} */
+        DiscountRuleType: "SIBLING" | "PERCENTAGE" | "FIXED";
+        SiblingTier: {
+            /** @description 2 is the second child of the family. The last tier that a child reaches counts. */
+            from_child: number;
+            rate_bp: components["schemas"]["BasisPoints"];
+        };
+        /** @description Defined once for the nursery (BR-07). The rules of a child apply one after the other, by `position` and then by age of the rule, each to what the ones before it left. Together they never take more than the discountable fees. */
+        DiscountRule: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedText"];
+            type: components["schemas"]["DiscountRuleType"];
+            position: number;
+            /** @description Only for children on this plan. Null for every plan. */
+            fee_plan_id: components["schemas"]["Uuid"] | null;
+            /** @description FIXED, for a whole cycle. Null for the others. */
+            amount_minor: number | null;
+            /** @description PERCENTAGE. Null for the others. */
+            rate_bp: number | null;
+            /** @description SIBLING. Empty for the others. The children of a family are those in care who share a primary guardian, counted from the first who enrolled. */
+            tiers: components["schemas"]["SiblingTier"][];
+            /** Format: date-time */
+            archived_at: string | null;
+            version: number;
+        };
+        /** @description Exactly the terms of its type - SIBLING has `tiers`, PERCENTAGE has `rate_bp`, FIXED has `amount_minor`. */
+        DiscountRuleCreateRequest: {
+            name: components["schemas"]["NameInput"];
+            type: components["schemas"]["DiscountRuleType"];
+            position: number;
+            fee_plan_id?: components["schemas"]["Uuid"] | null;
+            amount_minor?: components["schemas"]["AmountInput"];
+            rate_bp?: components["schemas"]["BasisPoints"];
+            /** @description Each `from_child` once. */
+            tiers?: components["schemas"]["SiblingTier"][];
+        };
+        /** @description The type stays. Archive the rule and make another instead. */
+        DiscountRuleUpdateRequest: {
+            name?: components["schemas"]["NameInput"];
+            position?: number;
+            fee_plan_id?: components["schemas"]["Uuid"] | null;
+            amount_minor?: components["schemas"]["AmountInput"];
+            rate_bp?: components["schemas"]["BasisPoints"];
+            tiers?: components["schemas"]["SiblingTier"][];
+        };
+        /** @description The plan of a child between two days. Days of one child never overlap. */
+        FeeAssignment: {
+            id: components["schemas"]["Uuid"];
+            child_id: components["schemas"]["Uuid"];
+            fee_plan: {
+                id: components["schemas"]["Uuid"];
+                name: components["schemas"]["LocalizedText"];
+                currency: components["schemas"]["Currency"];
+                /** @description Null for a receptionist. */
+                components: components["schemas"]["FeeComponent"][] | null;
+            };
+            /** Format: date */
+            starts_on: string;
+            /**
+             * Format: date
+             * @description The last day. Null while it is open. A withdrawal sets it.
+             */
+            ends_on: string | null;
+            version: number;
+        };
+        FeeAssignmentCreateRequest: {
+            fee_plan_id: components["schemas"]["Uuid"];
+            /** Format: date */
+            starts_on: string;
+            /**
+             * Format: date
+             * @description Not before `starts_on`.
+             */
+            ends_on?: string | null;
+        };
+        FeeAssignmentUpdateRequest: {
+            /** Format: date */
+            starts_on?: string;
+            /**
+             * Format: date
+             * @description Null opens it again, for a child in care.
+             */
+            ends_on?: string | null;
+        };
+        /**
+         * @description OVERDUE is any open invoice after its due date, also one that is partly paid. CREDIT_ADJUSTED is settled with the help of a credit note. Nothing is CLOSED yet.
+         * @enum {string}
+         */
+        InvoiceStatus: "DRAFT" | "ISSUED" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "CREDIT_ADJUSTED" | "CLOSED";
+        /**
+         * @description PENALTY is the late fee of another invoice (BR-10).
+         * @enum {string}
+         */
+        InvoiceKind: "CYCLE" | "PENALTY";
+        /**
+         * @description What to look at before issuing. `unusual_amount` is more than half away from the child’s invoice of the cycle before.
+         * @enum {string}
+         */
+        InvoiceFlag: "prorated" | "unusual_amount" | "zero_total";
+        /** @enum {string} */
+        InvoiceLineType: "TUITION" | "REGISTRATION" | "MEALS" | "TRANSPORT" | "ACTIVITIES" | "OTHER" | "DISCOUNT" | "ADJUSTMENT" | "PENALTY";
+        /** @description How the amount came about, on the day it was calculated. */
+        InvoiceLineSnapshot: {
+            fee_plan_id: components["schemas"]["Uuid"] | null;
+            component_id: components["schemas"]["Uuid"] | null;
+            discount_rule_id: components["schemas"]["Uuid"] | null;
+            /** @description Of a fee, before proration. */
+            full_amount_minor: number | null;
+            /** @description Days that are billed. Null when it was not prorated. */
+            days: number | null;
+            /** @description Days of the cycle. Null when it was not prorated. */
+            of_days: number | null;
+            /** @description What a discount, or a late fee, was calculated on. */
+            base_minor: number | null;
+            rate_bp: number | null;
+            /** @description 2 for the second child of the family. */
+            sibling_rank: number | null;
+        };
+        InvoiceLine: {
+            id: components["schemas"]["Uuid"];
+            type: components["schemas"]["InvoiceLineType"];
+            description: components["schemas"]["LocalizedText"];
+            /** @description Negative for what is taken off. The lines sum to the total. */
+            amount_minor: number;
+            /** @description Of an adjustment, for staff. Always null for a parent. */
+            reason: string | null;
+            /** @description Null for an adjustment. */
+            snapshot: components["schemas"]["InvoiceLineSnapshot"] | null;
+        };
+        /** @description Receptionist (FL-03). */
+        InvoiceStatusView: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "status";
+            number: string;
+            status: components["schemas"]["InvoiceStatus"];
+            /** Format: date */
+            due_date: string;
+            currency: components["schemas"]["Currency"];
+            total_minor: number;
+            balance_minor: number;
+        };
+        /** @description Staff with `view` full, and parents with `view` family, who never get a draft. */
+        InvoiceSummary: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "full" | "family";
+            kind: components["schemas"]["InvoiceKind"];
+            /** @description Such as INV-2026-000123, without gaps for the nursery. Null for a draft. */
+            number: string | null;
+            status: components["schemas"]["InvoiceStatus"];
+            child: components["schemas"]["ChildReference"];
+            branch_id: components["schemas"]["Uuid"];
+            cycle: components["schemas"]["CycleMonth"];
+            /** Format: date-time */
+            issued_at: string | null;
+            /**
+             * Format: date
+             * @description Set when it is issued, `due_days` later.
+             */
+            due_date: string | null;
+            /** @description Days since the due date, in the nursery’s time zone. Null when nothing is overdue. */
+            overdue_days: number | null;
+            currency: components["schemas"]["Currency"];
+            total_minor: number;
+            paid_minor: number;
+            /** @description By credit notes. */
+            credited_minor: number;
+            /** @description Total less paid less credited. Never negative. */
+            balance_minor: number;
+            /** @description Empty for a parent. */
+            flags: components["schemas"]["InvoiceFlag"][];
+            /** @description A manual discount waits for the owner. Such a draft cannot be issued. */
+            needs_discount_approval: boolean;
+            version: number;
+        };
+        /** @description `view` tells them apart. */
+        InvoiceListItem: components["schemas"]["InvoiceSummary"] | components["schemas"]["InvoiceStatusView"];
+        InvoiceDetail: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            view: "full" | "family";
+            kind: components["schemas"]["InvoiceKind"];
+            number: string | null;
+            status: components["schemas"]["InvoiceStatus"];
+            child: components["schemas"]["ChildReference"];
+            branch_id: components["schemas"]["Uuid"];
+            cycle: components["schemas"]["CycleMonth"];
+            period: components["schemas"]["DayRange"];
+            /** Format: date-time */
+            issued_at: string | null;
+            /** Format: date */
+            due_date: string | null;
+            overdue_days: number | null;
+            currency: components["schemas"]["Currency"];
+            /** @description The fees, before anything is taken off. */
+            subtotal_minor: number;
+            /** @description What the discount rules took off, from zero. `subtotal - discount + adjustment = total`. */
+            discount_minor: number;
+            /** @description The adjustments. Negative when they take off more than they add. */
+            adjustment_minor: number;
+            total_minor: number;
+            paid_minor: number;
+            credited_minor: number;
+            balance_minor: number;
+            lines: components["schemas"]["InvoiceLine"][];
+            /** @description What payments cover of it, oldest first. A parent sees the number and the day only of their own. */
+            payments: components["schemas"]["InvoicePayment"][];
+            /** @description Oldest first. A parent sees approved ones. */
+            credit_notes: components["schemas"]["CreditNote"][];
+            flags: components["schemas"]["InvoiceFlag"][];
+            needs_discount_approval: boolean;
+            /** @description The overdue invoice that a PENALTY one is about. */
+            late_fee_for: {
+                id: components["schemas"]["Uuid"];
+                number: string;
+            } | null;
+            /** @description Goes back in `If-Match`. Payments do not change it. */
+            version: number;
+        };
+        /** @description `view` tells them apart. */
+        Invoice: components["schemas"]["InvoiceDetail"] | components["schemas"]["InvoiceStatusView"];
+        DayRange: {
+            /** Format: date */
+            from: string;
+            /**
+             * Format: date
+             * @description Included.
+             */
+            to: string;
+        };
+        InvoicePayment: {
+            /** @description Null, like `number` and `received_at`, for a payment of another guardian. */
+            payment_id: components["schemas"]["Uuid"] | null;
+            number: string | null;
+            /** Format: date-time */
+            received_at: string | null;
+            /** @description The part that covers this invoice. */
+            amount_minor: number;
+        };
+        InvoiceAdjustmentInput: {
+            /** @description What the family reads. */
+            description: components["schemas"]["NameInput"];
+            /** @description Not zero. Below zero it is a manual discount, and an owner approves it before the invoice is issued (BR-07). */
+            amount_minor: number;
+            /** @description For staff and the audit log (BR-06). */
+            reason: string;
+        };
+        InvoiceUpdateRequest: {
+            /** @description The whole list. An empty one removes them. The total may not fall below zero. */
+            adjustments: components["schemas"]["InvoiceAdjustmentInput"][];
+        };
+        InvoiceIssueBatchRequest: {
+            /** @description Each once. Their numbers follow this order. */
+            invoices: {
+                id: components["schemas"]["Uuid"];
+                /** @description As it was read, so that nobody issues what they have not seen. */
+                version: number;
+            }[];
+        };
+        InvoiceIssueResult: {
+            id: components["schemas"]["Uuid"];
+            /**
+             * @description ISSUED also for one that was issued before.
+             * @enum {string}
+             */
+            result: "ISSUED" | "FAILED";
+            number: string | null;
+            /** @description Why it failed. RESOURCE_NOT_FOUND, VERSION_CONFLICT, or `discount_not_approved`. */
+            code: string | null;
+        };
+        InvoiceGenerateRequest: {
+            cycle_month: components["schemas"]["CycleMonth"];
+            /** @description Only this branch. The whole nursery without it. */
+            branch_id?: components["schemas"]["Uuid"];
+            /** @description Also calculates the drafts of the cycle again, after a change to a plan or a rule. Their adjustments stay. False unless it says otherwise. */
+            refresh_drafts?: boolean;
+        };
+        /** @enum {string} */
+        InvoiceRunStatus: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
+        InvoiceRun: {
+            id: components["schemas"]["Uuid"];
+            cycle: components["schemas"]["CycleMonth"];
+            branch_id: components["schemas"]["Uuid"] | null;
+            refresh_drafts: boolean;
+            status: components["schemas"]["InvoiceRunStatus"];
+            /** @description Children to go through. Zero until it runs. */
+            total: number;
+            done: number;
+            created: number;
+            refreshed: number;
+            /** @description Children who had an invoice for the cycle already. */
+            kept: number;
+            /** @description Children in care without a fee plan in the cycle. The cycle names them. */
+            missing_assignment: number;
+            /** @description Children whose invoice could not be made. The next run tries them again. */
+            failed: number;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        /** @description Where a cycle stands now. Before a run it is the preview. */
+        InvoiceCycle: {
+            cycle: components["schemas"]["CycleMonth"];
+            branch_id: components["schemas"]["Uuid"] | null;
+            period: components["schemas"]["DayRange"];
+            /** @description Children who were in care during the cycle. */
+            children: number;
+            /** @description What a run would make now. */
+            to_create: number;
+            drafts: components["schemas"]["InvoiceCount"];
+            issued: components["schemas"]["InvoiceCount"];
+            /** @description Drafts with a manual discount that the owner has not approved. */
+            waiting_for_approval: number;
+            /** @description Children in care who have no fee plan in the cycle, so no invoice. */
+            missing_assignment: components["schemas"]["ChildReference"][];
+            latest_run: components["schemas"]["InvoiceRun"] | null;
+        };
+        InvoiceCount: {
+            count: number;
+            currency: components["schemas"]["Currency"];
+            total_minor: number;
+        };
+        /**
+         * @description Days since the due date, on the calendar of the nursery’s time zone. The due date itself is `not_due`.
+         * @enum {string}
+         */
+        OverdueBucket: "not_due" | "days_1_30" | "days_31_60" | "days_61_90" | "days_over_90";
+        InvoiceAging: {
+            /** Format: date */
+            as_of: string;
+            branch_id: components["schemas"]["Uuid"] | null;
+            currency: components["schemas"]["Currency"];
+            /** @description All five, in order. */
+            buckets: {
+                bucket: components["schemas"]["OverdueBucket"];
+                invoices: number;
+                balance_minor: number;
+            }[];
+            /** @description Every open balance. */
+            total_minor: number;
+            overdue_minor: number;
+        };
+        /** @enum {string} */
+        PaymentMethod: "CASH" | "BANK_TRANSFER" | "CHEQUE" | "OTHER";
+        GuardianReference: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+        };
+        PaymentAllocation: {
+            invoice_id: components["schemas"]["Uuid"];
+            invoice_number: string;
+            child: components["schemas"]["ChildReference"];
+            cycle: components["schemas"]["CycleMonth"];
+            amount_minor: number;
+        };
+        /** @description A receipt. It never changes, but its credit can be used later. */
+        Payment: {
+            id: components["schemas"]["Uuid"];
+            /** @description Such as REC-2026-000045, without gaps for the nursery. */
+            number: string;
+            guardian: components["schemas"]["GuardianReference"];
+            currency: components["schemas"]["Currency"];
+            /** @description Negative for a reversal. */
+            amount_minor: number;
+            method: components["schemas"]["PaymentMethod"];
+            /** @description Of the transfer or the cheque. */
+            reference: string | null;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: date-time */
+            recorded_at: string;
+            /** @description Null for a parent. */
+            recorded_by: components["schemas"]["ActivityAuthor"] | null;
+            /** @description What it covers now. Empty once it is reversed. */
+            allocations: components["schemas"]["PaymentAllocation"][];
+            /** @description The part that is credit. Zero once it is reversed, and for a reversal. */
+            unallocated_minor: number;
+            reverses: components["schemas"]["PaymentReference"];
+            reversed_by: components["schemas"]["PaymentReference"];
+            /** @description Of a reversal. */
+            reason: string | null;
+        };
+        PaymentReference: {
+            id: components["schemas"]["Uuid"];
+            number: string;
+        } | null;
+        AllocationInput: {
+            invoice_id: components["schemas"]["Uuid"];
+            amount_minor: components["schemas"]["AmountInput"];
+        };
+        PaymentCreateRequest: {
+            guardian_id: components["schemas"]["Uuid"];
+            amount_minor: components["schemas"]["AmountInput"];
+            currency: components["schemas"]["Currency"];
+            method: components["schemas"]["PaymentMethod"];
+            /**
+             * Format: date-time
+             * @description Not in the future.
+             */
+            received_at: string;
+            reference?: string;
+            /** @description Each invoice once, together not more than the amount. Left out, the open invoices of the guardian are paid in the order of `open_invoices` in the balance. What is left is credit. */
+            allocations?: components["schemas"]["AllocationInput"][];
+        };
+        PaymentReverseRequest: {
+            reason: string;
+        };
+        CreditApplyRequest: {
+            /** @description Left out, the credit goes to the open invoices in the order of `open_invoices`. */
+            allocations?: components["schemas"]["AllocationInput"][];
+        };
+        /** @description Worked out when it is asked for. An open invoice counts for every guardian of the child, because any of them may pay it. Credit belongs to the guardian who paid. */
+        GuardianBalance: {
+            guardian: components["schemas"]["GuardianReference"];
+            currency: components["schemas"]["Currency"];
+            /** @description The open balances of the children’s invoices. */
+            owed_minor: number;
+            overdue_minor: number;
+            /** @description What the guardian paid and no invoice used. */
+            credit_minor: number;
+            /** @description Owed less credit. Negative when there is more credit. */
+            balance_minor: number;
+            /**
+             * Format: date
+             * @description The earliest due date of an open invoice, also when it has passed.
+             */
+            next_due_date: string | null;
+            /** @description In the order in which payments settle them - by due date, then by number. */
+            open_invoices: components["schemas"]["OpenInvoice"][];
+            /** @description How to pay, as the owner wrote it in the settings. */
+            payment_instructions: components["schemas"]["LocalizedText"] | null;
+        };
+        OpenInvoice: {
+            id: components["schemas"]["Uuid"];
+            number: string;
+            status: components["schemas"]["InvoiceStatus"];
+            child: components["schemas"]["ChildReference"];
+            cycle: components["schemas"]["CycleMonth"];
+            /** Format: date */
+            due_date: string;
+            total_minor: number;
+            balance_minor: number;
+        };
+        /** @enum {string} */
+        CreditNoteStatus: "PENDING" | "APPROVED" | "REJECTED";
+        CreditNote: {
+            id: components["schemas"]["Uuid"];
+            /** @description Such as CN-2026-000007. Null until it is approved. */
+            number: string | null;
+            status: components["schemas"]["CreditNoteStatus"];
+            invoice: {
+                id: components["schemas"]["Uuid"];
+                number: string;
+                child: components["schemas"]["ChildReference"];
+            };
+            currency: components["schemas"]["Currency"];
+            amount_minor: number;
+            /** @description The family reads it too, once it is approved. */
+            reason: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Null for a parent. */
+            created_by: components["schemas"]["ActivityAuthor"] | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** @description Null for a parent. */
+            decided_by: components["schemas"]["ActivityAuthor"] | null;
+            /** @description Why it was rejected. */
+            decision_note: string | null;
+        };
+        CreditNoteCreateRequest: {
+            /** @description An issued invoice. */
+            invoice_id: components["schemas"]["Uuid"];
+            /** @description At most the total of the invoice, less what was credited before. */
+            amount_minor: components["schemas"]["AmountInput"];
+            reason: string;
+        };
+        CreditNoteRejectRequest: {
+            note: string;
+        };
+        /** @enum {string} */
+        LateFeeType: "FLAT" | "PERCENTAGE";
+        /** @description BR-10. FLAT has `amount_minor`, and PERCENTAGE has `rate_bp` of what is still open. */
+        LateFee: {
+            type: components["schemas"]["LateFeeType"];
+            amount_minor: number | null;
+            rate_bp: number | null;
+            /** @description Days after the due date before it counts. */
+            grace_days: number;
+        };
+        BillingSettings: {
+            currency: components["schemas"]["Currency"];
+            /** @description From the day an invoice is issued to its due date. */
+            due_days: number;
+            /** @description Days after the due date on which the family is reminded. */
+            reminder_days: number[];
+            /** @description Null, unless the owner turns it on. It never changes an invoice - once for each overdue one, a draft of its own is made for the accountant to issue or discard. */
+            late_fee: components["schemas"]["LateFee"] | null;
+            payment_instructions: components["schemas"]["LocalizedText"] | null;
+        };
+        /** @description What is left out stays. */
+        BillingSettingsInput: {
+            due_days?: number;
+            /** @description Each day once. An empty list sends none. */
+            reminder_days?: number[];
+            late_fee?: components["schemas"]["LateFee"] | null;
+            payment_instructions?: {
+                ar: string;
+                en: string;
+            } | null;
         };
         /** @description What `request-draft` does at the moment. Nothing here names a model or its cost (FL-10). */
         ReportDrafting: {
@@ -9561,6 +10678,1154 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    feePlanList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Archived plans instead of the current ones. */
+                "filter[archived]"?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of plans. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FeePlan"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    feePlanCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeePlanCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FeePlan"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    feePlanGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FeePlan"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    feePlanUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeePlanUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FeePlan"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    feePlanArchive: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived. Nobody can be given it any more. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FeePlan"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    discountRuleList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rules that count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DiscountRule"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    discountRuleCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountRuleCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DiscountRule"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    discountRuleUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountRuleUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DiscountRule"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    discountRuleArchive: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived. It counts for no new invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DiscountRule"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childFeeAssignmentList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The assignments. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FeeAssignment"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childFeeAssignmentCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeeAssignmentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Assigned. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FeeAssignment"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    childFeeAssignmentUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeeAssignmentUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["FeeAssignment"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceCycleGet: {
+        parameters: {
+            query?: {
+                /** @description Only this branch. */
+                "filter[branch_id]"?: string;
+            };
+            header?: never;
+            path: {
+                cycle: components["schemas"]["CycleMonth"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cycle. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InvoiceCycle"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceRunGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InvoiceRun"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceAgingGet: {
+        parameters: {
+            query?: {
+                /** @description Only this branch. A branch manager has to name one. */
+                "filter[branch_id]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The balances. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InvoiceAging"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only in one of these states, separated by commas. */
+                "filter[status]"?: string;
+                /** @description Only issued ones with a balance. */
+                "filter[open]"?: boolean;
+                /** @description Only this cycle. */
+                "filter[cycle]"?: components["schemas"]["CycleMonth"];
+                /** @description Only this branch. */
+                "filter[branch_id]"?: string;
+                /** @description Only this child. */
+                "filter[child_id]"?: string;
+                /** @description Only the children of this guardian. */
+                "filter[guardian_id]"?: string;
+                /** @description Only open ones of this age. */
+                "filter[overdue_bucket]"?: components["schemas"]["OverdueBucket"];
+                /** @description Only drafts with this flag. */
+                "filter[flag]"?: components["schemas"]["InvoiceFlag"];
+                /** @description Only drafts that wait for the owner. */
+                "filter[needs_discount_approval]"?: boolean;
+                /** @description Part of the number, or of the child’s name in either language. For staff other than a receptionist. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of invoices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InvoiceListItem"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceGenerateCycle: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Queued. Poll the run. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InvoiceRun"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceIssueBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceIssueBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description A result for each, in the order of the request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InvoiceIssueResult"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Invoice"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Adjusted, and calculated again. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Invoice"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceDiscard: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description It is gone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceDiscountApprove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Invoice"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    invoiceIssue: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The `version` that was read, in double quotes. */
+                "If-Match": components["parameters"]["IfMatchRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Issued. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Invoice"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    paymentList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only of this guardian. */
+                "filter[guardian_id]"?: string;
+                /** @description Only by this method. */
+                "filter[method]"?: components["schemas"]["PaymentMethod"];
+                /** @description Received on this day or later, in the nursery’s time zone. */
+                "filter[from]"?: string;
+                /** @description Received on this day or before. */
+                "filter[to]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of payments. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Payment"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    paymentCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded. This is the receipt. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Payment"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    paymentGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The payment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Payment"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    paymentReverse: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentReverseRequest"];
+            };
+        };
+        responses: {
+            /** @description The counter-entry. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Payment"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    guardianBalanceGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Never cached. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["GuardianBalance"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    guardianCreditApply: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description The balance afterwards. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["GuardianBalance"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    myBalanceGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Never cached. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["GuardianBalance"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    creditNoteList: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from `meta.next_cursor`. Offset pagination exists nowhere. */
+                cursor?: components["parameters"]["CursorParam"];
+                /** @description Page size. Maximum 100 (API Contract §1). */
+                limit?: components["parameters"]["LimitParam"];
+                /** @description Only in this state. */
+                "filter[status]"?: components["schemas"]["CreditNoteStatus"];
+                /** @description Only of this invoice. */
+                "filter[invoice_id]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of credit notes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CreditNote"][];
+                        meta: components["schemas"]["PaginatedMeta"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    creditNoteCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID that the client makes once for each intended request. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequiredHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditNoteCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description It waits for the owner. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CreditNote"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    creditNoteApprove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CreditNote"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    creditNoteReject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditNoteRejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Rejected. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CreditNote"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };
     };

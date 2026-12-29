@@ -14,3 +14,4 @@ export * from './communication.js';
 export * from './incidents.js';
 export * from './media.js';
 export * from './analytics.js';
+export * from './billing.js';

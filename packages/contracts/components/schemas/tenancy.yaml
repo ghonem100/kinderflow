@@ -131,6 +131,9 @@ TenantSettings:
     require_report_open:
       type: boolean
       description: A daily report is approved only by someone who opened it (UXD-04). True unless changed.
+    billing:
+      $ref: './billing.yaml#/BillingSettings'
+      description: Missing until the server serves it.
     version:
       type: integer
     updated_at:
@@ -154,6 +157,8 @@ TenantSettingsUpdateRequest:
       maximum: 28
     require_report_open:
       type: boolean
+    billing:
+      $ref: './billing.yaml#/BillingSettingsInput'
   additionalProperties: false
 
 GeoPoint:
