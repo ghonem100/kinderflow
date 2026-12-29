@@ -9,6 +9,7 @@ import type { Role } from './surfaces';
 /** The resources this table covers. */
 export const COVERED = [
   'branch',
+  'classroom',
   'child',
   'guardian',
   'pickup',
@@ -33,6 +34,9 @@ export const COVERED = [
   'analytics',
   'audit',
   'user',
+  'role',
+  'role-assignment',
+  'subscription',
   'platform',
   'breakglass',
 ] as const;
@@ -40,6 +44,14 @@ type Covered = Extract<PermissionCode, `${(typeof COVERED)[number]}:${string}`>;
 
 const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
   OWNER: [
+    'classroom:archive',
+    'classroom:create',
+    'classroom:read',
+    'classroom:update',
+    'role:read',
+    'role-assignment:create',
+    'role-assignment:delete',
+    'subscription:read',
     'branch:create',
     'branch:read',
     'branch:update',
@@ -97,6 +109,12 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'user:update',
   ],
   BRANCH_MANAGER: [
+    'classroom:archive',
+    'classroom:create',
+    'classroom:read',
+    'classroom:update',
+    'role:read',
+    'role-assignment:create',
     'branch:read',
     'branch:update',
     'child:create',
@@ -149,6 +167,7 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'user:update',
   ],
   RECEPTIONIST: [
+    'classroom:read',
     'branch:read',
     'child:create',
     'child:read',
@@ -183,6 +202,7 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'user:read',
   ],
   TEACHER: [
+    'classroom:read',
     'child:read',
     'guardian:read',
     'pickup:read',
@@ -206,6 +226,8 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'user:read',
   ],
   ACCOUNTANT: [
+    'classroom:read',
+    'subscription:read',
     'branch:read',
     'child:read',
     'guardian:read',

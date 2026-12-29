@@ -139,13 +139,21 @@ export function ageOn(born: string, day: string): { years: number; months: numbe
   return { years: Math.floor(total / 12), months: total % 12 };
 }
 
-/** "3 years, 2 months". */
-export function useAge() {
+/** "3 years, 2 months", from months. */
+export function useMonths() {
   const t = useTranslations('children');
-  return (born: string): string => {
-    const { years, months } = ageOn(born, today());
+  return (total: number): string => {
+    const [years, months] = [Math.floor(total / 12), total % 12];
     if (years === 0) return t('ageMonths', { months });
     if (months === 0) return t('ageYears', { years });
     return t('ageBoth', { years: t('ageYears', { years }), months: t('ageMonths', { months }) });
+  };
+}
+
+export function useAge() {
+  const text = useMonths();
+  return (born: string): string => {
+    const { years, months } = ageOn(born, today());
+    return text(years * 12 + months);
   };
 }

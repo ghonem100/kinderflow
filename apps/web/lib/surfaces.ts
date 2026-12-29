@@ -81,6 +81,9 @@ const access = (
 
 /** Sections whose records have a page of their own, at `/{surface}/{section}/{id}`. */
 const RECORD_SECTIONS: readonly SectionId[] = [
+  'branches',
+  'classrooms',
+  'staff',
   'children',
   'reports',
   'incidents',
@@ -105,6 +108,8 @@ export const ROLE_ACCESS: Readonly<Record<Role, readonly SurfaceAccess[]>> = {
         'admissions',
         'inbox',
         'preferences',
+        // A branch leads to its classrooms.
+        'classrooms',
         // The billing page leads to these.
         'invoices',
         'payments',

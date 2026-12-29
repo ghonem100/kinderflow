@@ -59,6 +59,9 @@ const OPERATIONS = [
 
 /** Records that have a page of their own. */
 const PAGES: Readonly<Record<string, SectionId>> = {
+  branches: 'branches',
+  classrooms: 'classrooms',
+  users: 'staff',
   children: 'children',
   incidents: 'incidents',
   announcements: 'announcements',

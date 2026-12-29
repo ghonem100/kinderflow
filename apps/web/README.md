@@ -160,6 +160,17 @@ A draft says what wrote it (`content_source`), from which activities (`drafting.
 - The countdown goes by `server_time`, not by the clock of the device.
 - Suspending, deletion, flags and full exports each ask for a reason. A deletion also asks for the nursery's code. The key of a full export is shown apart from its link and is never kept.
 
+## Branches, classrooms and staff
+
+- `components/places` holds the owner's branches and the classrooms in them. A branch manager starts at the classrooms and has no page for a branch, only its details to edit. Queries share the keys of `usePlaces`, so `useRefreshPlaces` updates every list and field.
+- A classroom's page and card read its roster. The roster holds health alerts, so it is never kept on the device.
+- `components/staff` is the list of people, one account with its roles and sessions, and the invitation. The API says which roles a person may give (`GET /roles`), and `useManages` follows from that. Nobody gets a button that takes their own access away.
+- Inviting an address again replaces its roles by the one in the invitation, so sending again is offered only for an account with one role.
+
+## Subscription
+
+`components/subscription` shows the owner the plan and its use. It has no prices and no payment: both wait for the founder (F1, F3). `PlanUsage` is the same on the platform console. A GB is 1024³ bytes, as the API counts it.
+
 ## Medicines
 
 `components/children/medications.tsx` holds a guardian's signed permissions: a tab in the child's record, and the manager's approval queue. The teacher's list of the day is `components/teacher/care.tsx`. Neither is kept on the device, and a dose is recorded online only, because the server checks the permission at that moment (BR-06).

@@ -202,6 +202,13 @@ const BY_FIELD: Readonly<Record<string, keyof Messages['fields']['invalid']>> = 
   ends_on: 'endDate',
   received_at: 'pastTime',
   payment_instructions: 'other',
+  display_name: 'fullName',
+  role: 'choice',
+  closing_time: 'clock',
+  late_pickup_grace_minutes: 'number',
+  capacity: 'number',
+  min_months: 'number',
+  max_months: 'maxMonths',
 };
 
 export const problemsAt = (pointers: readonly string[]): Problems =>
