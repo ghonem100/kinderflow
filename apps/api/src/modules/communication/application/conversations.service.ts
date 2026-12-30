@@ -154,8 +154,8 @@ export class ConversationsService {
           parentUserId: me,
           teacherUserId: userId,
         });
-      // Without a reception nobody would read it (DISC-047).
-      if ((await this.leads.staffed([child.branchId])).has(child.branchId))
+      // Without a reception or a manager nobody would read it (DISC-047).
+      if ((await this.leads.offices([child.branchId])).has(child.branchId))
         pairs.push({ kind: 'OFFICE', person: null, parentUserId: me, teacherUserId: null });
     }
     const roles = access.rolesAt(child);

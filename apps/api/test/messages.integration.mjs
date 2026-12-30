@@ -101,7 +101,7 @@ test('COMM-002 AC1 — a parent reaches the teachers of the classroom and the of
   ])
     refused(await open(parent, child, kind, other), 422, 'CONVERSATION_NOT_ALLOWED');
   refused(await open(stranger, child, 'TEACHER', parent), 404);
-  refused(await open(manager, child, 'OFFICE', parent), 403);
+  refused(await open(manager, child, 'OFFICE', parent), 422, 'CONVERSATION_NOT_ALLOWED');
   refused(await open(teacher, child, 'OFFICE', parent), 422, 'CONVERSATION_NOT_ALLOWED');
 
   const conversation = await withTeacher(place);
@@ -124,24 +124,54 @@ test('COMM-002 AC1 — a parent reaches the teachers of the classroom and the of
   assert.deepEqual(ok(await otherParent.get('/conversations')), []);
 });
 
-test('an office without a reception is not offered, and an open conversation with it closes', async () => {
-  const { child, parent, teacher, desk } = await nursery();
+test('DISC-047 — the branch manager answers the office while there is no reception', async () => {
+  const place = await nursery();
+  const { id, branch, child, parent, teacher, desk, manager, as } = place;
+  const talk = await withTeacher(place);
+  ok(await send(parent, talk, 'TO-THE-TEACHER'), 201);
   const office = ok(await open(parent, child, 'OFFICE'), 201);
-  assert.ok(office.can_send);
-  const staff = (status) =>
-    kf.sql('UPDATE users SET status = $2::user_status WHERE id = $1', [desk.user.id, status]);
-  await staff('DEACTIVATED');
-  const contacts = async () => ok(await parent.get(`/children/${child.id}/message-contacts`));
+  ok(await send(parent, office, 'Is Monday a holiday?'), 201);
+  await notices(desk.user, 1);
+  const access = async (person, it) => {
+    const { content_access: content, can_send: canSend } = await seenBy(person, it);
+    return [content, canSend];
+  };
+  assert.deepEqual(await access(manager, office), ['none', false], 'the reception does');
+  refused(await send(manager, office), 403, 'SCOPE_DENIED');
+
+  const set = (person, status) =>
+    kf.sql('UPDATE users SET status = $2::user_status WHERE id = $1', [person.user.id, status]);
+  await set(desk, 'DEACTIVATED');
+  assert.deepEqual(await access(manager, office), ['participant', true]);
+  assert.deepEqual(await bodies(manager, office), ['Is Monday a holiday?']);
+  ok(await send(manager, office, 'No.'), 201);
+  await notices(parent.user, 1);
+  ok(await send(parent, office, 'Thanks'), 201);
+  await notices(manager.user, 1);
+  // Nothing else opens: neither what a teacher reads, nor another branch, nor the owner.
+  assert.deepEqual(await access(manager, talk), ['none', false]);
+  refused(await manager.get(path(talk, '/messages')), 403, 'SCOPE_DENIED');
+  refused(await send(manager, talk), 403, 'SCOPE_DENIED');
+  assert.deepEqual(await access(await as('OWNER'), office), ['none', false]);
+  const elsewhere = await as('BRANCH_MANAGER', { branchId: await kf.branch(id) });
+  refused(await elsewhere.get(path(office)), 404);
+  refused(await open(manager, child, 'OFFICE', parent), 422, 'CONVERSATION_NOT_ALLOWED');
+
+  // A new reception takes it over at once.
+  const next = await as('RECEPTIONIST', { branchId: branch });
+  assert.deepEqual(await access(next, office), ['participant', true]);
+  assert.deepEqual(await access(manager, office), ['none', false]);
+  refused(await manager.get(path(office, '/messages')), 403, 'SCOPE_DENIED');
+
+  // With neither of them, nobody would read it.
+  for (const person of [next, manager]) await set(person, 'DEACTIVATED');
   assert.deepEqual(
-    (await contacts()).map(({ kind, person }) => [kind, person?.id]),
-    [['TEACHER', teacher.user.id]],
+    ok(await parent.get(`/children/${child.id}/message-contacts`)).map((it) => it.person?.id),
+    [teacher.user.id],
   );
   refused(await open(parent, child, 'OFFICE'), 422, 'CONVERSATION_NOT_ALLOWED');
-  assert.equal((await seenBy(parent, office)).can_send, false);
-  assert.notEqual((await send(parent, office)).status, 201);
-  await staff('ACTIVE');
-  assert.equal((await contacts()).length, 2);
-  assert.equal((await send(parent, office)).status, 201);
+  assert.deepEqual(await access(parent, office), ['participant', false]);
+  refused(await send(parent, office), 422, 'CONVERSATION_NOT_ALLOWED');
 });
 
 test('COMM-002 AC2 — a teacher who leaves the classroom loses it, and the next one starts anew', async () => {

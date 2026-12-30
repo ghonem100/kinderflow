@@ -131,7 +131,7 @@ Notation: **C**reate · **R**ead · **U**pdate · **D**elete(soft) · **A**pprov
 | Payments | R ᵀ E | R ᴮ | — | C R ᴮ (cash receipt) | C R ᵀ | R ᴼ (receipts) | R (bg) | — |
 | Credit notes | R ᵀ · A | — | — | — | C R ᵀ | R ᴼ | R (bg) | — |
 | Staff members & assignments | C R U D Ar ᵀ | C R U ᴮ | R ᴼ | R ᴮ (roster) | — | — | R (bg) | R (ratio jobs) |
-| Conversations & messages | R ᵀ (metadata; content on incident escalation, audited) | R ᴮ (same rule) | C R ᶜ (assigned-parent threads) | C R ᴮ | — | C R ᴼ | R (bg) | C (system messages) |
+| Conversations & messages | R ᵀ (metadata; content on incident escalation, audited) | C R ᴮ (same rule; the office where there is no reception) | C R ᶜ (assigned-parent threads) | C R ᴮ | — | C R ᴼ | R (bg) | C (system messages) |
 | Announcements | C R U D ᵀ · A | C R U ᴮ · A | C ᶜ (draft, BM approves) | R ᴮ | — | R ᴼ (audience) | R (bg) | — |
 | Notifications & preferences | R ᵀ (delivery stats) | R ᴮ | R U ᴼ (own prefs) | R U ᴼ | R U ᴼ | R U ᴼ | R (bg) | C R U (dispatch) |
 | AI report drafts | R ᵀ | R ᴮ | R U ᶜ (edit before approve) | — | — | — | R (bg) | C (generation) |
@@ -161,7 +161,7 @@ Enforced at DTO serialization (read) and command validation (write) — the poli
 | FL-06 | National IDs (guardians/pickups): stored encrypted, displayed masked (last 4) except to Owner/BM during pickup-identity verification flow | Masking serializer |
 | FL-07 | Teacher edits own activity entries only until report approval freezes them (Domain §2.5) | State policy |
 | FL-08 | Staff salary-adjacent fields (future payroll) reserved Owner-only from day one | Schema annotation |
-| FL-09 | Message content: Owner/BM see thread **metadata** only; content access requires incident escalation and is itself audited | Escalation flow + audit |
+| FL-09 | Message content: Owner/BM see thread **metadata** only; content access requires incident escalation and is itself audited. A BM answers the office conversations of a branch without a reception (founder, 2026-12-30, DISC-047) | Escalation flow + audit |
 | FL-10 | AI draft internals (prompt version, token counts) visible to platform plane only; teachers see draft text | DTO separation |
 
 ---

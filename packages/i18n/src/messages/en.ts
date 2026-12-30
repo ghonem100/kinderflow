@@ -966,6 +966,8 @@ export const en: Messages = {
     empty: 'No conversations yet.',
     nothingYet: 'No messages yet.',
     metadataOnly: 'You see who writes to whom and when, and not what they write.',
+    managerNote:
+      'You see who writes to whom and when, and not what they write. If the branch has no receptionist, you answer the messages to the office.',
     unread: '{count, plural, one {# new message} other {# new messages}}',
     closed: 'Closed',
     closedBody:

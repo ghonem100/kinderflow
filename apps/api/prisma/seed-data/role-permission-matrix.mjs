@@ -393,7 +393,10 @@ export const MATRIX = [
     tokens: ['message'],
     cells: {
       OWNER: cell('R ᵀ (metadata; content on incident escalation, audited)', ['read']),
-      BRANCH_MANAGER: cell('R ᴮ (same rule)', ['read']),
+      BRANCH_MANAGER: cell('C R ᴮ (same rule; the office where there is no reception)', [
+        'create',
+        'read',
+      ]),
       TEACHER: cell('C R ᶜ (assigned-parent threads)', ['create', 'read']),
       RECEPTIONIST: cell('C R ᴮ', ['create', 'read']),
       PARENT: cell('C R ᴼ', ['create', 'read']),
