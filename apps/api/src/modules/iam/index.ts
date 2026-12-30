@@ -1,6 +1,6 @@
 /** Public surface of IdentityAccess (SAD §3.2 rule 1). */
 export { BranchLeadsModule, IamModule } from './iam.module.ts';
-export { BranchLeads, type BranchLead } from './application/branch-leads.ts';
+export { BranchLeads, type BranchLead, type OfficeRole } from './application/branch-leads.ts';
 export { ClassroomTeachers, type Teacher } from './application/classroom-teachers.ts';
 export { FirstAccounts, type FirstAccount } from './application/first-accounts.ts';
 export { GrantScopeResolver } from './application/grant-scope.resolver.ts';
