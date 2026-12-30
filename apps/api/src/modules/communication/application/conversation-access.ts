@@ -13,7 +13,7 @@ import { CrossTenantTripwire } from '../../../shared-kernel/auth/tripwire.ts';
 import { PrismaService } from '../../../shared-kernel/database/prisma.service.ts';
 import { getTenantStore } from '../../../shared-kernel/tenancy/tenant-context.ts';
 import { ChildAccess, isInCare } from '../../children/index.ts';
-import { BranchLeads, ClassroomTeachers } from '../../iam/index.ts';
+import { BranchLeads, ClassroomTeachers, type OfficeRole } from '../../iam/index.ts';
 import { quietUntil } from '../domain/conversation.ts';
 
 const PERSON = { select: { id: true, fullName: true } } as const;
@@ -47,7 +47,7 @@ const WITH_ALL = {
 } satisfies Prisma.ConversationInclude;
 type Row = Prisma.ConversationGetPayload<{ include: typeof WITH_ALL }>;
 
-/** Null for an owner or a branch manager, who takes no part. */
+/** Null for an owner or a branch manager, unless the manager stands in for the reception. */
 export type Side = 'parent' | 'staff' | null;
 
 export interface SeenConversation {
@@ -105,13 +105,14 @@ export class ConversationAccess {
       select: { id: true, parentUserId: true, teacherUserId: true, branchId: true },
     });
     if (reached.length === 0) return [];
-    const sides = new Map(reached.map((it) => [it.id, sideOf(access, it)]));
+    const offices = await this.leads.offices(reached.map(({ branchId }) => branchId));
+    const sides = new Map(
+      reached.map((it) => [it.id, sideOf(access, it, offices.get(it.branchId))]),
+    );
     const latest = await this.latest(sides, now, after, take);
     const ids = latest.map((it) => it.conversation_id);
     const rows = await db.conversation.findMany({ where: { id: { in: ids } }, include: WITH_ALL });
     const teaches = await this.teachers.teaching(rows.map(({ teacherUserId }) => teacherUserId));
-    // Without a reception nobody would read it (DISC-047).
-    const staffed = await this.leads.staffed(rows.map(({ branchId }) => branchId));
     const escalations = await db.conversationEscalation.findMany({
       where: { conversationId: { in: ids }, userId: access.userId, expiresAt: { gt: now } },
       orderBy: { id: 'asc' },
@@ -120,7 +121,7 @@ export class ConversationAccess {
     return latest.map((it) => {
       const row = rows.find(({ id }) => id === it.conversation_id)!;
       const side = sides.get(row.id)!;
-      const isOpen = goesOn(row, teaches) && (row.kind === 'TEACHER' || staffed.has(row.branchId));
+      const isOpen = goesOn(row, teaches) && (row.kind === 'TEACHER' || offices.has(row.branchId));
       const { settings } = row.branch.organization;
       const waits = side === 'parent' && row.kind === 'TEACHER' && isOpen && settings;
       return {
@@ -192,10 +193,12 @@ export class ConversationAccess {
 function sideOf(
   access: Access,
   row: Pick<Row, 'parentUserId' | 'teacherUserId' | 'branchId'>,
+  office: OfficeRole | undefined,
 ): Side {
   if (row.parentUserId === access.userId) return 'parent';
   if (row.teacherUserId !== null) return row.teacherUserId === access.userId ? 'staff' : null;
-  return access.rolesAt({ branchId: row.branchId }).has('RECEPTIONIST') ? 'staff' : null;
+  const answers = office !== undefined && access.rolesAt({ branchId: row.branchId }).has(office);
+  return answers ? 'staff' : null;
 }
 
 /** Both of them still have to do with the child. */

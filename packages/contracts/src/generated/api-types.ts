@@ -1769,7 +1769,7 @@ export interface paths {
         };
         /**
          * Whom the caller may write to about a child
-         * @description A parent gets the teachers of the classroom and the office of the branch. A teacher and the reception get the guardians with an account. Empty for everyone else.
+         * @description A parent gets the teachers of the classroom and the office of the branch, if somebody answers there. A teacher and the reception get the guardians with an account. Empty for everyone else.
          */
         get: operations["childMessageContactList"];
         put?: never;

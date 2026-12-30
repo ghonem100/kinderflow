@@ -22,17 +22,23 @@ import { PagedList } from '@/components/paged-list';
 import { useViewer } from '@/components/roles';
 import { Sheet } from '@/components/sheet';
 import { useApi } from '@/lib/api/provider';
+import { may } from '@/lib/permissions';
 import { recordHref } from '@/lib/surfaces';
 import { useContacts, useConversations, type Conversation, type MessageContact } from './data';
 import { useTitle } from './parts';
 
-/** Who writes to whom. Owners and managers see no more than that (FL-09). */
+/**
+ * Who writes to whom. Owners and managers see no more than that (FL-09), but a manager answers
+ * the office of a branch without a reception.
+ */
 export function Conversations() {
   const t = useTranslations();
-  const { can, surface } = useViewer();
+  const { roles, surface } = useViewer();
   const query = useConversations();
   const [open, setOpen] = useState(false);
-  const writes = can('message:create');
+  // A manager answers, and does not start one.
+  const writes = roles.some((role) => role !== 'BRANCH_MANAGER' && may([role], 'message:create'));
+  const answers = may(roles, 'message:create');
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -52,7 +58,11 @@ export function Conversations() {
           {t('messages.toAnnouncements')}
         </Link>
       ) : null}
-      {writes ? null : <p className="mb-4 text-secondary">{t('messages.metadataOnly')}</p>}
+      {writes ? null : (
+        <p className="mb-4 text-secondary">
+          {t(answers ? 'messages.managerNote' : 'messages.metadataOnly')}
+        </p>
+      )}
       <PagedList query={query} empty={t('messages.empty')}>
         {(conversation) => <ConversationCard key={conversation.id} conversation={conversation} />}
       </PagedList>

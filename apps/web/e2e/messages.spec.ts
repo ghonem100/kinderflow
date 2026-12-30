@@ -230,6 +230,27 @@ test('a manager sees no content without an incident, and opens it with one', asy
   expect(api.sent().map(({ path }) => path.split('/').at(-1))).toEqual(['escalate']);
 });
 
+test('a manager answers the office where the API says that they take part', async ({
+  page,
+  context,
+}) => {
+  await signIn(context, 'BRANCH_MANAGER');
+  const api = await fakeMessages(context, 'manager', {
+    conversations: [conversation(1, { kind: 'OFFICE', teacher: null })],
+    messages: [message(1, PARENT, 'هل الاثنين إجازة؟', 60)],
+  });
+  await page.goto('/console/messages');
+  await expect(page.getByText('فأنت من يرد على رسائل المكتب', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'رسالة جديدة' })).toHaveCount(0);
+  await page.getByRole('link', { name: /منى سالم/ }).click();
+  await expect(page.getByText('هل الاثنين إجازة؟')).toBeVisible();
+  await page.getByLabel('اكتب رسالتك').fill('لا');
+  await page.getByRole('button', { name: 'إرسال' }).click();
+  await expect
+    .poll(() => api.sent().map(({ path }) => path.split('/').at(-1)))
+    .toContain('messages');
+});
+
 for (const locale of ['ar', 'en'] as const) {
   test(`${locale}: the message screens are accessible on a phone`, async ({ page, context }) => {
     await context.addCookies([

@@ -10,6 +10,8 @@ export interface BranchLead {
   readonly locale: string | null;
 }
 
+export type OfficeRole = 'RECEPTIONIST' | 'BRANCH_MANAGER';
+
 const IS_THERE = {
   status: { in: ['ACTIVE' as const, 'LOCKED' as const] },
   deletedAt: null,
@@ -31,21 +33,30 @@ export class BranchLeads {
 
   /** Whoever answers for the office of a branch. */
   async desk(branchId: string): Promise<readonly string[]> {
-    const people = await this.holders({ role: { code: 'RECEPTIONIST' }, branchId });
+    const code = (await this.offices([branchId])).get(branchId);
+    if (code === undefined) return [];
+    const people = await this.holders({ role: { code }, branchId });
     return people.map(({ userId }) => userId);
   }
 
-  /** Those of the branches whose office has somebody. */
-  async staffed(branchIds: readonly string[]): Promise<ReadonlySet<string>> {
+  /**
+   * Which role answers for the office of each branch: the reception, or the branch manager
+   * where there is none (DISC-047). A branch with neither is left out.
+   */
+  async offices(branchIds: readonly string[]): Promise<ReadonlyMap<string, OfficeRole>> {
     const rows = await this.prisma.client.userRole.findMany({
       where: {
-        role: { code: 'RECEPTIONIST' },
+        role: { code: { in: ['RECEPTIONIST', 'BRANCH_MANAGER'] } },
         branchId: { in: [...new Set(branchIds)] },
         user: IS_THERE,
       },
-      select: { branchId: true },
+      select: { branchId: true, role: { select: { code: true } } },
     });
-    return new Set(rows.flatMap(({ branchId }) => branchId ?? []));
+    const offices = new Map<string, OfficeRole>();
+    for (const { branchId, role } of rows)
+      if (branchId !== null && offices.get(branchId) !== 'RECEPTIONIST')
+        offices.set(branchId, role.code as OfficeRole);
+    return offices;
   }
 
   private async holders(where: {
