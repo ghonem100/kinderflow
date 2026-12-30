@@ -41,6 +41,11 @@ export interface MediaOwnerPolicy {
   ): Promise<Pick<Sight, 'branchId'>>;
   /** Inside a unit of work. Null, or a 404 of its own, when it is out of the caller's reach. */
   sight(access: Access, file: OwnedFile): Promise<Sight | null>;
+  /**
+   * Inside a unit of work. For a caller who reaches a classroom and not the whole branch:
+   * throws when they may not delete this file of their own. Without it, none of them may.
+   */
+  mayRemoveOwn?(access: Access, ownerId: string): Promise<void>;
   /** Inside a unit of work: the file is gone, so nothing may point to it. */
   removed(mediaId: string): Promise<void>;
 }

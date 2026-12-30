@@ -652,6 +652,18 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | ADR required | If the platform's staff are to write |
 | Priority | **P2** |
 
+## DISC-053 — A teacher deletes a photo added by mistake
+
+| Field | Content |
+|---|---|
+| Document | RBAC §3 (media assets: TEACHER "C R"); API Contract §2.10; `KF-S4-ACT-008` |
+| Current implementation | A TEACHER holds `media:delete`, but only for a photo that they added to an activity of their own, and only until the report of the day is approved. Every other file is refused with `SCOPE_DENIED`: a classroom photo, a photo of an incident, a child or a pickup person, a document. OWNER and BRANCH_MANAGER delete as before, also after the approval |
+| Approved design | A TEACHER cannot delete a file. To take a photo away, the whole entry had to be deleted and logged again |
+| Impact | Low. A photo of the wrong child goes away at once instead of with its entry |
+| Recommended resolution | Working choice of 2026-12-30, not a decision of the founder, who may confirm it. To take it back: one line in the matrix of RBAC §3, and the button in the day's log |
+| ADR required | No |
+| Priority | **P3** |
+
 ---
 
 ## Summary
@@ -661,7 +673,7 @@ Severity scale: **P0** blocks Sprint 0 · **P1** must resolve within Sprint 0–
 | P0 | 0 | — (all three original P0 entries are closed: DISC-001 by the monorepo tree, DISC-003 by ADR-010 merged and ratified, DISC-005 by `git init`. Counts corrected 2026-11-06.) |
 | P1 | 5 | DISC-006 (F4/F2), DISC-007 (UXD-02/03), DISC-008, DISC-009, DISC-013 |
 | P2 | 18 | DISC-014, DISC-015, DISC-016, DISC-019, DISC-023, DISC-025, DISC-033, DISC-036, DISC-038, DISC-041, DISC-042, DISC-044, DISC-047, DISC-048, DISC-049, DISC-051, DISC-052 (plus items contained within DISC-006/007) |
-| P3 | 21 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045, DISC-046, DISC-050 |
+| P3 | 22 | DISC-010, DISC-006 (F3), DISC-018, DISC-024, DISC-026, DISC-028, DISC-029, DISC-030, DISC-032, DISC-034, DISC-035, DISC-037, DISC-039, DISC-040, DISC-043, DISC-045, DISC-046, DISC-050, DISC-053 |
 | Resolved | 10 | DISC-002 (closed by `KF-S0-DOC-001`), DISC-004 (closed by `KF-S0-DOC-002`), DISC-020, DISC-027, DISC-011, DISC-012 (closed by `KF-S0-API-003`'s manifest regeneration), DISC-021, DISC-022, DISC-031, DISC-017 |
 
 **No discrepancy requires reversing an approved architectural decision.**

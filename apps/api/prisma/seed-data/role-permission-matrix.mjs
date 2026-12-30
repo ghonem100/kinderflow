@@ -310,7 +310,12 @@ export const MATRIX = [
     cells: {
       OWNER: cell('R D ᵀ', ['read', 'delete']),
       BRANCH_MANAGER: cell('R D ᴮ', ['read', 'delete']),
-      TEACHER: cell('C R ᶜ', ['create', 'read']),
+      // A working choice, not yet the founder's (DISC-053). The use case holds the limit.
+      TEACHER: cell('C R ᶜ · D ᴼ (own activity photos, until report approval)', [
+        'create',
+        'read',
+        'delete',
+      ]),
       RECEPTIONIST: cell('C R ᴮ', ['create', 'read']),
       PARENT: cell('R ᴼ (consented)', ['read']),
       SYSTEM: cell('C (processing) R D (lifecycle)', ['create', 'read', 'delete']),

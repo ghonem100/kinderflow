@@ -96,6 +96,14 @@ export async function fakeActivities(
   await context.route('**/storage/put', (route) => route.fulfill({ status: 200 }));
   await context.route(/\/api\/v1\/media\/(uploads\/)?[0-9a-f-]{36}(\/complete)?$/, (route) => {
     const id = /[0-9a-f-]{36}/.exec(route.request().url())?.[0] ?? '';
+    if (route.request().method() === 'DELETE') {
+      if (api.frozen) return route.fulfill(problem(422, 'REPORT_ALREADY_APPROVED'));
+      api.photos.splice(
+        api.photos.findIndex((photo) => photo.id === id),
+        1,
+      );
+      return route.fulfill({ status: 204 });
+    }
     const status = api.photoStatus;
     return route.fulfill({
       json: { data: { id, status, links: status === 'READY' ? links(id) : null } },

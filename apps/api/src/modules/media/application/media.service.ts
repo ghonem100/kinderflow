@@ -19,7 +19,7 @@ import { FeatureFlags, StorageQuota } from '../../tenancy/index.ts';
 import { cleanName, isImage, sizeLimit, storageKey } from '../domain/files.ts';
 import { MediaFiles, type FileLinks } from './media-files.ts';
 import { newMediaId } from './new-media-id.ts';
-import { MediaOwners, type MediaOwnerPolicy, type OwnedFile } from './media-owners.ts';
+import { MediaOwners, type MediaOwnerPolicy, type OwnedFile, type Sight } from './media-owners.ts';
 
 export interface UploadRequest {
   readonly filename: string;
@@ -52,6 +52,10 @@ const owned = (row: AssetRow): OwnedFile => ({
   ownerId: row.ownerId,
   childIds: row.children.map(({ childId }) => childId),
 });
+
+/** Whether the caller manages the place of the file, and so may delete any that they see. */
+const coversPlace = (access: Access, { branchId }: Pick<Sight, 'branchId'>): boolean =>
+  branchId === null ? access.tenant || access.branchIds.length > 0 : access.coversBranch(branchId);
 
 @Injectable()
 export class MediaService {
@@ -169,6 +173,11 @@ export class MediaService {
       const policy = this.owners.of(row.ownerType);
       const sight = await policy.sight(access, owned(row));
       if (!sight) throw await this.tripwire.outOfScope('media_assets', id);
+      if (!coversPlace(access, sight)) {
+        if (!policy.mayRemoveOwn || row.uploadedBy !== access.userId)
+          throw new AppError('SCOPE_DENIED');
+        await policy.mayRemoveOwn(access, row.ownerId);
+      }
       await policy.removed(id);
       await this.files.discard(id);
       await this.audit.write({
