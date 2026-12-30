@@ -267,7 +267,9 @@ childWithdraw:
       '404':
         $ref: '../components/responses.yaml#/responses/NotFound'
       '409':
-        description: VERSION_CONFLICT, or STATE_TRANSITION_INVALID for a child who has already left.
+        description: >-
+          VERSION_CONFLICT, or STATE_TRANSITION_INVALID for a child who has already left the
+          nursery or is checked in now.
         content:
           application/problem+json:
             schema:

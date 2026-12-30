@@ -115,7 +115,8 @@ export class OverdueInvoices implements OnApplicationBootstrap {
       });
       await this.outbox.publish('InvoiceOverdue', { ...about, is_reminder: false });
     } else {
-      const day = reminderFor(days, settings.billingReminderDays);
+      const toldOn = daysSince(row.dueDate!, todayIn(settings.timezone, row.overdueSince));
+      const day = reminderFor(days, settings.billingReminderDays, toldOn);
       if (day !== null)
         await this.outbox.publishOnce(`${row.id}:${day}`, 'InvoiceOverdue', {
           ...about,

@@ -353,6 +353,12 @@ test('only the owner withdraws a child, and a withdrawn record cannot be edited'
   await sheet.getByRole('button', { name: 'تأكيد السحب' }).click();
   await expect(sheet.getByText('اكتب السبب.')).toBeVisible();
   await sheet.getByLabel('سبب السحب').fill('انتقال الأسرة');
+  // Still in the building.
+  api.answer = ({ path }) =>
+    path.endsWith('/withdraw') ? problem(409, 'STATE_TRANSITION_INVALID') : undefined;
+  await sheet.getByRole('button', { name: 'تأكيد السحب' }).click();
+  await expect(sheet.getByText('سجّل انصرافه من البوابة أولًا')).toBeVisible();
+  api.answer = () => undefined;
   data.children[0] = child(LAYLA, 'ليلى أحمد', 'Layla Ahmed', {
     status: 'WITHDRAWN',
     withdrawn_on: '2026-12-28',

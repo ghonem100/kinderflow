@@ -205,6 +205,33 @@ describe('what a child is doing now', () => {
     expect(now([], { state: 'present', last_event }).state).toBe('absent');
   });
 
+  it('keeps a child of the evening here until the day ends at 03:00', () => {
+    const at = (time: string) => Date.parse(`2026-12-28T${time}:00+02:00`);
+    const came = {
+      event_id: 'x',
+      direction: 'CHECK_IN',
+      occurred_at: '2026-12-27T10:00:00Z',
+    } as const;
+    const left = { ...came, direction: 'CHECK_OUT' } as const;
+    const stateAt = (time: string, today: RosterChild['today'], events: QueuedEvent[] = []) =>
+      childNow({ ...child('1'), today }, events, CAIRO, at(time)).state;
+    const here = { state: 'present', last_event: came } as const;
+    expect(stateAt('00:10', here)).toBe('present');
+    expect(stateAt('02:59', here)).toBe('present');
+    expect(stateAt('03:00', here)).toBe('absent');
+    // Who left before midnight is not a child who left today.
+    expect(stateAt('00:10', { state: 'left', last_event: left })).toBe('absent');
+
+    const arrival = event({ deviceRecordedAt: came.occurred_at });
+    const out = (deviceRecordedAt: string) =>
+      event({ deviceRecordedAt, payload: { child_id: '1', direction: 'CHECK_OUT' } });
+    const nobody = child('1').today;
+    expect(stateAt('00:10', nobody, [arrival])).toBe('present');
+    expect(stateAt('00:10', nobody, [arrival, out('2026-12-27T20:00:00Z')])).toBe('absent');
+    expect(stateAt('00:10', here, [out('2026-12-27T22:05:00Z')])).toBe('left');
+    expect(stateAt('10:00', here, [arrival])).toBe('absent');
+  });
+
   it('lets a person collect up to and including the last day', () => {
     const person = (valid_until: string | null, status: 'active' | 'pending_approval' = 'active') =>
       mayCollect({ status, valid_until } as RosterChild['pickups'][number], CAIRO, NOON);

@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Failure } from '@/components/forms/parts';
 import { Sheet } from '@/components/sheet';
+import { ApiError } from '@/lib/api/error';
 import { useApi } from '@/lib/api/provider';
 import { useForm } from '@/lib/use-form';
 import { today, useChildKeys, versionTag, type ChildFull } from './data';
@@ -142,7 +143,14 @@ export function WithdrawChild({ child, onClose }: ChildSheetProps) {
   return (
     <Sheet title={t('children.withdraw')} onClose={onClose}>
       <form {...form.handlers} noValidate className="flex flex-col gap-4">
-        <Failure error={form.failure} />
+        <Failure
+          error={form.failure}
+          message={
+            form.failure instanceof ApiError && form.failure.code === 'STATE_TRANSITION_INVALID'
+              ? t('children.withdrawRefused')
+              : undefined
+          }
+        />
         <p className="text-secondary">{t('children.withdrawBody')}</p>
         <Input
           label={t('children.withdrawnOn')}

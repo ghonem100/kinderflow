@@ -47,7 +47,8 @@ export class PresenceService {
 
   /**
    * Inside a unit of work: what each child of a branch did today. After midnight a child
-   * who has not left yet is still in yesterday.
+   * who has not left yet is still in yesterday. The day of a child who moved here since
+   * then carries the branch of the morning, so days are found by child.
    */
   async today(
     { id: branchId, timezone }: { readonly id: string; readonly timezone: string },
@@ -57,7 +58,7 @@ export class PresenceService {
     const eve = new Date(date.getTime() - DAY_MS);
     const days = await this.prisma.client.attendanceDay.findMany({
       where: {
-        branchId,
+        childId: { in: await this.childrenOf(branchId) },
         OR: [
           { date },
           ...(isSmallHours(timezone, now) ? [{ date: eve, status: 'OPEN' as const }] : []),
@@ -77,6 +78,15 @@ export class PresenceService {
       if (it.entries.length > 0) byChild.set(day.childId, it);
     }
     return (childId) => byChild.get(childId) ?? ABSENT;
+  }
+
+  /** Inside a unit of work: the children of a branch now, whoever asks. */
+  async childrenOf(branchId: string): Promise<string[]> {
+    const rows = await this.prisma.client.child.findMany({
+      where: { branchId, deletedAt: null },
+      select: { id: true },
+    });
+    return rows.map(({ id }) => id);
   }
 
   of(tenantId: string, access: Access, branchId: string): Promise<Presence> {

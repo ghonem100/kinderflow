@@ -1397,6 +1397,8 @@ export const en: Messages = {
     withdrawReason: 'Reason for leaving',
     withdrawnOn: 'Last day',
     withdrawSubmit: 'Confirm withdrawal',
+    withdrawRefused:
+      'The child is checked in, or has already left the nursery. Record the check-out at the gate first, then try again.',
     withdrawnBanner: 'The child left on {date}.',
     retention: 'The record is kept until {date} at least.',
     moveHelp: 'Choose a classroom in the new branch, or leave it without one.',

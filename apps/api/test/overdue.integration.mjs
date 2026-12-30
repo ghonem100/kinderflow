@@ -69,6 +69,17 @@ test('AC3 — reminders follow the days of the nursery', async () => {
   ]);
 });
 
+test('an invoice found late is told of once, and reminded of on the next day of the sequence', async () => {
+  const kit = await family();
+  // The worker was away for four days, or a payment was taken back after them.
+  const id = await kit.invoice(100, { due: -4 });
+  for (const day of [0, 0, 1, 3, 3]) await look(day);
+  assert.deepEqual(await told(kit), [
+    [id, 4, false],
+    [id, 7, true],
+  ]);
+});
+
 test('AC1 — without late fees there is never one', async () => {
   const kit = await family();
   assert.equal(ok(await kit.owner.get('/settings')).billing.late_fee, null);
