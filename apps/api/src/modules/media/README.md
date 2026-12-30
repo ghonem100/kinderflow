@@ -24,6 +24,8 @@ Files: upload links, checking and cleaning, links to open them, storage use.
   of incidents in `modules/communication/application/incident-photos.ts`.
 - The checked file is stored under another key than the upload, because the uploader's link
   still works for a while.
+- Someone who covers a whole branch deletes any file that they see. A teacher deletes only what
+  a policy allows with `mayRemoveOwn` (DISC-053). Leave it out, and teachers delete nothing.
 - Deleting hides a file at once. An hourly sweep frees the storage after
   `KF_MEDIA_PURGE_AFTER_DAYS`, and that of unused uploads after a day.
 - The bucket must stay private, and must allow PUT and GET from the web app's origin (CORS).

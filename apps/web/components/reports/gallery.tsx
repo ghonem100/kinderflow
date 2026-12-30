@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react';
 import { Skeleton } from '@kf/ui';
 import { useLocale, useTranslations } from 'next-intl';
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useMedia } from '@/components/children/media';
 import type { MediaRef } from './data';
 
@@ -11,7 +11,16 @@ import type { MediaRef } from './data';
  * The photos of a day (Design §05). The API lists only what this person may see,
  * and the page asks for nothing that is not on that list (BR-19).
  */
-export function Gallery({ photos, label }: { photos: readonly MediaRef[]; label: string }) {
+export function Gallery({
+  photos,
+  label,
+  action,
+}: {
+  photos: readonly MediaRef[];
+  label: string;
+  /** Stands under each photo. */
+  action?: (photo: MediaRef, number: number) => ReactNode;
+}) {
   const t = useTranslations('reports');
   const [open, setOpen] = useState<number | null>(null);
   if (photos.length === 0) return null;
@@ -28,6 +37,7 @@ export function Gallery({ photos, label }: { photos: readonly MediaRef[]; label:
             >
               <Thumb photo={photo} />
             </button>
+            {action?.(photo, index + 1)}
           </li>
         ))}
       </ul>

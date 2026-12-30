@@ -2317,7 +2317,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a file
-         * @description It is gone for everyone at once. Storage is freed later, by the storage lifecycle.
+         * @description It is gone for everyone at once. Storage is freed later, by the storage lifecycle. An owner and a branch manager delete any file that they may see. A teacher deletes only a photo that they added to an activity, until the report of the day is approved.
          */
         delete: operations["mediaRemove"];
         options?: never;
@@ -11770,6 +11770,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
         };
     };

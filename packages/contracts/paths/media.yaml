@@ -176,7 +176,9 @@ mediaAsset:
     summary: Delete a file
     description: >-
       It is gone for everyone at once. Storage is freed later, by the storage
-      lifecycle.
+      lifecycle. An owner and a branch manager delete any file that they may see. A
+      teacher deletes only a photo that they added to an activity, until the report of
+      the day is approved.
     x-permission-code: media:delete
     x-rate-limit-tier: RL-C
     x-audit-events: [MEDIA-REMOVED]
@@ -192,5 +194,7 @@ mediaAsset:
         $ref: '../components/responses.yaml#/responses/Forbidden'
       '404':
         $ref: '../components/responses.yaml#/responses/NotFound'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
       '429':
         $ref: '../components/responses.yaml#/responses/TooManyRequests'

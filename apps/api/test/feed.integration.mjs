@@ -184,6 +184,30 @@ test('ACT-008 — a photo goes with its activity', async () => {
   refused(await teacher.get(`/media/${id}`), 404);
 });
 
+test('DISC-053 — a teacher deletes a photo of their own activity until the approval, and no other file', async () => {
+  const { child, teacher, manager, as, room } = await nursery();
+  const entry = ok(await log(teacher, child, 'MEAL'), 201);
+  const wrong = await photo(teacher, 'activity_entry', entry.id);
+  const kept = await photo(teacher, 'activity_entry', entry.id);
+  const wall = await photo(teacher, 'classroom_photo', room, { child_ids: [child.id] });
+
+  const colleague = await as('TEACHER', { classroomId: room });
+  refused(await colleague.delete(`/media/${wrong}`), 403, 'SCOPE_DENIED');
+  refused(await teacher.delete(`/media/${wall}`), 403, 'SCOPE_DENIED');
+  const elsewhere = await (await nursery()).teacher.delete(`/media/${wrong}`);
+  refused(elsewhere, 404);
+
+  assert.equal((await teacher.delete(`/media/${wrong}`)).status, 204);
+  refused(await teacher.get(`/media/${wrong}`), 404);
+  const { preview } = await publish(teacher, child, entry.date);
+  assert.deepEqual(
+    preview.activities[0].media.map(({ id }) => id),
+    [kept],
+  );
+  refused(await teacher.delete(`/media/${kept}`), 422, 'REPORT_ALREADY_APPROVED');
+  assert.equal((await manager.delete(`/media/${kept}`)).status, 204);
+});
+
 test('QA-002 — no answer to a family names a photo that it may not see', async () => {
   const { child, parent, teacher, manager, admit, room } = await nursery();
   const friend = await admit(consenting());

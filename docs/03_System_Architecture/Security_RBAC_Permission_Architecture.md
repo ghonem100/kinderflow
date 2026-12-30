@@ -124,7 +124,7 @@ Notation: **C**reate · **R**ead · **U**pdate · **D**elete(soft) · **A**pprov
 | Medication authorizations | R ᵀ | C R U A ᴮ | R ᶜ | C R ᴮ | — | C R ᴼ | R (bg) | R (expiry job) |
 | Medication administrations | R ᵀ | R ᴮ | C R ᶜ | — | — | R ᴼ | R (bg) | — |
 | Incidents | R ᵀ E | C R U A ᴮ | C R ᴼᶜ | C R ᴮ | — | R ᴼ (own child, approved) | R (bg) | R |
-| Media assets | R D ᵀ | R D ᴮ | C R ᶜ | C R ᴮ | — | R ᴼ (consented) | R (bg) | C (processing) R D (lifecycle) |
+| Media assets | R D ᵀ | R D ᴮ | C R ᶜ · D ᴼ (own activity photos, until report approval) | C R ᴮ | — | R ᴼ (consented) | R (bg) | C (processing) R D (lifecycle) |
 | Fee plans / components / discounts | C R U Ar ᵀ · A | R ᴮ | — | R ᴮ (assigned plan names) | C R U ᵀ | — | R (bg) | R |
 | Fee assignments | C R U ᵀ | R ᴮ | — | R ᴮ | C R U ᵀ | R ᴼ (own child's plan) | R (bg) | R |
 | Invoices | R ᵀ E · A (manual discount) | R ᴮ | — | R ᴮ (balance status only) | C R U(draft) ᵀ · issue | R ᴼ | R (bg) | C (cycle job) U (overdue) |

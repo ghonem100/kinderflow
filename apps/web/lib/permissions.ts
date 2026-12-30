@@ -221,6 +221,7 @@ const GRANTS: Readonly<Record<Role, readonly Covered[]>> = {
     'incident:create',
     'incident:read',
     'media:create',
+    'media:delete',
     'media:read',
     'message:create',
     'message:read',

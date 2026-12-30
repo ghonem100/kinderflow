@@ -30,7 +30,11 @@ export class ActivityMedia {
         return { branchId };
       },
       sight: (access, file) => this.sight(access, file),
-      // Also after the approval: taking a photo away harms no one.
+      // Its author, until the approval (DISC-053).
+      mayRemoveOwn: async (access, entryId) => {
+        await this.activities.own(access, entryId);
+      },
+      // For a manager also after the approval: taking a photo away harms no one.
       removed: () => Promise.resolve(),
     });
   }

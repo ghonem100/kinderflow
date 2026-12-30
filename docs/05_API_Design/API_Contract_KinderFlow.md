@@ -153,7 +153,7 @@ Column legend — **Perm**: permission code (RBAC §2.4, matrix §3 authoritativ
 | POST `/media/uploads`               | Request upload: `{filename, mime, size, owner_type, owner_id}` → signed PUT URL + asset id | `media:create` | ✔    | Quota (BR-21) → `STORAGE_QUOTA_EXCEEDED`; mime whitelist |
 | POST `/media/uploads/{id}/complete` | Confirm upload → processing pipeline                                                       | `media:create` | —    | Validation/quarantine → `MEDIA_QUARANTINED`              |
 | GET `/media/{id}`                   | Metadata + short-lived signed GET URL                                                      | `media:read`   | —    | Consent check (FL-02/BR-19) → 403 `CONSENT_REQUIRED`     |
-| DELETE `/media/{id}`                | Soft delete                                                                                | `media:delete` | —    | Lifecycle purge async                                    |
+| DELETE `/media/{id}`                | Soft delete                                                                                | `media:delete` | —    | Lifecycle purge async; a teacher only own activity photos, until the approval                                    |
 
 ### 2.11 Billing (`/fee-plans`, `/invoices`, `/payments`) — RL-B (cycle run RL-C)
 

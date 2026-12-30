@@ -294,12 +294,31 @@ test('ACT-008: a photo is added to an entry, and the reason shows when it may no
   if (process.env.KF_SHOTS)
     await page.screenshot({ path: `${process.env.KF_SHOTS}/log-photo.png` });
 
-  // After the approval it stays, and none can be added.
+  // One that was added by mistake goes, and the other stays.
+  await file.setInputFiles(photo);
+  const remove = sheet.getByRole('button', { name: /^حذف الصورة/ });
+  await expect(remove).toHaveCount(2);
+  const [, wrong] = api.photos;
+  await remove.last().click();
+  const confirm = page.getByRole('alertdialog');
+  await expect(confirm).toContainText('لا يمكن استرجاعها');
+  api.frozen = true;
+  await confirm.getByRole('button', { name: 'حذف' }).click();
+  await expect(confirm).toContainText('تم اعتماد هذا التقرير');
+  api.frozen = false;
+  await confirm.getByRole('button', { name: 'حذف' }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: /فتح الصورة/ })).toHaveCount(1);
+  expect(api.photos).toHaveLength(1);
+  expect(api.photos).not.toContainEqual(wrong);
+
+  // After the approval it stays, and none can be added or deleted.
   api.frozen = true;
   await page.reload();
   await button(page, 'كل تسجيلات اليوم').click();
   await expect(sheet.getByRole('button', { name: /فتح الصورة/ })).toHaveCount(1);
   await expect(sheet.locator('input[type=file]')).toHaveCount(0);
+  await expect(remove).toHaveCount(0);
 });
 
 const DOSE = {

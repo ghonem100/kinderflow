@@ -297,7 +297,7 @@ test('BR-19 — a classroom photo, for staff and for families', async () => {
   refused(await mother.get(`/media/${photo.id}`), 403, 'CONSENT_REQUIRED');
   ok(await teacher.get(`/media/${photo.id}`));
 
-  refused(await teacher.delete(`/media/${photo.id}`), 403, 'PERMISSION_DENIED');
+  refused(await teacher.delete(`/media/${photo.id}`), 403, 'SCOPE_DENIED');
   assert.equal((await manager.delete(`/media/${photo.id}`)).status, 204);
   refused(await teacher.get(`/media/${photo.id}`), 404, 'RESOURCE_NOT_FOUND');
   assert.equal((await kf.auditRows(id, 'MEDIA-REMOVED')).length, 1);
