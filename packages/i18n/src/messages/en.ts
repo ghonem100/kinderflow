@@ -892,7 +892,6 @@ export const en: Messages = {
     back: 'Notifications',
     saved: 'Saved',
     locked: 'You always get these. They cannot be switched off.',
-    readOnly: 'These are the notifications that come with your role at the nursery.',
     category: {
       SAFETY: 'Safety alerts',
       ATTENDANCE: 'Arrival and departure',

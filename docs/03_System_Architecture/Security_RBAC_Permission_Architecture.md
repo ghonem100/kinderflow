@@ -133,7 +133,7 @@ Notation: **C**reate · **R**ead · **U**pdate · **D**elete(soft) · **A**pprov
 | Staff members & assignments | C R U D Ar ᵀ | C R U ᴮ | R ᴼ | R ᴮ (roster) | — | — | R (bg) | R (ratio jobs) |
 | Conversations & messages | R ᵀ (metadata; content on incident escalation, audited) | R ᴮ (same rule) | C R ᶜ (assigned-parent threads) | C R ᴮ | — | C R ᴼ | R (bg) | C (system messages) |
 | Announcements | C R U D ᵀ · A | C R U ᴮ · A | C ᶜ (draft, BM approves) | R ᴮ | — | R ᴼ (audience) | R (bg) | — |
-| Notifications & preferences | R ᵀ (delivery stats) | R ᴮ | R U ᴼ (own prefs) | R U ᴼ | R U ᴼ | R U ᴼ | R (bg) | C R U (dispatch) |
+| Notifications & preferences | R ᵀ (delivery stats) · U ᴼ (own prefs) | R ᴮ · U ᴼ (own prefs) | R U ᴼ (own prefs) | R U ᴼ | R U ᴼ | R U ᴼ | R (bg) | C R U (dispatch) |
 | AI report drafts | R ᵀ | R ᴮ | R U ᶜ (edit before approve) | — | — | — | R (bg) | C (generation) |
 | AI configuration & quotas | R ᵀ | — | — | — | — | — | R U (platform plane) | R |
 | Analytics / KPI dashboards | R E ᵀ | R ᴮ | — | — | R ᵀ (financial) | — | R (bg) | C R U (projections) |
