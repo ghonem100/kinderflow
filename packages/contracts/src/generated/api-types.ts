@@ -8116,7 +8116,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description VERSION_CONFLICT, or STATE_TRANSITION_INVALID for a child who has already left. */
+            /** @description VERSION_CONFLICT, or STATE_TRANSITION_INVALID for a child who has already left the nursery or is checked in now. */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -31,6 +31,7 @@ import { ChildMedia } from './child-media.ts';
 import { ConsentService, type ConsentAnswer } from './consent.service.ts';
 import { GuardianService, type GuardianLink } from './guardian.service.ts';
 import { MedicalService, type MedicalFields } from './medical.service.ts';
+import { isInBuilding } from './in-building.ts';
 import { inOrder, pageOf, ranked, searchKey } from './name-search.ts';
 import { Placement, type PlacementOverride } from './placement.ts';
 
@@ -196,7 +197,10 @@ export class ChildService {
     });
   }
 
-  /** BR-20: starts the retention clock. Nothing is deleted. */
+  /**
+   * BR-20: starts the retention clock. Nothing is deleted. Not while the child is here: a
+   * child who left the nursery is on no list of the gate, and nobody could hand them over.
+   */
   withdraw(
     tenantId: string,
     access: Access,
@@ -210,6 +214,10 @@ export class ChildService {
       const today = await this.today(before.branchId);
       const withdrawnOn = request.withdrawn_on ? dayOf(request.withdrawn_on) : today;
       requireValid(checkWithdrawal(withdrawnOn, { today, enrolledOn: before.enrolledOn }));
+      if (await isInBuilding(id, today))
+        throw new AppError('STATE_TRANSITION_INVALID', {
+          detail: 'The child is checked in. Record the check-out first.',
+        });
       const { retentionYears } = await this.prisma.client.tenantSettings.findFirstOrThrow({
         select: { retentionYears: true },
       });

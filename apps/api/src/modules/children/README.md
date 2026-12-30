@@ -23,4 +23,5 @@ Children, their guardians, medical records, consents and the people who may coll
 - Who may see a photo of a child is decided in `domain/photo-consent.ts` (BR-19).
 - The wording of the consents has had no legal review. It is versioned in
   `domain/consent-notice.ts`.
+- A child who is checked in is not withdrawn: record the check-out first (`in-building.ts`).
 - Nothing deletes a child. Withdrawal sets `retention_until`; the purge is Sprint 7 work.

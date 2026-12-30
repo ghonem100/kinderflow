@@ -252,6 +252,51 @@ test('ATT-007 — who is here now, by classroom, for whoever works there', async
     refused(await outsider.get(path), 404, 'RESOURCE_NOT_FOUND');
 });
 
+test('ATT-007 — a child who moves to another branch while here is still here, and can go home', async () => {
+  const { id, admit, as, branch } = await nursery();
+  const elsewhere = await kf.branch(id);
+  await kf.sql('UPDATE branches SET timezone = $2 WHERE id = $1', [elsewhere, noonZone()]);
+  const owner = await as('OWNER');
+  const [desk, newDesk] = [
+    await as('RECEPTIONIST', { branchId: branch }),
+    await as('RECEPTIONIST', { branchId: elsewhere }),
+  ];
+  const child = await admit();
+  const uncle = await pickupOf(child);
+  await checkIn(desk, child);
+  const { sync_token: before } = ok(await newDesk.get('/sync/state'));
+  const move = { branch_id: elsewhere, classroom_id: null };
+  ok(await owner.patch(`/children/${child.id}`, move, child.version));
+
+  const present = async (at) => ok(await owner.get(`/branches/${at}/presence`)).children_present;
+  assert.deepEqual([await present(branch), await present(elsewhere)], [0, 1]);
+  const state = async (since) => {
+    const { children } = ok(await newDesk.get(`/sync/state${since ? `?since=${since}` : ''}`));
+    return children.find((it) => it.id === child.id).today.state;
+  };
+  assert.deepEqual([await state(), await state(before)], ['present', 'present']);
+
+  ok(await gate(newDesk, child, 'CHECK_OUT', { pickup_person_id: uncle }), 201);
+  assert.deepEqual([await present(elsewhere), await state(before)], [0, 'left']);
+});
+
+test('a child who is in the building is not withdrawn before going home', async () => {
+  const { admit, as, branch } = await nursery();
+  const owner = await as('OWNER');
+  const desk = await as('RECEPTIONIST', { branchId: branch });
+  const [child, forgotten] = [await admit(), await admit()];
+  const withdraw = ({ id, version }) =>
+    owner.post(`/children/${id}/withdraw`, { reason: 'Moved' }, version);
+  for (const it of [child, forgotten]) await checkIn(desk, it);
+  refused(await withdraw(child), 409, 'STATE_TRANSITION_INVALID');
+  ok(await gate(desk, child, 'CHECK_OUT', { pickup_person_id: await pickupOf(child) }), 201);
+  ok(await withdraw(child));
+
+  // A check-out that nobody recorded does not hold a child here for ever.
+  await closeTomorrow();
+  ok(await withdraw(forgotten));
+});
+
 test('ATT-007 — a child collected late is counted', async () => {
   const { admit, as, branch, manager } = await nursery();
   await kf.sql("UPDATE branches SET closing_time = '02:00' WHERE id = $1", [branch]);

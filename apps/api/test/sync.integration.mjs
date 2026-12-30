@@ -412,6 +412,7 @@ test('SYNC-006 — everything a gate needs, and afterwards only what changed', a
   assert.equal(childIn(came, other).today.state, 'present');
   assert.equal(came.children.length, 1);
 
+  ok(await gate(desk, other, 'CHECK_OUT', { pickup_person_id: await pickupOf(other) }), 201);
   const [{ version }] = await kf.sql('SELECT version FROM children WHERE id = $1', [other.id]);
   const owner = await as('OWNER');
   ok(await owner.post(`/children/${other.id}/withdraw`, { reason: 'Moved' }, version));

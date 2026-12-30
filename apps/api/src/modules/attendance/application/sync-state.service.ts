@@ -104,7 +104,7 @@ export class SyncStateService {
     const gte = from.at;
     const days = await this.prisma.client.attendanceDay.findMany({
       where: {
-        branchId,
+        childId: { in: await this.presence.childrenOf(branchId) },
         OR: [
           { updatedAt: { gte } },
           { events: { some: { createdAt: { gte } } } },

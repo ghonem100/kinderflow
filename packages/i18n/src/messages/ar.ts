@@ -1379,6 +1379,8 @@ export const ar = {
     withdrawReason: 'سبب السحب',
     withdrawnOn: 'آخر يوم',
     withdrawSubmit: 'تأكيد السحب',
+    withdrawRefused:
+      'الطفل مسجل حضوره الآن، أو سبق سحبه من الحضانة. سجّل انصرافه من البوابة أولًا ثم حاول مرة أخرى.',
     withdrawnBanner: 'انسحب الطفل في {date}.',
     retention: 'يُحفظ الملف حتى {date} على الأقل.',
     moveHelp: 'اختر فصلًا في الفرع الجديد، أو اتركه بدون فصل.',

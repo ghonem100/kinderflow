@@ -19,6 +19,21 @@ export function dayIn(timeZone: string, moment: Date | string | number): string 
 }
 const formats = new Map<string, Intl.DateTimeFormat>();
 
+/** The API's `DAY_ENDS_AT`: until then a child may still be collected from the day before. */
+const DAY_ENDS_AT_HOUR = 3;
+function isSmallHours(timeZone: string, moment: number): boolean {
+  let clock = clocks.get(timeZone);
+  if (!clock)
+    clocks.set(
+      timeZone,
+      (clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' })),
+    );
+  return Number(clock.format(moment)) < DAY_ENDS_AT_HOUR;
+}
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+const ABSENT: ChildNow = { state: 'absent', at: null, waiting: false };
+
 const AFTER = { CHECK_IN: 'present', CHECK_OUT: 'left' } as const satisfies Record<
   Direction,
   Presence
@@ -33,25 +48,35 @@ export function childNow(
   now: number = Date.now(),
 ): ChildNow {
   const today = dayIn(timeZone, now);
+  // Four hours before any of the small hours it was yesterday, also when the clocks change.
+  const eve = isSmallHours(timeZone, now) ? dayIn(timeZone, now - 4 * 3_600_000) : today;
+  const counts = (moment: string) => [today, eve].includes(dayIn(timeZone, moment));
   const last = child.today.last_event;
   // A tablet that spent the night offline still has yesterday's states.
-  const known =
-    last && dayIn(timeZone, last.occurred_at) === today
+  const known: ChildNow =
+    last && counts(last.occurred_at)
       ? { state: child.today.state, at: last.occurred_at, waiting: false }
-      : { state: 'absent' as const, at: null, waiting: false };
+      : ABSENT;
 
-  return events.reduce<ChildNow>((state, { endpoint, payload, status, deviceRecordedAt }) => {
-    if (endpoint !== 'attendance-events') return state;
-    if (payload.child_id !== child.id || status !== 'queued' || payload.blocked_at_gate) {
-      return state;
-    }
-    if (dayIn(timeZone, deviceRecordedAt) !== today) return state;
-    return {
-      state: stateAfter(payload.direction as Direction),
-      at: deviceRecordedAt,
-      waiting: true,
-    };
-  }, known);
+  const result = events.reduce<ChildNow>(
+    (state, { endpoint, payload, status, deviceRecordedAt }) => {
+      if (endpoint !== 'attendance-events') return state;
+      if (payload.child_id !== child.id || status !== 'queued' || payload.blocked_at_gate) {
+        return state;
+      }
+      if (!counts(deviceRecordedAt)) return state;
+      return {
+        state: stateAfter(payload.direction as Direction),
+        at: deviceRecordedAt,
+        waiting: true,
+      };
+    },
+    known,
+  );
+  // Of yesterday only a child who is still here counts.
+  return result.at && result.state !== 'present' && dayIn(timeZone, result.at) !== today
+    ? ABSENT
+    : result;
 }
 
 /** BR-01 as far as the device can tell. The server decides again when it gets the event. */
