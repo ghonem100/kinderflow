@@ -418,8 +418,9 @@ export const MATRIX = [
     row: 'Notifications & preferences',
     tokens: ['notification'],
     cells: {
-      OWNER: cell('R ᵀ (delivery stats)', ['read']),
-      BRANCH_MANAGER: cell('R ᴮ', ['read']),
+      // The founder gave these two their own preferences on 2026-12-30 (DISC-047).
+      OWNER: cell('R ᵀ (delivery stats) · U ᴼ (own prefs)', ['read', 'update']),
+      BRANCH_MANAGER: cell('R ᴮ · U ᴼ (own prefs)', ['read', 'update']),
       TEACHER: cell('R U ᴼ (own prefs)', ['read', 'update']),
       RECEPTIONIST: cell('R U ᴼ', ['read', 'update']),
       ACCOUNTANT: cell('R U ᴼ', ['read', 'update']),

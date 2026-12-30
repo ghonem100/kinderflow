@@ -23,7 +23,7 @@ type Preference = Schemas['NotificationPreference'];
 export function PreferencesPage() {
   const t = useTranslations('preferences');
   const api = useApi();
-  const { surface, can } = useViewer();
+  const { surface } = useViewer();
   const key = queryKey(surface, 'notification-preferences');
   const query = useQuery({
     queryKey: key,
@@ -46,9 +46,6 @@ export function PreferencesPage() {
             {preferences.push_public_key ? (
               <ThisDevice publicKey={preferences.push_public_key} />
             ) : null}
-            {can('notification:update') ? null : (
-              <p className="rounded-md bg-neutral-100 p-4">{t('readOnly')}</p>
-            )}
             <Categories preferences={preferences} cacheKey={key} />
           </>
         )}
@@ -67,7 +64,6 @@ function Categories({
   const t = useTranslations('preferences');
   const api = useApi();
   const queries = useQueryClient();
-  const { can } = useViewer();
   const change = useMutation({
     mutationFn: ({
       category,
@@ -119,7 +115,7 @@ function Categories({
                   key={channel}
                   label={t(`channel.${channel}`)}
                   checked={enabled}
-                  disabled={is_locked || !can('notification:update')}
+                  disabled={is_locked}
                   onChange={({ target }) =>
                     change.mutate({ category, channel, enabled: target.checked })
                   }

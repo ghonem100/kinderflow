@@ -135,13 +135,21 @@ test('a box is saved when it is ticked, safety is locked, and only working chann
   await expect(email).not.toBeChecked();
 });
 
-test('an owner sees what they get and changes nothing (DISC-047)', async ({ page, context }) => {
-  await signIn(context, 'OWNER');
-  await fakePreferences(context);
-  await page.goto('/console/preferences');
-  await expect(page.getByText('حسب دورك في الحضانة', { exact: false })).toBeVisible();
-  for (const box of await page.getByRole('checkbox').all()) await expect(box).toBeDisabled();
-});
+for (const role of ['OWNER', 'BRANCH_MANAGER'] as const) {
+  test(`${role} chooses their own notifications too (DISC-047)`, async ({ page, context }) => {
+    await signIn(context, role);
+    const api = await fakePreferences(context);
+    await page.goto('/console/preferences');
+    const box = (group: string) =>
+      page.getByRole('group', { name: group }).getByRole('checkbox', { name: 'بريد إلكتروني' });
+    await expect(box('تنبيهات السلامة')).toBeDisabled();
+    await box('التقارير').click();
+    await expect(box('التقارير')).not.toBeChecked();
+    await expect
+      .poll(() => api.puts)
+      .toEqual([[{ category: 'REPORTS', channel: 'EMAIL', enabled: false }]]);
+  });
+}
 
 test('push is switched on and off for one device, and signing out switches it off', async ({
   page,

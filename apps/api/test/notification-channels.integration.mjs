@@ -130,7 +130,8 @@ const alarm = async (desk, child) => {
 const errors = (msg) => kf.logs.lines.filter((line) => line.msg === msg);
 
 test('NOTIF-002 — each person has their own choices, and SAFETY is not one of them', async () => {
-  const { parent, manager } = await nursery();
+  const { parent, manager, as } = await nursery();
+  const owner = await as('OWNER');
   const {
     channels,
     push_public_key: key,
@@ -153,6 +154,18 @@ test('NOTIF-002 — each person has their own choices, and SAFETY is not one of 
   ok(await choose(parent, { ...email, enabled: false }, email));
   assert.ok(find(ok(await parent.get('/notification-preferences')).preferences).enabled);
   assert.ok(!find(ok(await manager.get('/notification-preferences')).preferences).enabled);
+  // Also a manager and an owner choose for themselves, and for nobody else (DISC-047).
+  ok(await choose(parent, { ...email, enabled: false }));
+  for (const person of [manager, owner]) {
+    assert.ok(find(ok(await choose(person, email)).preferences).enabled);
+    refused(
+      await choose(person, { category: 'SAFETY', channel: 'EMAIL', enabled: false }),
+      422,
+      'VALIDATION_FAILED',
+    );
+  }
+  assert.ok(!find(ok(await parent.get('/notification-preferences')).preferences).enabled);
+  ok(await choose(parent, email));
 
   const off = await choose(
     parent,
