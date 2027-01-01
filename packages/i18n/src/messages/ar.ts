@@ -1680,6 +1680,7 @@ export const ar = {
       'DATA-IMPORTED': 'استيراد بيانات من ملف',
       'USER-ACTIVATED': 'تفعيل حساب',
       'USER-DEACTIVATED': 'تعطيل حساب',
+      'FIELD-KEYS-REWRITTEN': 'إعادة تشفير البيانات بمفتاح جديد',
       'USER-INVITED': 'دعوة موظف',
       'USER-REACTIVATED': 'إعادة تفعيل حساب',
       'USER-UPDATED': 'تعديل حساب',

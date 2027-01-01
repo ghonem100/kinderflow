@@ -18,7 +18,7 @@ Every line of the log is JSON. These have a field `security_event`, and the rule
 | A session token was used twice | One line `SEC-TOKEN-002` | P2 | One can be a browser with an old copy. The session is closed anyway |
 | The same, many | 5 in 10 minutes | P1 | Several people at once is an attack, or a defect that signs people out |
 | Refused pickups | More than 10 in 15 minutes over all nurseries, or more than 5 in one hour with `blocked: false` | P1 | The nursery is always told by itself. This is for a defect in the lists. An estimate |
-| Failed sign-ins | More than 20 from one address in 10 minutes | P2 | RBAC §7. The audit action is `SEC-AUTH-002`; there is no line in the log for it yet |
+| Failed sign-ins | More than 20 lines `SEC-AUTH-002` with the same `from` in 10 minutes | P2 | RBAC §7. `from` stands for the address and does not show it: the audit log has the address, under the same `trace_id`. Many people of one nursery can share an address. An estimate |
 
 ## Service
 

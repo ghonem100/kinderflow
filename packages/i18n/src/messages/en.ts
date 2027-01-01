@@ -1704,6 +1704,7 @@ export const en: Messages = {
       'DATA-IMPORTED': 'Data imported from a file',
       'USER-ACTIVATED': 'Account activated',
       'USER-DEACTIVATED': 'Account deactivated',
+      'FIELD-KEYS-REWRITTEN': 'Values encrypted again with a new key',
       'USER-INVITED': 'Member of staff invited',
       'USER-REACTIVATED': 'Account reactivated',
       'USER-UPDATED': 'Account changed',

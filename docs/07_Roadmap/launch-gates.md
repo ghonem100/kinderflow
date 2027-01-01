@@ -33,10 +33,8 @@ Every accepted debt has an owner and a sign that says when to look again. "Engin
 
 | | What | From | Owner | Look again when |
 | --- | --- | --- | --- | --- |
-| B-01 | A tool that writes medical notes and identity numbers again with a new key | Runbook of secrets | Engineering | Before the first rotation, or a leak |
 | B-02 | Print the pickup list of a branch, for the paper sheet | Runbook of the gate | Engineering | First week of the pilot |
 | B-03 | Send the owner's invitation again, and correct the address, from the platform console. Today: `invite-owner` on the server | Support guide | Engineering | More than two requests a month |
-| B-04 | A line in the log for failed sign-ins, to alert on | Alerts | Engineering | With the monitoring |
 | B-05 | A second factor for owners | DISC-051 | Founder decides | Before paying nurseries |
 | B-06 | Delete the data of a nursery when the time after its request is over. Today only the date is kept | `modules/platform` | Engineering, with the lawyer | First request, or G1 |
 | B-07 | End-to-end tests against the real API in CI | TD-14 | QA | When staging exists |

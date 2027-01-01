@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { TenancyModule } from '../tenancy/index.ts';
 import { BranchLeads } from './application/branch-leads.ts';
 import { ClassroomTeachers } from './application/classroom-teachers.ts';
+import { FailedSignIns } from './application/failed-sign-ins.ts';
 import { FirstAccounts } from './application/first-accounts.ts';
 import { GrantScopeResolver } from './application/grant-scope.resolver.ts';
 import { InvitationService } from './application/invitation.service.ts';
@@ -34,6 +35,7 @@ import { UsersController } from './presentation/users.controller.ts';
   providers: [
     AccountRepository,
     ClassroomTeachers,
+    FailedSignIns,
     FirstAccounts,
     GrantScopeResolver,
     InvitationService,

@@ -52,6 +52,11 @@ export class FieldCipher {
     return ['v1', this.current, iv.toString('base64url'), sealed.toString('base64url')].join('.');
   }
 
+  /** Whether the first key closed it. `rewrite-field-keys.ts` does that for the others. */
+  isCurrent(value: string): boolean {
+    return value.startsWith(`v1.${this.current}.`);
+  }
+
   /** Inside a unit of work of the tenant that owns the value. */
   decrypt(field: EncryptedField, value: string): string {
     const [version, id, iv, sealed] = value.split('.');

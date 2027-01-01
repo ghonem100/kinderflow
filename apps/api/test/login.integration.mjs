@@ -108,6 +108,29 @@ test('AC2 — the fifth failure locks the address, with or without an account', 
   assert.equal((await kf.auditRows(user.tenantId, 'SEC-AUTH-002')).length, 5);
 });
 
+test('each failed sign-in is a line that alerts can count by where it came from', async () => {
+  const user = await member();
+  const from = (ip) => ({ headers: { 'x-forwarded-for': ip } });
+  const start = kf.logs.lines.length;
+  for (let i = 0; i < 6; i += 1)
+    await login(user.email, 'wrong password', undefined, from('198.51.100.77'));
+  await login(`${uniq('ghost')}@example.test`, 'wrong password', undefined, from('198.51.100.78'));
+  await login((await member()).email, PASSWORD, undefined, from('198.51.100.79'));
+
+  const lines = kf.logs.lines
+    .slice(start)
+    .filter(({ security_event: event }) => event === 'SEC-AUTH-002');
+  assert.deepEqual(
+    lines.map(({ reason }) => reason),
+    [...Array(5).fill('password'), 'locked', 'password'],
+  );
+  const places = lines.map(({ from: place }) => place);
+  assert.match(places[0], /^[0-9a-f]{16}$/);
+  assert.equal(new Set(places.slice(0, 6)).size, 1);
+  assert.notEqual(places[6], places[0]);
+  assert.doesNotMatch(JSON.stringify(lines), /198\.51\.100|@example/);
+});
+
 test('parallel guesses get no more than five tries, and a success starts over', async () => {
   const user = await member();
   const from = (i) => ({ headers: { 'x-forwarded-for': `198.51.100.${i}` } });
