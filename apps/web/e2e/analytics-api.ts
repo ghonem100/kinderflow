@@ -12,7 +12,6 @@ const daysBetween = (from: string, to: string) =>
     dayOf(Date.parse(from) + index * DAY_MS),
   );
 /** Friday and Saturday. */
-const isClosed = (date: string) => [5, 6].includes(new Date(date).getUTCDay());
 /** Moves up and down a little, and is the same in every run. */
 const wave = (index: number, base: number, size: number) =>
   Math.round(base + size * Math.sin(index * 1.3) + (size / 2) * Math.cos(index / 2));
@@ -79,6 +78,8 @@ export function analyticsAnswer(
   const to = query.get('filter[to]') ?? dayOf(Date.now());
   const from = query.get('filter[from]') ?? `${to.slice(0, 7)}-01`;
   const days = daysBetween(from, to);
+  /** Never the first day, or a month that begins on a weekend has nothing to draw yet. */
+  const isClosed = (date: string) => date !== from && [5, 6].includes(new Date(date).getUTCDay());
   const series = (base: number, size: number, everyDay = false) =>
     days.map((date, index) => ({
       date,
