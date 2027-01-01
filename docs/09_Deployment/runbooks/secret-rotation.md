@@ -36,9 +36,20 @@ base64 -d <<<"$OLD" | openssl pkey -pubout | base64 -w0   # KF_JWT_RETIRED_PUBLI
 
 1. `echo "k2:$(openssl rand -base64 32)"`, with an id that was never used.
 2. Put it **in front**, and keep the old ones after it: `KF_FIELD_KEYS=k2:…,k1:…`. Put the whole line in the password safe **before** the restart.
-3. New values use the first key. Old ones are still read with theirs.
+3. Restart **both** the API and the worker. New values use the first key. Old ones are still read with theirs.
+4. Write the old values again with the new key, in the container of the API, with its environment:
 
-**Never remove an old key.** What was written with it can then never be read again, and no backup helps. After a leak the old values have to be written again with the new key. There is no tool for that yet (it is in the backlog), so keep the old key and treat it as a data breach.
+```bash
+node dist/rewrite-field-keys.js --check   # how many are under an older key
+node dist/rewrite-field-keys.js           # writes them again; safe while everybody works
+node dist/rewrite-field-keys.js --check   # has to say: Everything is under the first key
+```
+
+It can be stopped and started again. A value that it names as `cannot be read` is damaged, or its key is missing: find the key before you go on.
+
+5. Only now take the old key out of `KF_FIELD_KEYS`, and restart both. **Keep it in the password safe for 12 months**, as long as the oldest backup: what comes back from a backup is under the old key.
+
+**Never take a key out before step 4 says so.** What was written with it can then not be read. After a leak the values are safe from the old key only when step 4 is done, and the backups never are, so treat it as a data breach all the same.
 
 ## The roles of the database
 

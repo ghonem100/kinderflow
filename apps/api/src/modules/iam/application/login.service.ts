@@ -17,6 +17,7 @@ import { entryOf } from '../domain/session-policy.ts';
 import { AccountRepository, type SignInTarget } from '../infrastructure/account.repository.ts';
 import { LoginAttempts } from '../infrastructure/login-attempts.ts';
 import { asActor } from './as-actor.ts';
+import { FailedSignIns } from './failed-sign-ins.ts';
 import { PasswordService } from './password.service.ts';
 import { SecondFactorService, type SignIn } from './second-factor.service.ts';
 import type { Device } from './session.service.ts';
@@ -43,12 +44,16 @@ export class LoginService {
     private readonly secondFactor: SecondFactorService,
     private readonly audit: AuditWriter,
     private readonly mailer: Mailer,
+    private readonly failures: FailedSignIns,
   ) {}
 
   async login(credentials: Credentials, device: Device): Promise<SignIn> {
     const email = credentials.email.toLowerCase();
     const attempt = await this.attempts.begin(email);
-    if (attempt.lockedFor > 0) throw locked(attempt.lockedFor);
+    if (attempt.lockedFor > 0) {
+      this.failures.report(device, 'locked');
+      throw locked(attempt.lockedFor);
+    }
 
     const target = await this.accounts.forSignIn(email, credentials.tenant ?? null);
     const hash = await this.prisma.unitOfWork(target?.tenantId ?? null, async () =>
@@ -56,6 +61,7 @@ export class LoginService {
     );
     // Outside any transaction: this is the slow part.
     if (!(await this.passwords.verify(hash, credentials.password)) || !target || !hash) {
+      this.failures.report(device, 'password');
       await this.recordFailure(target, attempt.locksFor);
       throw attempt.locksFor > 0
         ? locked(attempt.locksFor)

@@ -31,6 +31,7 @@ import {
 import { AccountRepository, type Account } from '../infrastructure/account.repository.ts';
 import { LoginAttempts } from '../infrastructure/login-attempts.ts';
 import { asActor } from './as-actor.ts';
+import { FailedSignIns } from './failed-sign-ins.ts';
 import { SessionService, type Device, type SessionTokens } from './session.service.ts';
 import { TokenService } from './token.service.ts';
 
@@ -67,6 +68,7 @@ export class SecondFactorService {
     private readonly cipher: FieldCipher,
     private readonly audit: AuditWriter,
     private readonly mailer: Mailer,
+    private readonly failures: FailedSignIns,
   ) {}
 
   /**
@@ -124,7 +126,10 @@ export class SecondFactorService {
     const claims = await this.read(mfaToken);
     const counter = `mfa|${claims.sub}`;
     const attempt = await this.attempts.begin(counter);
-    if (attempt.lockedFor > 0) throw lockedOut(attempt.lockedFor);
+    if (attempt.lockedFor > 0) {
+      this.failures.report(device, 'locked');
+      throw lockedOut(attempt.lockedFor);
+    }
 
     // The refusals are returned, so that their audit entry is committed.
     const { account, result } = await asActor(claims.sub, () =>
@@ -132,6 +137,7 @@ export class SecondFactorService {
         const entered = await this.enter(claims);
         const accepted = await this.accept(entered.account, typed);
         if (accepted === 'wrong') {
+          this.failures.report(device, 'code');
           await this.writeEvent('SEC-AUTH-002', claims.sub);
           if (attempt.locksFor > 0) await this.writeEvent('SEC-AUTH-004', claims.sub);
           return {
