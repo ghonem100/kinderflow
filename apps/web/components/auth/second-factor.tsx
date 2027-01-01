@@ -21,7 +21,7 @@ interface SecondFactorProps {
   readonly onBack: (reason: ErrorMessageKey | 'auth.noAccess' | null) => void;
 }
 
-/** What comes after the password of platform staff (RBAC §1.1). */
+/** What comes after the password of platform staff and owners (RBAC §1.1). */
 export function SecondFactor({ challenge, onSignedIn, onBack }: SecondFactorProps) {
   const [result, setResult] = useState<SecondFactorResult | null>(null);
 

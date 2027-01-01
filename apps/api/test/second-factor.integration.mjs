@@ -1,5 +1,5 @@
 /**
- * RBAC §1.1, SEC-AUTH-006, DISC-051 — the second factor of platform staff. NEEDS POSTGRESQL
+ * RBAC §1.1, SEC-AUTH-006, DISC-051 — the second factor of platform staff and owners. NEEDS POSTGRESQL
  * AND REDIS. The real app over HTTP.
  *
  * Run: pnpm --filter @kf/api test:auth
@@ -66,8 +66,14 @@ test('a password alone gives platform staff no session', async () => {
   assert.equal(await audited(user, 'SEC-AUTH-001'), 0);
 });
 
-test('nobody in a nursery is asked for a code', async () => {
-  for (const role of ['OWNER', 'TEACHER', 'PARENT'])
+test('in a nursery only the owner is asked for a code', async () => {
+  const owner = await kf.user({ passwordHash, role: 'OWNER' });
+  const asked = await challenge(owner);
+  assert.deepEqual([asked.mfa_step, asked.access_token], ['enroll', undefined]);
+  const { access_token: token } = await kf.enrollApp(asked);
+  assert.equal((await kf.get('/auth/me', { token })).status, 200);
+  assert.equal((await challenge(owner)).mfa_step, 'verify');
+  for (const role of ['BRANCH_MANAGER', 'ACCOUNTANT', 'RECEPTIONIST', 'TEACHER', 'PARENT'])
     assert.ok((await challenge(await kf.user({ passwordHash, role }))).access_token, role);
 });
 

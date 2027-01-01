@@ -10,6 +10,7 @@ import { BreakGlassService } from './application/break-glass.service.ts';
 import { FlagAdmin } from './application/flag-admin.service.ts';
 import { HealthService } from './application/health.service.ts';
 import { LifecycleService } from './application/lifecycle.service.ts';
+import { OwnersService } from './application/owners.service.ts';
 import { TenantService } from './application/tenant.service.ts';
 import { TenantStates } from './application/tenant-state.ts';
 import {
@@ -17,6 +18,7 @@ import {
   GrantHistoryController,
 } from './presentation/break-glass.controller.ts';
 import { ArchiveController, TenantArchiveController } from './presentation/archive.controller.ts';
+import { OwnersController } from './presentation/owners.controller.ts';
 import { OperationsController } from './presentation/operations.controller.ts';
 import { TenantController } from './presentation/tenant.controller.ts';
 
@@ -26,6 +28,7 @@ import { TenantController } from './presentation/tenant.controller.ts';
     ArchiveController,
     TenantArchiveController,
     TenantController,
+    OwnersController,
     OperationsController,
     BreakGlassController,
     GrantHistoryController,
@@ -36,6 +39,7 @@ import { TenantController } from './presentation/tenant.controller.ts';
     FlagAdmin,
     HealthService,
     LifecycleService,
+    OwnersService,
     S3Probe,
     TenantService,
     TenantStates,

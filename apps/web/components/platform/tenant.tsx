@@ -22,9 +22,12 @@ import { useApi } from '@/lib/api/provider';
 import { useForm } from '@/lib/use-form';
 import { GrantForTenant } from './break-glass';
 import { useRefresh, useTenant, type TenantDetail } from './data';
+import { Owners } from './owners';
 import { ReasonField } from './parts';
 import { ImportCheck, Setup } from './setup';
 import { TenantExports } from './exports';
+
+const GOING: ReadonlySet<string> = new Set(['PENDING_DELETION', 'DELETED']);
 
 /** One nursery as the platform sees it: counts and limits, nothing of its own data (KF-S7-FE-003). */
 export function Tenant({ id }: { id: string }) {
@@ -37,6 +40,10 @@ export function Tenant({ id }: { id: string }) {
         {(tenant) => (
           <>
             <Head tenant={tenant} />
+            <Owners
+              tenantId={tenant.id}
+              isOpen={tenant.status !== 'SUSPENDED' && !GOING.has(tenant.status)}
+            />
             {tenant.status === 'DELETED' ? null : (
               <div className="grid items-start gap-6 lg:grid-cols-2">
                 <Setup tenantId={tenant.id} />

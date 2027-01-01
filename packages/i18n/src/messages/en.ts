@@ -107,7 +107,7 @@ export const en: Messages = {
     mfaUseApp: 'Use the authenticator app',
     mfaSetupTitle: 'Link an authenticator app',
     mfaSetupBody:
-      'Platform accounts need a code as well as the password. Open an authenticator app on your phone, such as Google Authenticator, scan this square, then enter the code it shows.',
+      'Your account needs a code as well as the password. Open an authenticator app on your phone, such as Google Authenticator, scan this square, then enter the code it shows.',
     mfaQr: 'QR code for linking the authenticator app',
     mfaOpenApp: 'Open the app on this device',
     mfaKey: 'Or type this key into the app:',
@@ -2337,6 +2337,24 @@ export const en: Messages = {
     parentsShut: 'Guardians cannot sign in.',
     deletionAsked: 'Deletion requested on {date}',
     purgeAfter: 'It can be taken back until {date}.',
+    owners: 'Owners',
+    inviteAgain: 'Invite again',
+    inviteAgainFor: 'Invite again: {name}',
+    inviteBody:
+      'Sends a new link, and the one before stops working. If the address was wrong, correct it here.',
+    sendInvitation: 'Send invitation',
+    invitedAgain: 'Invitation sent',
+    linkUntil: 'The invitation works until {date}.',
+    linkOver: 'The invitation ended on {date}.',
+    appInUse: 'Signs in with an authenticator app',
+    noApp: 'Links an authenticator app at the next sign-in',
+    resetApp: 'Remove authenticator app',
+    resetAppFor: 'Remove the authenticator app of {name}',
+    resetAppCheck:
+      'Call the owner first, on the number in the contract, and make sure that it is they who ask.',
+    resetAppBody:
+      'Every session of the owner ends, and they get an email. They link a new app at the next sign-in.',
+    appReset: 'Authenticator app removed',
     usage: 'Usage',
     branches: 'Branches',
     staff: 'Staff',

@@ -29,10 +29,10 @@ export const ROLE_SCOPE: Readonly<Record<string, ScopeLevel>> = Object.freeze({
 const EVERYDAY_ROLES = new Set(['TEACHER', 'PARENT']);
 
 /**
- * Platform staff reach every nursery. Owners come next (RBAC §1.1): adding OWNER here asks
- * it of them at their next sign-in.
+ * Platform staff reach every nursery, and an owner everything in theirs (RBAC §1.1). Another
+ * role that is added here is asked for it at the next sign-in.
  */
-const SECOND_FACTOR_ROLES = new Set(['SUPER_ADMIN']);
+const SECOND_FACTOR_ROLES = new Set(['SUPER_ADMIN', 'OWNER']);
 export const needsSecondFactor = (grants: readonly RoleGrant[]): boolean =>
   grants.some(({ role }) => SECOND_FACTOR_ROLES.has(role));
 

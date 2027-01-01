@@ -158,7 +158,7 @@ A draft says what wrote it (`content_source`), from which activities (`drafting.
 
 ## Platform console
 
-The sign-in of platform staff has a second step, `components/auth/second-factor.tsx`: a code of their authenticator app, which the first sign-in or the invitation sets up. `signIn` and `acceptInvitation` answer with a `Challenge` then.
+The sign-in of platform staff and owners has a second step, `components/auth/second-factor.tsx`: a code of their authenticator app, which the first sign-in or the invitation sets up. `signIn` and `acceptInvitation` answer with a `Challenge` then.
 
 `components/platform` is for platform staff. It shows counts, never the data of a nursery, except on `/platform/break-glass/{id}`:
 

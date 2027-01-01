@@ -70,6 +70,14 @@ export class TenantSuspendDto {
   readonly parent_read_only_days?: number;
 }
 
+/** The same as the owner of a new nursery. */
+export class OwnerInviteDto extends TenantOwnerDto {}
+
+export class OwnerSecondFactorResetDto {
+  @IsReason()
+  readonly reason!: string;
+}
+
 export class TenantReactivateDto {
   @IfPresent()
   @IsReason()

@@ -83,6 +83,8 @@ import {
   platformTenantCreateRequestSchema,
   tenantDeletionRequestSchema,
   tenantExportRequestSchema,
+  ownerInviteRequestSchema,
+  ownerSecondFactorResetRequestSchema,
   tenantReactivateRequestSchema,
   tenantSuspendRequestSchema,
   roleGrantRequestSchema,
@@ -193,6 +195,8 @@ import {
   TenantCreateDto,
   TenantDeletionDto,
   TenantExportDto,
+  OwnerInviteDto,
+  OwnerSecondFactorResetDto,
   TenantReactivateDto,
   TenantSuspendDto,
 } from '../dist/modules/platform/presentation/tenant.dto.js';
@@ -544,6 +548,23 @@ const CASES = [
       reason: REASON,
       parent_read_only_days: { valid: [0, 90], invalid: [-1, 91, 1.5, '1', null] },
     },
+    optional: [],
+  },
+  {
+    dto: OwnerInviteDto,
+    schema: ownerInviteRequestSchema,
+    body: { email: 'mona@example.test', display_name: 'Mona' },
+    fields: {
+      email: { valid: ['a@example.test'], invalid: ['nobody', '', null] },
+      display_name: { valid: ['م'.repeat(120)], invalid: ['', 'a'.repeat(121), null] },
+    },
+    optional: [],
+  },
+  {
+    dto: OwnerSecondFactorResetDto,
+    schema: ownerSecondFactorResetRequestSchema,
+    body: { reason: REASON.valid[0] },
+    fields: { reason: REASON },
     optional: [],
   },
   {

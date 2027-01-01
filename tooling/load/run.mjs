@@ -79,7 +79,16 @@ async function tokenOf(login) {
   logins += 1;
   const address = `10.0.${logins >> 8}.${logins & 255}`;
   const body = { email: `${login}@load.example.test`, password: PASSWORD };
-  return (await request('/auth/login', { body, address })).data.access_token;
+  const { data } = await request('/auth/login', { body, address });
+  return data.access_token ?? enroll(data.mfa_token, address);
+}
+/** An owner sets up an authenticator app at the first sign-in (DISC-051). */
+async function enroll(mfa_token, address) {
+  const { codeAt } = await import('../../apps/api/dist/modules/iam/domain/totp.js');
+  const { secret } = (await request('/auth/mfa/enroll', { body: { mfa_token }, address })).data;
+  const code = codeAt(secret, Math.floor(Date.now() / 30_000));
+  const body = { mfa_token, code };
+  return (await request('/auth/mfa/verify', { body, address })).data.access_token;
 }
 
 const sql = (text) => withClient(db.urls.super(), async (c) => (await c.query(text)).rows);

@@ -10,6 +10,7 @@ import { queryKey, resourceKey } from '@/lib/api/query';
 type Schemas = components['schemas'];
 export type TenantDetail = Schemas['PlatformTenantDetail'];
 export type TenantHealth = Schemas['TenantHealth'];
+export type Owner = Schemas['PlatformOwner'];
 export type Grant = Schemas['BreakGlassGrant'];
 export type Flag = Schemas['PlatformFlag'];
 export type TenantExport = Schemas['TenantExport'];
@@ -40,6 +41,16 @@ export function useSetup(id: string) {
     queryKey: key('tenants', { id, setup: true }),
     queryFn: ({ signal }) =>
       api.request('get', '/platform/tenants/{id}/setup', { params: { id }, signal }),
+    select: ({ data }) => data,
+  });
+}
+
+export function useOwners(id: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: key('tenants', { id, owners: true }),
+    queryFn: ({ signal }) =>
+      api.request('get', '/platform/tenants/{id}/owners', { params: { id }, signal }),
     select: ({ data }) => data,
   });
 }

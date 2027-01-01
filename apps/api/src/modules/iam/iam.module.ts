@@ -9,6 +9,7 @@ import { GrantScopeResolver } from './application/grant-scope.resolver.ts';
 import { InvitationService } from './application/invitation.service.ts';
 import { LoginService } from './application/login.service.ts';
 import { MeService } from './application/me.service.ts';
+import { OwnerAccounts } from './application/owner-accounts.ts';
 import { ParentAccounts } from './application/parent-accounts.ts';
 import { PasswordResetService } from './application/password-reset.service.ts';
 import { PasswordService } from './application/password.service.ts';
@@ -42,6 +43,7 @@ import { UsersController } from './presentation/users.controller.ts';
     LoginAttempts,
     LoginService,
     MeService,
+    OwnerAccounts,
     ParentAccounts,
     PasswordResetService,
     PasswordService,
@@ -61,6 +63,7 @@ import { UsersController } from './presentation/users.controller.ts';
     ClassroomTeachers,
     FirstAccounts,
     InvitationService,
+    OwnerAccounts,
     ParentAccounts,
     RoleGrants,
     GrantScopeResolver,

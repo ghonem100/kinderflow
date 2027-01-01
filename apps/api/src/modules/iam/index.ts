@@ -7,6 +7,7 @@ export { GrantScopeResolver } from './application/grant-scope.resolver.ts';
 export { StaffReach } from './application/staff-reach.ts';
 export { UserNames } from './application/user-names.ts';
 export { InvitationService, type IssuedInvitation } from './application/invitation.service.ts';
+export { OwnerAccounts, type OwnerAccount } from './application/owner-accounts.ts';
 export { ParentAccounts } from './application/parent-accounts.ts';
 export { RoleGrants } from './application/role-grants.ts';
 export { SecondFactorService } from './application/second-factor.service.ts';
