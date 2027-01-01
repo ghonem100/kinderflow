@@ -67,6 +67,8 @@ const tokenFor = async (email, count = 1) => {
 };
 const accept = (token) =>
   kf.post('/auth/invitations/accept', { body: { token, password: PASSWORD } });
+/** An owner needs an authenticator app from the first sign-in (DISC-051). */
+const arrive = async (token) => kf.enrollApp(ok(await accept(token)));
 const keysOf = async () => kf.redis.keys('kf:idempotency:*');
 
 test('AC1 — the owner of a new nursery gets an email and can open the first branch', async () => {
@@ -87,7 +89,7 @@ test('AC1 — the owner of a new nursery gets an email and can open the first br
   assert.deepEqual([entry.actor_id, entry.entity_id], [staff.id, id]);
   assert.equal((await kf.auditRows(id, 'SEC-PERM-001')).length, 1);
 
-  const { access_token: token } = ok(await accept(await tokenFor(body.owner.email)));
+  const { access_token: token } = await arrive(await tokenFor(body.owner.email));
   const me = ok(await kf.get('/auth/me', { token }));
   assert.deepEqual(
     me.roles.map(({ role }) => role),
@@ -250,11 +252,14 @@ test('the command invites the owner again, and somebody else until one has signe
   await kf.mail(body.owner.email.toLowerCase(), 2);
   refused(await accept(old), 401, 'AUTH_INVITE_EXPIRED');
 
-  // The address was wrong.
+  // The address was wrong: the link that went there stops.
+  const [{ Text: text }] = await kf.mail(body.owner.email.toLowerCase(), 2);
+  const wrong = /#token=(\S+)/.exec(text)[1];
   const right = `${uniq('Right')}@example.test`;
   const sent = await run(body.slug, right, 'Mona');
   assert.equal(sent.code, 0, sent.output);
-  const { access_token: token } = ok(await accept(await tokenFor(right)));
+  refused(await accept(wrong), 401, 'AUTH_INVITE_EXPIRED');
+  const { access_token: token } = await arrive(await tokenFor(right));
   const me = ok(await kf.get('/auth/me', { token }));
   assert.deepEqual(
     me.roles.map(({ role }) => role),

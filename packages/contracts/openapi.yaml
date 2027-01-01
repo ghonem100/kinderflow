@@ -342,6 +342,12 @@ paths:
     $ref: './paths/platform.yaml#/tenantSetup'
   /platform/tenants/{id}/import-check:
     $ref: './paths/imports.yaml#/tenantImportCheck'
+  /platform/tenants/{id}/owners:
+    $ref: './paths/platform.yaml#/tenantOwners'
+  /platform/tenants/{id}/owner-invitation:
+    $ref: './paths/platform.yaml#/tenantOwnerInvitation'
+  /platform/tenants/{id}/owners/{user_id}/reset-second-factor:
+    $ref: './paths/platform.yaml#/tenantOwnerSecondFactor'
   /platform/tenants/{id}/suspend:
     $ref: './paths/platform.yaml#/tenantSuspend'
   /platform/tenants/{id}/reactivate:
@@ -606,6 +612,12 @@ components:
       $ref: './components/schemas/platform.yaml#/TenantLimits'
     PlatformTenantDetail:
       $ref: './components/schemas/platform.yaml#/PlatformTenantDetail'
+    PlatformOwner:
+      $ref: './components/schemas/platform.yaml#/PlatformOwner'
+    OwnerInviteRequest:
+      $ref: './components/schemas/platform.yaml#/OwnerInviteRequest'
+    OwnerSecondFactorResetRequest:
+      $ref: './components/schemas/platform.yaml#/OwnerSecondFactorResetRequest'
     TenantSuspendRequest:
       $ref: './components/schemas/platform.yaml#/TenantSuspendRequest'
     TenantReactivateRequest:

@@ -2,7 +2,7 @@
 
 Made on 2026-12-29 against the chapters of OWASP ASVS 5.0, level 2, by the same side that wrote the code. It says where each chapter stands and what proves it. It is not a penetration test and does not replace one.
 
-**Result**: no known finding of high severity in the code. Three things are open that level 2 asks for or that this task names: a second factor for owners (finding 1; platform staff have one), the ZAP scan and the checks of a real deployment, both of which need the staging server.
+**Result**: no known finding of high severity in the code. Two things are open that this task names: the ZAP scan and the checks of a real deployment, both of which need the staging server.
 
 ## By chapter
 
@@ -13,7 +13,7 @@ Made on 2026-12-29 against the chapters of OWASP ASVS 5.0, level 2, by the same 
 | V3 Web frontend               | Met                      | Policy with a nonce for each page, HSTS, no frames (`headers.spec.ts`); every screen of the browser suite fails if the policy blocks something; cookies `HttpOnly`, `SameSite=Strict` |
 | V4 API                        | Met                      | Contract and code are compared in CI; answers of the API may not be cached, framed or sniffed (`api-bootstrap.test.mjs`)                                          |
 | V5 Files                      | Met                      | Type by content, re-encoded, EXIF removed, others quarantined (`media-files.test.mjs`, `media.integration.mjs`); links are signed and short                        |
-| V6 Authentication             | **Partly**, finding 1    | Argon2id, 10 characters, list of leaked passwords, lock that grows (`login.integration.mjs`, `password-reset.integration.mjs`); an authenticator app for platform staff (`second-factor.integration.mjs`) |
+| V6 Authentication             | Yes                      | Argon2id, 10 characters, list of leaked passwords, lock that grows (`login.integration.mjs`, `password-reset.integration.mjs`); an authenticator app for platform staff and owners (`second-factor.integration.mjs`) |
 | V7 Sessions                   | Met                      | Rotation, a reused token ends the family, 12 hours for admin roles (`sessions.integration.mjs`)                                                                   |
 | V8 Authorization              | Met                      | Every role against every endpoint (`rbac-matrix.integration.mjs`), every table and endpoint across nurseries (`test/isolation`), row level security below all of it |
 | V9 Tokens                     | Met                      | RS256 only, type and expiry required, 15 minutes                                                                                                                  |
@@ -40,7 +40,7 @@ Made on 2026-12-29 against the chapters of OWASP ASVS 5.0, level 2, by the same 
 
 | #   | Finding                                                                                                                                                                                                                                                                       | Severity | State                                                                                  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------- |
-| 1   | A nursery's staff have no second factor. When this was first written, nobody had one. An account of platform staff, which reaches the export of every nursery, now needs an authenticator app (DISC-051). Level 2 asks for it from owners too. | Medium | Closed for platform staff on 2026-12-29. Open for owners: one role in `session-policy.ts`, and an owner's way back after losing the phone |
+| 1   | A nursery's staff have no second factor. When this was first written, nobody had one. An account of platform staff, which reaches the export of every nursery, now needs an authenticator app (DISC-051). Level 2 asks for it from owners too. | Medium | Closed for platform staff on 2026-12-29 and for owners on 2027-01-01. Platform staff help an owner who lost the phone (`tenant-owners.integration.mjs`) |
 | 2   | `KF_WEB_STUB_AUTH=1` opens a stand-in for the sign-in, also in a production build, because the browser tests use one. It shows screens and gives no access to the API.                                                                                                        | Low      | Open. The deployment must not set it; add it to the smoke test of the first deployment |
 | 3   | API and worker sign in to the database as the same role. A role for the worker exists and is not used yet.                                                                                                                                                                   | Low      | Open                                                                                   |
 | 4   | The policy allows style attributes and one style element of the toast library, by its hash. Neither can run code.                                                                                                                                                             | Info     | Accepted                                                                               |
@@ -50,4 +50,3 @@ Made on 2026-12-29 against the chapters of OWASP ASVS 5.0, level 2, by the same 
 
 1. ZAP baseline and a check of the TLS settings on staging.
 2. A person from outside looks at sign-in, billing and the gate.
-3. A decision on when owners get a second factor (finding 1).

@@ -13,7 +13,7 @@ import { isEmail } from 'class-validator';
 import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module.ts';
-import { FirstAccounts, type FirstAccount } from './modules/iam/index.ts';
+import { FirstAccounts, OwnerAccounts, type FirstAccount } from './modules/iam/index.ts';
 import { runWithAuditContext } from './shared-kernel/audit/audit-context.ts';
 import { AuditWriter } from './shared-kernel/audit/audit-writer.ts';
 import { loadConfig } from './shared-kernel/config/config.schema.ts';
@@ -28,19 +28,11 @@ export interface Invitation {
   readonly nursery: string | null;
 }
 
-/** The nursery, if nobody runs it yet. Otherwise this would be a way to take it over. */
-async function withoutOwner(prisma: PrismaService, slug: string): Promise<string> {
+async function nurseryOf(prisma: PrismaService, slug: string): Promise<string> {
   const nursery = await prisma.unitOfWork(null, () =>
     prisma.client.organization.findUnique({ where: { slug }, select: { id: true } }),
   );
   if (!nursery) throw new Error('There is no nursery with this code.');
-  const owners = await prisma.unitOfWork(nursery.id, () =>
-    prisma.client.user.count({
-      where: { status: { not: 'INVITED' }, roles: { some: { role: { code: 'OWNER' } } } },
-    }),
-  );
-  if (owners > 0)
-    throw new Error('This nursery has an owner who has signed in. They invite the next one.');
   return nursery.id;
 }
 
@@ -58,8 +50,10 @@ async function invite({ command, account, nursery }: Invitation): Promise<string
     const prisma = app.get(PrismaService);
     const context = { actorId: null, traceId: command, ip: null };
     const { send } = await runWithAuditContext(context, async () => {
-      const tenantId = nursery === null ? null : await withoutOwner(prisma, nursery);
+      const tenantId = nursery === null ? null : await nurseryOf(prisma, nursery);
       return prisma.unitOfWork(tenantId, async () => {
+        if (tenantId !== null)
+          return app.get(OwnerAccounts, { strict: false }).inviteAgain(account);
         const invited = await app.get(FirstAccounts, { strict: false }).invite(account);
         await app.get(AuditWriter, { strict: false }).write({
           action: 'USER-INVITED',
@@ -74,6 +68,10 @@ async function invite({ command, account, nursery }: Invitation): Promise<string
   } catch (error) {
     if (error instanceof AppError && error.code === 'DUPLICATE_RESOURCE')
       throw new Error('This address already has an account there.', { cause: error });
+    if (error instanceof AppError && error.code === 'STATE_TRANSITION_INVALID')
+      throw new Error('This nursery has an owner who has signed in. They invite the next one.', {
+        cause: error,
+      });
     throw error;
   } finally {
     await app.close();

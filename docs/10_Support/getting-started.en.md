@@ -5,8 +5,9 @@ A short guide for the nursery, from the first sign-in to the first invoice.
 ## 1. The owner: first sign-in
 
 1. Open the email you were sent, follow the link and choose a password of at least 10 characters. The link works for 7 days.
-2. On the page **Branches**, add each branch with its closing time and phone number. The gate calls this number when it refuses to hand over a child, so make sure it is right.
-3. Open each branch and add its classrooms, with ages and number of places.
+2. Install an authenticator app on your phone, such as Google Authenticator, and scan the square you are shown. You enter a code from it at every sign-in. Keep the recovery codes somewhere else than on that phone: they let you in if it is lost.
+3. On the page **Branches**, add each branch with its closing time and phone number. The gate calls this number when it refuses to hand over a child, so make sure it is right.
+4. Open each branch and add its classrooms, with ages and number of places.
 
 ## 2. The owner: the children
 

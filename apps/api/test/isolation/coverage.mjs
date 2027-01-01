@@ -1103,6 +1103,10 @@ export const ENDPOINT_EXEMPTIONS = Object.freeze({
   platformFlagOverrideSet: PLATFORM,
   platformFlagUpdate: PLATFORM,
   platformHealthGet: PLATFORM,
+  platformTenantOwnerInvite: PLATFORM,
+  platformTenantOwnerList: PLATFORM,
+  platformTenantOwnerResetSecondFactor:
+    'platform plane: looks the owner up inside the nursery of the path; tenant-owners.integration.mjs',
   platformTenantReactivate: PLATFORM,
   platformTenantRequestDeletion: PLATFORM,
   platformTenantSuspend: PLATFORM,

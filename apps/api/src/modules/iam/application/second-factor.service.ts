@@ -170,11 +170,11 @@ export class SecondFactorService {
   }
 
   /**
-   * For a phone that is gone, by the operator's command (`reset-second-factor.ts`). Ends
-   * every session. Returns the email to send after the unit of work commits, or null when
+   * For a phone that is gone: by the operator's command (`reset-second-factor.ts`), and for an
+   * owner from the platform console, with the reason. Ends every session. Returns the email to send after the unit of work commits, or null when
    * the account has no app.
    */
-  async remove(userId: string): Promise<(() => Promise<boolean>) | null> {
+  async remove(userId: string, reason?: string): Promise<(() => Promise<boolean>) | null> {
     const account = await this.accounts.find(userId);
     const { count } = await this.prisma.client.mfaEnrollment.deleteMany({ where: { userId } });
     if (!account || count === 0) return null;
@@ -184,8 +184,8 @@ export class SecondFactorService {
       entityType: 'users',
       entityId: userId,
       before: { authenticator_app: true },
-      after: { authenticator_app: false },
-      recordValues: ['authenticator_app'],
+      after: { authenticator_app: false, ...(reason && { reason }) },
+      recordValues: ['authenticator_app', 'reason'],
     });
     // Whoever comes next with the password starts without the wrong codes of before.
     await this.attempts.clear(`mfa|${userId}`);

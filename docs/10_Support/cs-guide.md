@@ -9,6 +9,7 @@ For customer success. It needs no knowledge of the code.
 | Create a nursery and choose its plan | Sign in with the account of anybody at a nursery, or ask for a password or a code |
 | See its setup steps, and how many use it | See its children, families, invoices or messages. That needs [break-glass](../09_Deployment/runbooks/break-glass.md): a reason, a second person who agrees, and the owner is told |
 | Check its Excel file before the owner uploads it | Import it for the owner, or change any data for them |
+| Send the owner's invitation again, and correct its address, until an owner has signed in | Take the authenticator app off an owner's account because of an email or a chat message. Call first |
 | Suspend and reactivate a nursery, when the founder has decided it | Request a deletion, or make a full copy of the data, without a written request of the owner |
 | Explain how something is done | Advise on allergies, medicines or whether a child may be handed over. The branch manager decides |
 
@@ -27,7 +28,7 @@ About a week, most of it for collecting the data. The page of the nursery in the
 ### Day 1: the owner (30 minutes, together)
 
 1. Page **Nurseries**, "New nursery". Read the email address aloud before you save it.
-2. The owner opens the email, chooses a password and signs in. The link works for 7 days.
+2. The owner opens the email and chooses a password. The link works for 7 days. Then they link an authenticator app on their phone, such as Google Authenticator, and keep the ten recovery codes somewhere else than on that phone. Every sign-in asks for a code.
 3. The owner adds the branches, with the closing time and the phone number. The gate calls this number when it refuses a pickup, so it must be right.
 4. The owner opens each branch and adds its classrooms.
 5. The owner downloads the import template from **Children**, "Import from Excel", and gives it to whoever fills it in.
@@ -42,7 +43,7 @@ About a week, most of it for collecting the data. The page of the nursery in the
 
 9. The owner invites managers, teachers, reception and the accountant on the page **Staff**. Everybody has an account of their own.
 10. Reception signs in on the tablet once **with internet**, starts the gate mode and chooses a PIN. Try it: one child in, and out again.
-11. Print the [paper sheets](gate-paper-sheet.html) and leave them at the gate. Explain them to the reception and the manager.
+11. Print the [paper sheets](gate-paper-sheet.html) and leave them at the gate. Once the people are approved (step 12), the manager prints the pickup list beside them, on the page **Attendance**, tab "On paper", and again each Sunday. Explain them to the reception and the manager.
 12. The branch manager checks for each child who may collect it, and approves.
 13. Ask each family for the answers on photos and data. A question without an answer counts as no.
 
@@ -58,7 +59,7 @@ About a week, most of it for collecting the data. The page of the nursery in the
 
 - Look in the spam folder, and compare the address letter by letter.
 - **Staff or guardian**: the owner or manager sends it again, on the page of that person. The old link stops working.
-- **The owner of a new nursery**, late or with a wrong address: you cannot send it again from the console. Ask engineering, with the code of the nursery, the right address and the name (`invite-owner`). It works only until an owner has signed in.
+- **The owner of a new nursery**, late or with a wrong address: on the page of the nursery, under "Owners", "Invite again". Correct the address there if it was wrong. The old link stops working. Once an owner has chosen a password, they invite the others themselves, on the page **Staff**.
 - **Password**: "Forgot your password?" on the sign-in page. The link works for 15 minutes, and the next one can be asked for after a short wait.
 - Several people at the same time: look at the page **Health**, queue `mail`. If much waits or failed, escalate.
 
@@ -67,6 +68,8 @@ About a week, most of it for collecting the data. The page of the nursery in the
 - After five wrong passwords, sign-in is closed for 5 minutes, then longer, up to an hour. A new password by email opens it at once.
 - "Nursery code" is only needed when the same address is used at two nurseries. The code is on the page of the nursery.
 - "This account has no active role yet": the owner gives them a role on the page **Staff**.
+- **The owner has no code**: one of the recovery codes works once in its place ("I don't have the app with me"). The clock of the phone has to be set automatically.
+- **The owner lost the phone and the codes**: call them on the number in the contract, never on a number that the message gives. When you are sure that it is they, "Remove authenticator app" on the page of the nursery, and write in the reason how you checked. Every session of theirs ends, they get an email, and the next sign-in links a new app.
 - Nobody of the nursery can sign in: is it suspended?
 
 ### 3. "The gate does not let somebody collect the child"

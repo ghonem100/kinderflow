@@ -9,6 +9,7 @@ import type { TenantHealth } from '../application/health.service.ts';
 import type { TenantDetail } from '../application/lifecycle.service.ts';
 import type { TenantState } from '../application/tenant-state.ts';
 import { statusOf } from '../domain/grant.ts';
+import type { OwnerAccount } from '../../iam/index.ts';
 import { setupSteps } from '../domain/setup.ts';
 
 type Schemas = components['schemas'];
@@ -26,6 +27,15 @@ export const tenantView = (row: Tenant): Schemas['PlatformTenant'] => ({
   version: row.version,
   created_at: row.createdAt.toISOString(),
   updated_at: row.updatedAt.toISOString(),
+});
+
+export const ownerView = (row: OwnerAccount): Schemas['PlatformOwner'] => ({
+  user_id: row.id,
+  email: row.email,
+  display_name: row.fullName,
+  status: row.status,
+  invitation_expires_at: iso(row.inviteExpiresAt),
+  second_factor: row.mfaEnrollments.length > 0,
 });
 
 const usageView = (state: TenantState): Schemas['TenantUsage'] => ({

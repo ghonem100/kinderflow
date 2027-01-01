@@ -24,7 +24,8 @@ before(async () => {
 after(() => kf.stop());
 beforeEach(() => kf.clearRateLimits());
 
-const member = (options = {}) => kf.user({ passwordHash, ...options });
+/** Not an owner, who needs a second step (second-factor.integration.mjs). */
+const member = (options = {}) => kf.user({ passwordHash, role: 'ACCOUNTANT', ...options });
 const login = (email, password = PASSWORD, tenant, options = {}) =>
   kf.post('/auth/login', { body: { email, password, ...(tenant ? { tenant } : {}) }, ...options });
 /** What a client can see of an answer, without what differs between any two. */

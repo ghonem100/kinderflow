@@ -12,6 +12,17 @@ be inserted only under its own id. The id is derived from the caller, the `Idemp
 body. A repeated request that Redis has forgotten therefore runs into the same id, and the owner
 gets a new link.
 
+## Owners (B-03, B-05)
+
+Platform staff can undo the two things that keep an owner out, and nothing else about an account:
+
+- **A lost invitation**: `POST /platform/tenants/{id}/owner-invitation` corrects the address on the
+  same account and makes a new link, so the one that went to the wrong address is dead. Refused once
+  an owner has a password: from then on the owners invite each other.
+- **A lost phone**: `POST /platform/tenants/{id}/owners/{user_id}/reset-second-factor` takes the app
+  away and ends the sessions. The reason is in the audit log of the nursery, and the owner gets an
+  email. The password is still needed, so this alone lets nobody in.
+
 ## Closing and reopening (`KF-S7-PLAT-001`)
 
 | Step               | From                                 | To                 |

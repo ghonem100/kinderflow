@@ -44,6 +44,16 @@ const detail = (more: Partial<Schemas['PlatformTenantDetail']> = {}) =>
     ...more,
   }) as Schemas['PlatformTenantDetail'];
 
+const owner = (more: Partial<Schemas['PlatformOwner']> = {}): Schemas['PlatformOwner'] => ({
+  user_id: id(60),
+  email: 'mona@sunrise.exmaple',
+  display_name: 'منى علي',
+  status: 'INVITED',
+  invitation_expires_at: '2026-10-08T08:00:00Z',
+  second_factor: false,
+  ...more,
+});
+
 /** The clock of this server is an hour behind that of the device. */
 const LAG_MS = 60 * 60_000;
 const serverNow = () => Date.now() - LAG_MS;
@@ -80,6 +90,7 @@ async function fakePlatform(context: BrowserContext) {
   await signIn(context, 'SUPER_ADMIN');
   const state = {
     tenant: detail(),
+    owners: [owner()],
     grants: [] as Schemas['BreakGlassGrant'][],
     flags: [flag()],
     exports: [] as Schemas['TenantExport'][],
@@ -165,6 +176,16 @@ async function fakePlatform(context: BrowserContext) {
           } satisfies Schemas['ImportCheck'],
         },
       };
+    }
+    if (path === `/platform/tenants/${SUNRISE}/owners`) return { json: { data: state.owners } };
+    if (path === `/platform/tenants/${SUNRISE}/owner-invitation`) {
+      if (sent.email === 'teacher@sunrise.example') return problem(409, 'DUPLICATE_RESOURCE');
+      state.owners = [owner({ ...sent, invitation_expires_at: '2099-01-01T08:00:00Z' })];
+      return { json: { data: state.owners[0] } };
+    }
+    if (path === `/platform/tenants/${SUNRISE}/owners/${id(60)}/reset-second-factor`) {
+      state.owners = [{ ...state.owners[0]!, second_factor: false }];
+      return { json: { data: state.owners[0] } };
     }
     if (path === `/platform/tenants/${SUNRISE}/suspend`) {
       state.tenant = detail({
@@ -394,6 +415,48 @@ test('a nursery is suspended, reactivated, and its deletion needs its code typed
     reason: 'طلب المالك إغلاق الحساب',
     confirm_slug: 'sunrise',
   });
+});
+
+test('the owner is invited again at the right address', async ({ page, context }) => {
+  const { api } = await fakePlatform(context);
+  await page.goto(`/platform/tenants/${SUNRISE}`);
+  await expect(page.getByText(/انتهت الدعوة في/)).toBeVisible();
+  await page.getByRole('button', { name: 'إعادة الدعوة: منى علي' }).click();
+  const email = dialog(page).getByLabel('بريد المالك');
+  await expect(email).toHaveValue('mona@sunrise.exmaple');
+  await expectAccessible(page);
+  const send = dialog(page).getByRole('button', { name: 'إرسال الدعوة' });
+  await email.fill('teacher@sunrise.example');
+  await send.click();
+  await expect(dialog(page).getByRole('alert')).toBeVisible();
+  await email.fill('mona@sunrise.example');
+  await send.click();
+  await expect(page.getByText(/الدعوة صالحة حتى/)).toBeVisible();
+  expect(api.writes.at(-1)?.body).toEqual({
+    email: 'mona@sunrise.example',
+    display_name: 'منى علي',
+  });
+});
+
+test('the app of an owner is removed with a reason, and nobody is invited in their place', async ({
+  page,
+  context,
+}) => {
+  const { state, api } = await fakePlatform(context);
+  state.owners = [owner({ status: 'ACTIVE', invitation_expires_at: null, second_factor: true })];
+  await page.goto(`/platform/tenants/${SUNRISE}`);
+  await expect(page.getByText('يدخل بتطبيق المصادقة')).toBeVisible();
+  await expect(page.getByRole('button', { name: /إعادة الدعوة/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /إزالة تطبيق المصادقة/ }).click();
+  const remove = dialog(page).getByRole('button', { name: 'إزالة تطبيق المصادقة' });
+  await remove.click();
+  await expect(dialog(page).getByLabel('السبب')).toHaveAttribute('aria-invalid', 'true');
+  expect(api.writes).toEqual([]);
+  await dialog(page).getByLabel('السبب').fill('ضاع هاتفها، وتأكدنا باتصال');
+  await expectAccessible(page);
+  await remove.click();
+  await expect(page.getByText('يربط تطبيق المصادقة عند الدخول القادم')).toBeVisible();
+  expect(api.writes.at(-1)?.body).toEqual({ reason: 'ضاع هاتفها، وتأكدنا باتصال' });
 });
 
 test('an archive is downloaded only under a grant, and the key comes apart from the link', async ({

@@ -212,6 +212,49 @@ TenantSuspendRequest:
       description: For how long guardians may still sign in and read. Zero is not at all.
   additionalProperties: false
 
+PlatformOwner:
+  type: object
+  required: [user_id, email, display_name, status, invitation_expires_at, second_factor]
+  properties:
+    user_id:
+      $ref: './common.yaml#/Uuid'
+    email:
+      type: string
+    display_name:
+      type: string
+    status:
+      $ref: './users.yaml#/UserStatus'
+    invitation_expires_at:
+      type: [string, 'null']
+      format: date-time
+      description: Until when the last link works. Null once it was used.
+    second_factor:
+      type: boolean
+      description: An authenticator app is in use.
+  additionalProperties: false
+
+OwnerInviteRequest:
+  type: object
+  required: [email, display_name]
+  properties:
+    email:
+      type: string
+      format: email
+      maxLength: 320
+    display_name:
+      type: string
+      minLength: 1
+      maxLength: 120
+  additionalProperties: false
+
+OwnerSecondFactorResetRequest:
+  type: object
+  required: [reason]
+  properties:
+    reason:
+      $ref: '#/PlatformReason'
+  additionalProperties: false
+
 TenantReactivateRequest:
   type: object
   properties:

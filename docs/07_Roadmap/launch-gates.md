@@ -33,9 +33,6 @@ Every accepted debt has an owner and a sign that says when to look again. "Engin
 
 | | What | From | Owner | Look again when |
 | --- | --- | --- | --- | --- |
-| B-02 | Print the pickup list of a branch, for the paper sheet | Runbook of the gate | Engineering | First week of the pilot |
-| B-03 | Send the owner's invitation again, and correct the address, from the platform console. Today: `invite-owner` on the server | Support guide | Engineering | More than two requests a month |
-| B-05 | A second factor for owners | DISC-051 | Founder decides | Before paying nurseries |
 | B-06 | Delete the data of a nursery when the time after its request is over. Today only the date is kept | `modules/platform` | Engineering, with the lawyer | First request, or G1 |
 | B-07 | End-to-end tests against the real API in CI | TD-14 | QA | When staging exists |
 
@@ -56,12 +53,15 @@ Every accepted debt has an owner and a sign that says when to look again. "Engin
 | TD-11 | Requests cannot be followed across processes in a tool | Blueprint §13 | Engineering | With the second server |
 | TD-12 | The API is described twice, by hand and in code. CI compares them | Blueprint §13 | Engineering | The comparison costs more than an hour a week |
 
-### Open questions for the founder
+### Decided for the pilot
 
-| Question | Until then | Where |
+On 2027-01-01 the founder asked for the work to go on with the recommended answers. They are in force, and each can still be changed.
+
+| Question | Decision | Where |
 | --- | --- | --- |
-| May branch managers change the notification settings, and answer parents where there is no reception? | No | DISC-047 |
-| Are the working choices in billing right (who approves discounts, when an invoice is due, who sees it)? | As described there | DISC-048 |
-| May managers and accountants export data? | Only the owner | DISC-049 |
-| When do owners need a second factor? | Only platform staff have one | DISC-051 |
-| May customer success import the data for the owner? | Only check the file | DISC-052 |
+| May branch managers change the notification settings, and answer parents where there is no reception? | Each owner and manager sets their own notifications, and the manager answers where nobody is at the reception. Decided by the founder on 2026-12-30 | DISC-047 |
+| Who approves discounts and credit notes, and when is an invoice due? | The owner alone approves. Due after 7 days, reminders after 3, 7 and 14, no late fee | DISC-048 |
+| May managers and accountants export data? | Not in the pilot: only the owner | DISC-049 |
+| When do owners need a second factor? | From their first sign-in | DISC-051 |
+| May customer success import the data for the owner? | No. They only check the file | DISC-052 |
+| May a teacher take back a photo? | Yes, their own, until the report of the day is approved | DISC-053 |

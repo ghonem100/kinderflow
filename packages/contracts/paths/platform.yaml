@@ -163,6 +163,151 @@ tenantSetup:
       '429':
         $ref: '../components/responses.yaml#/responses/TooManyRequests'
 
+tenantOwners:
+  get:
+    tags: [platform]
+    operationId: platformTenantOwnerList
+    summary: The owners of a tenant
+    description: >-
+      Who to call when an owner cannot sign in. No other person of the nursery is ever shown.
+    x-permission-code: platform:tenant:read
+    x-rate-limit-tier: RL-B
+    x-audit-events: []
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    responses:
+      '200':
+        description: The owners, oldest first.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../components/schemas/platform.yaml#/PlatformOwner'
+              additionalProperties: false
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+tenantOwnerInvitation:
+  post:
+    tags: [platform]
+    operationId: platformTenantOwnerInvite
+    summary: Invite the owner again
+    description: >-
+      Sends a new link, and the one before stops working. Another address corrects the one that was given. Only until an owner has signed in: after that the owners invite each other.
+    x-permission-code: platform:tenant:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [USER-INVITED]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/platform.yaml#/OwnerInviteRequest'
+    responses:
+      '200':
+        description: Invited. The link works for 7 days.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformOwner'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          `STATE_TRANSITION_INVALID` when an owner has signed in or the nursery is closed, or `DUPLICATE_RESOURCE` when the address belongs to another account of the nursery.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
+tenantOwnerSecondFactor:
+  post:
+    tags: [platform]
+    operationId: platformTenantOwnerResetSecondFactor
+    summary: Take the authenticator app off an owner
+    description: >-
+      For an owner who lost the phone and the recovery codes, after their identity was checked. Ends every session of the owner, who gets an email about it. The next sign-in sets up a new app.
+    x-permission-code: platform:tenant:update
+    x-rate-limit-tier: RL-B
+    x-audit-events: [SEC-AUTH-006]
+    x-idempotency: optional
+    parameters:
+      - $ref: '../components/parameters.yaml#/IdParam'
+      - name: user_id
+        in: path
+        required: true
+        description: The owner.
+        schema:
+          type: string
+          format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/platform.yaml#/OwnerSecondFactorResetRequest'
+    responses:
+      '200':
+        description: Removed.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  $ref: '../components/schemas/platform.yaml#/PlatformOwner'
+              additionalProperties: false
+      '400':
+        $ref: '../components/responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../components/responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../components/responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../components/responses.yaml#/responses/NotFound'
+      '409':
+        description: >-
+          `STATE_TRANSITION_INVALID` when the owner has no authenticator app.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '../components/schemas/common.yaml#/ProblemDetails'
+      '422':
+        $ref: '../components/responses.yaml#/responses/UnprocessableEntity'
+      '429':
+        $ref: '../components/responses.yaml#/responses/TooManyRequests'
+
 tenantSuspend:
   post:
     tags: [platform]

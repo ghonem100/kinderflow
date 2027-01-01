@@ -18,7 +18,7 @@ For a nursery that cannot record who comes and goes (BRD R-06). The first part i
 4. If in doubt, the child stays.
 5. Allergies and medicines are on the printed list too.
 
-The pickup list is printed each Sunday. There is no button for it yet (backlog): the manager copies the names from each child's page. It holds personal data, so it is locked away, and the old one is shredded.
+The manager prints the pickup list each Sunday: **Attendance**, tab **On paper**, "Print the list". It holds only approved people whose permission has not ended, with the allergies and medicines of each child. It holds personal data, so it is locked away, and the old one is shredded.
 
 ## When it works again
 

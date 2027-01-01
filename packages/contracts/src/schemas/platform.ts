@@ -20,6 +20,17 @@ export const tenantSuspendRequestSchema = z.object({
 });
 export type TenantSuspendRequestInput = z.infer<typeof tenantSuspendRequestSchema>;
 
+export const ownerInviteRequestSchema = z.object({
+  email: z.email().max(320),
+  display_name: z.string().min(1).max(120),
+});
+export type OwnerInviteRequestInput = z.infer<typeof ownerInviteRequestSchema>;
+
+export const ownerSecondFactorResetRequestSchema = z.object({ reason: platformReasonSchema });
+export type OwnerSecondFactorResetRequestInput = z.infer<
+  typeof ownerSecondFactorResetRequestSchema
+>;
+
 export const tenantReactivateRequestSchema = z.object({ reason: platformReasonSchema.optional() });
 export type TenantReactivateRequestInput = z.infer<typeof tenantReactivateRequestSchema>;
 

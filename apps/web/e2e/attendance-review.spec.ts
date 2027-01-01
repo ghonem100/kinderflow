@@ -319,3 +319,98 @@ for (const locale of ['ar', 'en'] as const) {
     });
   }
 }
+
+const person = (
+  n: number,
+  name: string,
+  more: Partial<Schemas['SyncPickup']> = {},
+): Schemas['SyncPickup'] => ({
+  id: id(n),
+  full_name: name,
+  relationship: 'خال',
+  national_id_masked: '•••• 4821',
+  identity_descriptor: null,
+  photo_media_id: null,
+  photo_thumb_url: null,
+  status: 'active',
+  valid_until: null,
+  ...more,
+});
+const rosterChild = (
+  n: number,
+  name: Schemas['LocalizedText'],
+  more: Partial<Schemas['SyncChild']> = {},
+): Schemas['SyncChild'] => ({
+  id: `0198f2c4-7d1e-7abc-8def-${String(n).padStart(12, '0')}`,
+  name,
+  classroom_id: ROOM,
+  alerts: [],
+  photo_media_id: null,
+  photo_thumb_url: null,
+  today: { state: 'absent', last_event: null },
+  pickups: [],
+  ...more,
+});
+
+test('the list for the paper holds who may collect today, and prints alone', async ({
+  page,
+  context,
+}) => {
+  const { api } = await fakeManager(context);
+  const others = api.answer;
+  const state: Schemas['SyncState'] = {
+    sync_token: 'token',
+    full: true,
+    generated_at: '2026-12-20T07:00:00Z',
+    pickup_stale_after_minutes: 120,
+    branch: {
+      id: BRANCH,
+      name: { ar: 'فرع المعادي', en: 'Maadi Branch' },
+      phone: null,
+      timezone: 'Africa/Cairo',
+      closing_time: '16:00',
+      late_pickup_grace_minutes: 15,
+    },
+    classrooms: [{ id: ROOM, name: { ar: 'العصافير', en: 'Birds' } }],
+    children: [
+      rosterChild(
+        1,
+        { ar: 'ليلى أحمد', en: 'Layla Ahmed' },
+        {
+          alerts: [{ id: id(8), category: 'ALLERGY', summary: 'فول سوداني' }],
+          pickups: [
+            person(5, 'سارة سالم'),
+            person(6, 'حسن محمود', { status: 'pending_approval' }),
+            person(7, 'منى علي', { valid_until: '2026-12-19' }),
+            person(4, 'كريم فؤاد', { valid_until: '2026-12-20' }),
+          ],
+        },
+      ),
+      ...Array.from({ length: 40 }, (_, n) =>
+        rosterChild(n + 2, { ar: `طفل ${n + 1}`, en: `Child ${n + 1}` }, { classroom_id: null }),
+      ),
+    ],
+    removed_child_ids: [],
+  };
+  api.answer = (call) => (call.path === '/sync/state' ? { json: { data: state } } : others?.(call));
+  await page.goto(PAGE);
+  await page.getByRole('tab', { name: 'على الورق' }).click();
+  const row = page.getByRole('row', { name: /ليلى أحمد/ });
+  await expect(row).toContainText('سارة سالم');
+  await expect(row).toContainText('فول سوداني');
+  await expect(row).toContainText('كريم فؤاد');
+  await expect(row).not.toContainText('حسن محمود');
+  await expect(row).not.toContainText('منى علي');
+  await expect(page.getByRole('row', { name: /طفل 7/ })).toContainText('اتصل بالوالدين');
+  await expectAccessible(page);
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /ليلى أحمد/ })).toHaveCount(1);
+  const pdf = await page.pdf({
+    format: 'A4',
+    ...(process.env.KF_PDF && { path: process.env.KF_PDF }),
+  });
+  // All of it, and not only what fits the window.
+  expect(pdf.toString('latin1').match(/\/Type \/Page\b/g)!.length).toBeGreaterThan(1);
+});
