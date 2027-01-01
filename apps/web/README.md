@@ -59,7 +59,7 @@ Teacher, parent and gate pages open without a network. Teacher and gate also rec
 - `useRecorder()` records an event. It saves first, then asks the server, and hands over to the queue under the same id when no answer comes within four seconds.
 - Gate mode (`lib/gate/lock.ts`) locks a tablet with a PIN that lives on the device.
 - `components/teacher/today.tsx` is the classroom. It shares `CheckInCard` with the gate, so both ask for the health alerts first.
-- `components/attendance/manager` is the branch manager's side: events that wait for a decision, the days and their corrections, and correction requests. It is online only. Times are typed on the clock of the branch (`toLocalInput`, `fromLocalInput`).
+- `components/attendance/manager` is the branch manager's side: events that wait for a decision, the days and their corrections, correction requests, and the pickup list for paper (`paper-list.tsx`; `data-print-sheet` prints a sheet of several pages in place of the page). It is online only. Times are typed on the clock of the branch (`toLocalInput`, `fromLocalInput`).
 - `e2e/sync-matrix.spec.ts` holds the nine offline scenarios. Extend it with every change to the queue or to recording.
 
 ## Activities

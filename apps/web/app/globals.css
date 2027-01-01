@@ -33,6 +33,17 @@
     }
   }
 
+  /* A list of several pages stands beside the page, in the body, and is printed in its place. */
+  @media print {
+    body:has(> [data-print-sheet]) > :not([data-print-sheet]) {
+      display: none !important;
+    }
+
+    [data-print-sheet] {
+      display: block !important;
+    }
+  }
+
   /* Design §13: transitions keep opacity only; anything that loops stops. */
   @media (prefers-reduced-motion: reduce) {
     *,

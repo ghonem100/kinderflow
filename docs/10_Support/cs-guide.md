@@ -43,7 +43,7 @@ About a week, most of it for collecting the data. The page of the nursery in the
 
 9. The owner invites managers, teachers, reception and the accountant on the page **Staff**. Everybody has an account of their own.
 10. Reception signs in on the tablet once **with internet**, starts the gate mode and chooses a PIN. Try it: one child in, and out again.
-11. Print the [paper sheets](gate-paper-sheet.html) and leave them at the gate. Explain them to the reception and the manager.
+11. Print the [paper sheets](gate-paper-sheet.html) and leave them at the gate. Once the people are approved (step 12), the manager prints the pickup list beside them, on the page **Attendance**, tab "On paper", and again each Sunday. Explain them to the reception and the manager.
 12. The branch manager checks for each child who may collect it, and approves.
 13. Ask each family for the answers on photos and data. A question without an answer counts as no.
 

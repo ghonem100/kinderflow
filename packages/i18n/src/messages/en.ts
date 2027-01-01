@@ -1119,6 +1119,20 @@ export const en: Messages = {
     tabReview: 'To review',
     tabDays: 'Days',
     tabRequests: 'Correction requests',
+    tabPaper: 'On paper',
+    paperHelp:
+      'For a day on which no device works. Print it each Sunday, keep it locked away at the gate, and shred the old one. Who is added or removed later is not on the paper.',
+    paperPrint: 'Print the list',
+    paperEmpty: 'No child is enrolled in this branch.',
+    paperTitle: 'Who may collect each child',
+    paperAt: 'As of {date}',
+    paperRules:
+      'Ask for the identity card. Anybody who is not on this list does not collect the child: call a parent on the number you already have.',
+    paperNoRoom: 'Without a classroom',
+    paperChild: 'Child',
+    paperPeople: 'May be collected by',
+    paperNobody: 'Nobody is approved. Call the parents.',
+    paperUntil: 'until {date}',
     reviewIntro:
       'A device recorded these events and the server could not decide on them alone. None of them counts before you decide.',
     reviewEmpty: 'Nothing is waiting for a decision.',
